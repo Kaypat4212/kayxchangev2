@@ -39,7 +39,7 @@ body.kx-theme-campaign .kx-profile-page{color:#203328}body.kx-theme-campaign .kx
         </section></div>
 
         <div class="col-12 col-lg-6"><section class="kx-profile-card"><h2>Your username</h2><p class="kx-profile-muted">Other KayXchange users can find you by this unique username when sending funds.</p>
-            <div class="rounded-3 p-3 my-3" style="background:rgba(54,195,96,.1);border:1px solid rgba(54,195,96,.22)"><span class="small text-secondary">Current username</span><div class="fw-bold fs-5" style="color:#37d572">@{{ $user->kx_tag }}</div></div>
+            <div class="rounded-3 p-3 my-3" style="background:rgba(54,195,96,.1);border:1px solid rgba(54,195,96,.22)"><span class="small text-secondary">Current username</span><div class="fw-bold fs-5" style="color:#37d572">{{ '@' . ltrim((string) $user->kx_tag, '@') }}</div></div>
             <form method="post" action="{{ route('profile.kx-tag') }}">@csrf @method('patch')
                 <div class="mb-3"><label class="form-label" for="kx_tag">Change username</label><div class="input-group"><span class="input-group-text">@</span><input class="form-control" id="kx_tag" name="kx_tag" value="{{ old('kx_tag', $user->kx_tag) }}" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="off" required></div><div class="kx-profile-muted small mt-1">3–20 letters, numbers, or underscores. Names are unique.</div>@error('kx_tag')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
                 <button class="btn btn-outline-success fw-bold" type="submit">Save username</button>
