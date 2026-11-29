@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Session\TokenMismatchException;
 use App\Models\AdminSetting;
 use Throwable;
 
@@ -11,6 +12,10 @@ class Handler extends ExceptionHandler
     /** Select exception detail level from the admin-controlled runtime mode. */
     public function render($request, Throwable $e)
     {
+        if ($e instanceof TokenMismatchException) {
+            return response()->view('errors.419', [], 419);
+        }
+
         try {
             $fallback = config('app.env') === 'local' ? 'local' : 'production';
             $mode = (string) AdminSetting::getSetting('runtime_mode', $fallback);

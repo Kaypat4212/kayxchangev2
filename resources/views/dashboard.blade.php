@@ -22,6 +22,26 @@
     /* ===== Dashboard Container ===== */
     .kx-db { padding: 28px 0 70px; }
 
+    /* Branded welcome panel inspired by the KayXchange street campaign. */
+    .kx-welcome-panel{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;margin:0 0 26px;padding:clamp(20px,3vw,32px);border:1px solid rgba(155,255,61,.34);border-radius:24px;background:linear-gradient(112deg,#9edfff 0%,#d6f4ff 52%,#b6f28c 100%);color:#102018;box-shadow:0 18px 48px rgba(0,0,0,.18)}
+    .kx-welcome-panel:before,.kx-welcome-panel:after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+    .kx-welcome-panel:before{width:280px;height:280px;right:8%;top:-190px;background:rgba(255,255,255,.55);filter:blur(2px)}
+    .kx-welcome-panel:after{width:340px;height:340px;right:-110px;bottom:-260px;background:rgba(103,220,43,.24)}
+    .kx-welcome-brand{display:flex;align-items:center;gap:16px;min-width:0}
+    .kx-welcome-logo{width:64px;height:64px;flex:0 0 64px;display:grid;place-items:center;border:3px solid rgba(255,255,255,.8);border-radius:20px;background:#071b11;box-shadow:0 8px 24px rgba(4,31,16,.22)}
+    .kx-welcome-logo img{width:48px;height:48px;object-fit:contain;border-radius:13px}
+    .kx-welcome-kicker{margin-bottom:3px;color:#255b2d;font-size:.7rem;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+    .kx-welcome-title{margin:0;color:#101c16;font-size:clamp(1.55rem,3vw,2.5rem);font-weight:950;letter-spacing:-.045em;line-height:1.03}
+    .kx-welcome-title span{color:#178a23}
+    .kx-welcome-copy{margin:8px 0 0;color:#294238;font-size:.9rem;font-weight:650}
+    .kx-welcome-side{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .kx-welcome-pill{display:inline-flex;align-items:center;gap:8px;padding:10px 13px;border:1px solid rgba(12,64,31,.16);border-radius:14px;background:rgba(255,255,255,.58);color:#173b24;font-size:.78rem;font-weight:850;white-space:nowrap;backdrop-filter:blur(8px)}
+    .kx-welcome-pill i{color:#138b2d;font-size:1.05rem}
+    .kx-welcome-contact{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border:1px solid #07190d;border-radius:14px;background:#07190d;color:#fff!important;font-size:.78rem;font-weight:850;text-decoration:none;transition:transform .18s ease,background .18s ease}
+    .kx-welcome-contact:hover{transform:translateY(-2px);background:#123d1e}
+    @media(max-width:760px){.kx-welcome-panel{align-items:flex-start;flex-direction:column;gap:17px;border-radius:19px}.kx-welcome-side{justify-content:flex-start}.kx-welcome-pill{padding:8px 10px;font-size:.72rem}.kx-welcome-contact{width:100%}.kx-welcome-logo{width:54px;height:54px;flex-basis:54px;border-radius:17px}.kx-welcome-logo img{width:41px;height:41px}}
+    @media(prefers-reduced-motion:reduce){.kx-welcome-contact{transition:none}}
+
     /* ===== Cards ===== */
     .kx-card {
         background: rgba(255,255,255,0.03);
@@ -305,6 +325,22 @@
 
 <div class="kx-db">
     <div class="container-xl">
+
+        <section class="kx-welcome-panel" aria-label="KayXchange welcome">
+            <div class="kx-welcome-brand">
+                <div class="kx-welcome-logo"><img src="{{ asset('Assests/favicon.png') }}" alt="KayXchange logo"></div>
+                <div>
+                    <div class="kx-welcome-kicker">Welcome to KayXchange</div>
+                    <h2 class="kx-welcome-title">For traders <span>wey sabi.</span></h2>
+                    <p class="kx-welcome-copy">Crypto to naira, made simple. Your trusted plug for digital assets.</p>
+                </div>
+            </div>
+            <div class="kx-welcome-side">
+                <span class="kx-welcome-pill"><i class="bi bi-lightning-charge-fill"></i>Fast trades</span>
+                <span class="kx-welcome-pill"><i class="bi bi-shield-check"></i>Secure account</span>
+                <a class="kx-welcome-contact" href="https://wa.me/2349016740523" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Chat with support</a>
+            </div>
+        </section>
 
         {{-- ===== KYC Verification Banner ===== --}}
         @if(!Auth::user()->kyc_verified)

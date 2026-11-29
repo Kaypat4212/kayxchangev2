@@ -719,6 +719,20 @@
         font-size: 1.05rem; color: rgba(255,255,255,0.6);
         line-height: 1.75; max-width: 480px; margin-bottom: 32px;
     }
+    .kx-sabi-lockup{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-8px 0 22px;perspective:700px}
+    .kx-sabi-wordmark{position:relative;display:inline-block;color:#eaffef;font-size:clamp(1.05rem,2.2vw,1.45rem);font-weight:900;letter-spacing:-.045em;line-height:1.15;text-shadow:0 0 24px rgba(51,231,112,.22);animation:kxSabiFloat 4.6s ease-in-out infinite;transform-style:preserve-3d}
+    .kx-sabi-wordmark em{font-style:normal;color:#68ef91}
+    .kx-sabi-wordmark::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:4px;background:linear-gradient(90deg,transparent,#4be67d 18%,#d7ffe2 50%,#4be67d 82%,transparent);transform:scaleX(.2);transform-origin:left;animation:kxSabiSweep 3.2s cubic-bezier(.2,.75,.2,1) infinite}
+    .kx-sabi-rate{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(82,226,126,.25);border-radius:999px;background:rgba(45,197,91,.09);color:#bcebc9;font-size:.75rem;font-weight:750;box-shadow:0 0 26px rgba(36,194,87,.08);animation:kxSabiRateGlow 3s ease-in-out infinite}
+    .kx-sabi-rate strong{color:#78f39c;white-space:nowrap}
+    .kx-sabi-rate small{font-size:.66rem;color:rgba(226,244,232,.58);font-weight:550}
+    @keyframes kxSabiFloat{0%,100%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-4px) rotateX(3deg)}}
+    @keyframes kxSabiSweep{0%,12%{transform:scaleX(.12);opacity:.45}58%,82%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.12);opacity:.45}}
+    @keyframes kxSabiRateGlow{0%,100%{box-shadow:0 0 18px rgba(36,194,87,.05);border-color:rgba(82,226,126,.2)}50%{box-shadow:0 0 28px rgba(36,194,87,.18);border-color:rgba(82,226,126,.45)}}
+    [data-bs-theme="light"] .kx-sabi-wordmark{color:#102216;text-shadow:none}
+    [data-bs-theme="light"] .kx-sabi-rate{background:rgba(31,160,75,.07);color:#31553b}
+    [data-bs-theme="light"] .kx-sabi-rate small{color:#597260}
+    @media(prefers-reduced-motion:reduce){.kx-sabi-wordmark,.kx-sabi-wordmark::after,.kx-sabi-rate{animation:none!important}}
     .kx-h-stats {
         display: flex; align-items: center; gap: 22px;
         margin-bottom: 36px; flex-wrap: wrap;
@@ -977,6 +991,10 @@
                         Trade Crypto<br>
                         <span class="kx-h-grad">Instantly</span> &amp; Securely
                     </h1>
+                    <div class="kx-sabi-lockup kx-hero-anim-3" aria-label="For traders wey sabi. Rates around one thousand four hundred Naira and above per US dollar.">
+                        <span class="kx-sabi-wordmark">For traders <em>wey sabi.</em></span>
+                        <span class="kx-sabi-rate"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i><strong>₦1,400+ / $1</strong><small>indicative platform rate</small></span>
+                    </div>
                     <p class="kx-h-sub kx-hero-anim-3">
                         Buy, sell &amp; exchange BTC, USDT, ETH, LTC and XRP to NGN at the best rates. Fast settlements, zero hidden fees, 24/7 support.
                     </p>
