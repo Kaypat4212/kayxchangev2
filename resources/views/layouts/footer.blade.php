@@ -231,7 +231,7 @@
           </a>
           <h3 style="color: green;">Socials</h3>
           <div class="social-links mt-3">
-            <a href="https://www.twitter.com/kay__xchange" class="twitter"><i style="color: green;" class="bi bi-twitter"></i></a>
+            <a href="https://www.twitter.com/kay__xchange" class="twitter" aria-label="X" title="X" target="_blank" rel="noopener noreferrer"><svg class="kx-footer-x-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932zm-1.29 19.47h2.039L6.486 3.234H4.298z"/></svg></a>
             <a href="https://api.whatsapp.com/send?phone=+2349016740523&text=Hello%2C%20I%20would%20like%20to%20start%20a%20trade" class="whatsapp"><i style="color: green;" class="bi bi-whatsapp"></i></a>
             <a href="https://www.instagram.com/kay__xchange" class="instagram"><i style="color: green;" class="bi bi-instagram"></i></a>
             <a href="https://t.snapchat.com/nIuJb4u1" class="snapchat"><i style="color: green;" class="bi bi-snapchat"></i></a>

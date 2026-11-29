@@ -199,6 +199,63 @@ body{ background:var(--kx-dark); color:var(--kx-text); }
         </div>
     </section>
 
+    <div class="st-section-label mt-3">Platform experience</div>
+    <section class="st-row" style="display:block;padding:18px 20px">
+        <div class="d-flex align-items-start gap-3 flex-wrap">
+            <div class="st-row-icon green"><i class="bi bi-soundwave"></i></div>
+            <div class="flex-grow-1" style="min-width:220px">
+                <div class="st-row-title">Interface sounds</div>
+                <div class="st-row-sub mb-3">Play subtle sounds for button actions, successful updates, errors and new notifications. This preference is saved in this browser.</div>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <label class="d-inline-flex align-items-center gap-2 mb-0" for="kxSoundEnabled">
+                        <input class="form-check-input mt-0" type="checkbox" id="kxSoundEnabled" data-kx-sound-control>
+                        <span class="st-row-sub">Enable sounds</span>
+                    </label>
+                    <button type="button" class="btn btn-outline-success btn-sm" id="kxSoundPreview" data-kx-sound-control><i class="bi bi-play-fill me-1"></i>Preview sound</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="st-row" style="display:block;padding:18px 20px">
+        <div class="d-flex align-items-start gap-3 flex-wrap">
+            <div class="st-row-icon blue"><i class="bi bi-compass"></i></div>
+            <div class="flex-grow-1" style="min-width:220px">
+                <div class="st-row-title">Dashboard guide</div>
+                <div class="st-row-sub mb-3">Choose whether the getting-started guide may appear automatically on your dashboard. You can still open it manually when enabled.</div>
+                <label class="d-inline-flex align-items-center gap-2 mb-0" for="kxShowDashboardGuide">
+                    <input class="form-check-input mt-0" type="checkbox" id="kxShowDashboardGuide">
+                    <span class="st-row-sub">Allow the guide to appear</span>
+                </label>
+            </div>
+        </div>
+    </section>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const sounds = window.KXSoundEffects;
+        const soundToggle = document.getElementById('kxSoundEnabled');
+        const preview = document.getElementById('kxSoundPreview');
+        const guideToggle = document.getElementById('kxShowDashboardGuide');
+        const guideKey = @json('kayxchange_dashboard_tour_v1_' . auth()->id());
+
+        if (sounds && soundToggle) {
+            soundToggle.checked = sounds.isEnabled();
+            soundToggle.addEventListener('change', () => sounds.setEnabled(soundToggle.checked));
+            preview?.addEventListener('click', () => sounds.play('success'));
+        }
+        if (guideToggle) {
+            try { guideToggle.checked = localStorage.getItem(guideKey) !== 'never'; } catch (_) { guideToggle.checked = true; }
+            guideToggle.addEventListener('change', () => {
+                try {
+                    if (guideToggle.checked) localStorage.removeItem(guideKey);
+                    else localStorage.setItem(guideKey, 'never');
+                } catch (_) {}
+            });
+        }
+    });
+    </script>
+
     {{-- Security --}}
     <div class="st-section-label mt-3">Security</div>
 

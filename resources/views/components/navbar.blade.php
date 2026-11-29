@@ -448,6 +448,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
           <i class="bi bi-rocket-takeoff-fill"></i>Get Started
         </a>
         @endauth
+        <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);</script>
         <button id="toggle-mode" class="kx-theme-btn" title="Change appearance theme" aria-label="Change appearance theme">
           <i class="bi bi-moon-stars-fill" id="mode-icon"></i>
         </button>

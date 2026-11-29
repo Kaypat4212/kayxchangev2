@@ -183,7 +183,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                 <i class="bi bi-telegram"></i>Telegram
             </a>
             <a class="share-btn tw" id="shareTw" href="#" target="_blank" rel="noopener">
-                <i class="bi bi-twitter-x"></i>X / Twitter
+                <svg class="kx-social-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932zm-1.29 19.47h2.039L6.486 3.234H4.298z"/></svg>X / Twitter
             </a>
         </div>
     </div>

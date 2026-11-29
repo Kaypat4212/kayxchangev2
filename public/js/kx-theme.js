@@ -23,12 +23,14 @@
         var icon = document.getElementById('mode-icon') || document.getElementById('adminModeIcon');
         if (icon) icon.className = icons[theme];
         var label = document.getElementById('mode-label');
-        if (label) label.textContent = theme === 'campaign' ? 'Flyer theme' : (theme === 'light' ? 'Light mode' : 'Dark mode');
+        var labels = window.KXThemeLabels || { dark: 'Dark', light: 'Light', campaign: 'KayXchange Flyer' };
+        if (label) label.textContent = labels[theme] || theme;
         ['toggle-mode', 'adminModeToggleBtn', 'themeToggle', 'lx-theme-btn'].forEach(function (id) {
             var button = document.getElementById(id);
             if (button) {
                 button.setAttribute('aria-pressed', theme !== 'dark' ? 'true' : 'false');
-                button.title = 'Current theme: ' + (theme === 'campaign' ? 'KayXchange flyer' : theme) + '. Click to change.';
+                button.title = 'Current theme: ' + (labels[theme] || theme) + '. Click to change.';
+                button.setAttribute('aria-label', 'Current theme: ' + (labels[theme] || theme) + '. Activate to change theme.');
             }
         });
         var legacyIcon = document.getElementById('themeIcon');

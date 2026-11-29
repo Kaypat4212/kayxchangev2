@@ -719,14 +719,14 @@
         font-size: 1.05rem; color: rgba(255,255,255,0.6);
         line-height: 1.75; max-width: 480px; margin-bottom: 32px;
     }
-    .kx-sabi-lockup{display:flex;align-items:flex-start;gap:clamp(7px,2vw,12px);flex-wrap:wrap;min-width:0;max-width:100%;margin:-8px 0 22px;perspective:700px}
-    .kx-sabi-wordmark{position:relative;display:inline-block;max-width:100%;color:#eaffef;font-size:clamp(.94rem,2.2vw,1.45rem);font-weight:900;letter-spacing:-.045em;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 0 24px rgba(51,231,112,.22);animation:kxSabiFloat 4.6s ease-in-out infinite;transform-style:preserve-3d}
+    .kx-sabi-lockup{display:flex;align-items:center;justify-content:center;gap:clamp(7px,2vw,12px);flex-wrap:wrap;min-width:0;width:min(100%,760px);max-width:100%;padding-inline:clamp(12px,4vw,32px);margin:clamp(10px,2.5vw,20px) auto 22px;perspective:700px;text-align:center}
+    .kx-sabi-wordmark{position:relative;display:inline-block;max-width:100%;color:#eaffef;font-size:clamp(.94rem,2.2vw,1.45rem);font-weight:900;letter-spacing:-.045em;line-height:1.2;overflow-wrap:anywhere;text-align:center;text-shadow:0 0 24px rgba(51,231,112,.22);animation:kxSabiFloat 4.6s ease-in-out infinite;transform-style:preserve-3d}
     .kx-sabi-wordmark em{font-style:normal;color:#68ef91}
     .kx-sabi-wordmark::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:4px;background:linear-gradient(90deg,transparent,#4be67d 18%,#d7ffe2 50%,#4be67d 82%,transparent);transform:scaleX(.2);transform-origin:left;animation:kxSabiSweep 3.2s cubic-bezier(.2,.75,.2,1) infinite}
     .kx-sabi-rate{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 11px;border:1px solid rgba(82,226,126,.25);border-radius:999px;background:rgba(45,197,91,.09);color:#bcebc9;font-size:clamp(.65rem,2.5vw,.75rem);font-weight:750;box-shadow:0 0 26px rgba(36,194,87,.08);animation:kxSabiRateGlow 3s ease-in-out infinite}
     .kx-sabi-rate strong{color:#78f39c;white-space:normal;overflow-wrap:anywhere}
     .kx-sabi-rate small{font-size:.66rem;color:rgba(226,244,232,.58);font-weight:550;overflow-wrap:anywhere}
-    @media(max-width:380px){.kx-sabi-lockup{flex-direction:column;align-items:flex-start}.kx-sabi-rate{border-radius:13px;align-items:flex-start;flex-wrap:wrap}.kx-sabi-rate small{flex-basis:100%;padding-left:21px}}
+    @media(max-width:380px){.kx-sabi-lockup{flex-direction:column;align-items:center;padding-inline:16px}.kx-sabi-rate{border-radius:13px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center}.kx-sabi-rate small{flex-basis:100%;padding-left:0}}
     @keyframes kxSabiFloat{0%,100%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-4px) rotateX(3deg)}}
     @keyframes kxSabiSweep{0%,12%{transform:scaleX(.12);opacity:.45}58%,82%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.12);opacity:.45}}
     @keyframes kxSabiRateGlow{0%,100%{box-shadow:0 0 18px rgba(36,194,87,.05);border-color:rgba(82,226,126,.2)}50%{box-shadow:0 0 28px rgba(36,194,87,.18);border-color:rgba(82,226,126,.45)}}
@@ -2102,10 +2102,11 @@
                     </a>
                     <p class="kx-footer-desc">{{ $siteContent['footer_tagline'] ?? 'Your trusted platform for seamless cryptocurrency trading. Fast, secure, and competitive NGN rates.' }}</p>
                     <div class="kx-footer-social">
-                        <a href="https://www.twitter.com/kay__xchange" class="kx-footer-soc tw" title="Twitter"><i class="bi bi-twitter-x"></i></a>
-                        <a href="https://api.whatsapp.com/send?phone=+2349016740523&text=Hello" class="kx-footer-soc wa" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
-                        <a href="https://www.instagram.com/kay__xchange" class="kx-footer-soc ig" title="Instagram"><i class="bi bi-instagram"></i></a>
-                        <a href="https://t.me/TradewithkayxchangeBOT" class="kx-footer-soc tg" title="Telegram"><i class="bi bi-telegram"></i></a>
+                        @foreach(['x' => ['X', 'bi-twitter-x', 'tw'], 'whatsapp' => ['WhatsApp', 'bi-whatsapp', 'wa'], 'instagram' => ['Instagram', 'bi-instagram', 'ig'], 'telegram' => ['Telegram', 'bi-telegram', 'tg'], 'facebook' => ['Facebook', 'bi-facebook', 'fb'], 'tiktok' => ['TikTok', 'bi-tiktok', 'tt'], 'snapchat' => ['Snapchat', 'bi-snapchat', 'sc']] as $network => [$label, $icon, $class])
+                            @if(!empty($siteSocialLinks[$network] ?? null))
+                            <a href="{{ $siteSocialLinks[$network] }}" class="kx-footer-soc {{ $class }}" title="{{ $label }}" aria-label="{{ $label }}" target="_blank" rel="noopener noreferrer">@if($network === 'x')<svg class="kx-social-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932zm-1.29 19.47h2.039L6.486 3.234H4.298z"/></svg>@else<i class="bi {{ $icon }}" aria-hidden="true"></i>@endif</a>
+                            @endif
+                        @endforeach
                     </div>
                 </div>
 

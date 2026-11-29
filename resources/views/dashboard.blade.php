@@ -43,7 +43,12 @@
     .kx-stories-head h2{margin:3px 0;color:#f0f9f2;font-size:1rem;font-weight:850}.kx-stories-head p{margin:0;color:rgba(230,245,235,.48);font-size:.74rem}
     .kx-stories-row{display:flex;gap:12px;overflow-x:auto;padding:15px 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
     .kx-story-upload,.kx-story-card{position:relative;flex:0 0 112px;min-width:0;scroll-snap-align:start}
-    .kx-story-add{height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:1px dashed rgba(116,235,151,.42);border-radius:16px;background:rgba(50,190,96,.08);color:#dfffea;font-size:.73rem;font-weight:750;cursor:pointer;text-align:center}
+    .kx-story-add{position:relative;height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:1px dashed rgba(116,235,151,.42);border-radius:16px;background:rgba(50,190,96,.08);color:#dfffea;font-size:.73rem;font-weight:750;cursor:pointer;text-align:center;overflow:hidden}
+    .kx-story-file{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+    .kx-story-file:focus-visible + .kx-story-caption{outline:2px solid #58dc77}
+    .kx-story-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+    .kx-story-add.has-preview .kx-story-preview{display:block}
+    .kx-story-add.has-preview .kx-story-plus,.kx-story-add.has-preview .kx-story-prompt{position:relative;z-index:1;background:rgba(255,255,255,.94);color:#18311f;border-radius:9px;padding:7px 9px}
     .kx-story-plus{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#55df7b;color:#092414;font-size:1.05rem}.kx-story-caption{width:100%;margin-top:7px;padding:7px 8px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(0,0,0,.18);color:#fff;font-size:.65rem}
     .kx-story-submit{width:100%;margin-top:6px;padding:7px;border:0;border-radius:8px;background:#58dc77;color:#092414;font-size:.68rem;font-weight:850}.kx-story-card>a{height:148px;display:block;position:relative;overflow:hidden;border-radius:16px;border:2px solid #53d978;background:#101b14}
     .kx-story-card img{width:100%;height:100%;object-fit:cover}.kx-story-owner{position:absolute;left:6px;right:6px;bottom:7px;overflow:hidden;color:white;font-size:.68rem;font-weight:800;text-shadow:0 1px 5px #000;white-space:nowrap;text-overflow:ellipsis}
@@ -298,6 +303,9 @@
     body.light-mode .kx-tour-progress span { background:rgba(0,0,0,.1); }
     .kx-tour-progress span.is-active,.kx-tour-progress span.is-done { background:#00cc4a; }
     .kx-tour-progress span.is-active { transform:scaleY(1.5); }
+    .kx-tour-never { display:flex;align-items:center;gap:8px;margin:0 0 14px;color:#b9c7bd;font-size:.78rem;cursor:pointer; }
+    .kx-tour-never input { accent-color:#00cc4a;width:16px;height:16px; }
+    body.light-mode .kx-tour-never { color:#45534a; }
     .kx-tour-footer { display:flex;align-items:center;gap:9px; }
     .kx-tour-step-count { margin-right:auto;color:rgba(235,247,236,.45);font-size:.7rem;font-weight:600; }
     body.light-mode .kx-tour-step-count { color:#78877b; }
@@ -355,19 +363,23 @@
 
         <section class="kx-stories-panel mb-4" aria-labelledby="kxStoriesHeading">
             <div class="kx-stories-head"><div><div class="kx-stack-eyebrow">Community</div><h2 id="kxStoriesHeading">KayX Stories</h2><p>Share a market moment. Stories disappear after 24 hours.</p></div></div>
+            @unless($storiesAvailable ?? false)<div class="alert alert-warning py-2 mt-3 mb-1" role="status"><i class="bi bi-hourglass-split me-1"></i>Stories are being prepared and will be available shortly.</div>@endunless
             <div class="kx-stories-row">
+                @if($storiesAvailable ?? false)
                 <form class="kx-story-upload" action="{{ route('stories.store') }}" method="post" enctype="multipart/form-data">
                     @csrf
-                    <label for="story_image" class="kx-story-add"><span class="kx-story-plus"><i class="bi bi-plus-lg"></i></span><span>Post a story</span></label>
-                    <input id="story_image" name="story_image" type="file" accept="image/jpeg,image/png,image/webp" required hidden>
+                    <label for="story_image" class="kx-story-add" id="storyDropTarget"><img class="kx-story-preview" id="storyPreview" alt="Selected story preview"><span class="kx-story-plus"><i class="bi bi-plus-lg"></i></span><span class="kx-story-prompt" id="storyPrompt">Choose a photo</span></label>
+                    <input id="story_image" name="story_image" class="kx-story-file" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Choose a story photo">
                     <input name="caption" type="text" maxlength="180" class="kx-story-caption" placeholder="Short caption (optional)" aria-label="Story caption">
-                    <button class="kx-story-submit" type="submit">Share securely</button>
+                    <small id="storyFileStatus" class="kx-story-hint" aria-live="polite">JPG, PNG, or WebP · max 5 MB</small>
+                    <button class="kx-story-submit" id="storySubmit" type="submit">Share securely</button>
                     @error('story_image')<small class="kx-story-error">{{ $message }}</small>@enderror
                     @error('caption')<small class="kx-story-error">{{ $message }}</small>@enderror
-                    @if(session('success'))<small class="kx-story-success">{{ session('success') }}</small>@endif
+                    @if(session('story_success'))<small class="kx-story-success">{{ session('story_success') }}</small>@endif
                 </form>
+                @endif
                 @foreach(($stories ?? collect()) as $story)
-                    <article class="kx-story-card"><a href="{{ route('stories.image', $story) }}" target="_blank" rel="noopener" aria-label="View story by {{ $story->user->name }}"><img src="{{ route('stories.image', $story) }}" alt="Story shared by {{ $story->user->name }}" loading="lazy"><span class="kx-story-owner">{{ $story->user->name }}</span></a>
+                    <article class="kx-story-card"><a href="{{ route('stories.image', $story) }}" target="_blank" rel="noopener noreferrer" aria-label="View story by {{ $story->user->name }}"><img src="{{ route('stories.image', $story) }}" alt="Story shared by {{ $story->user->name }}" loading="lazy"><span class="kx-story-owner">{{ $story->user->name }}</span></a>
                         @if($story->caption)<p>{{ $story->caption }}</p>@endif
                         @if((int)$story->user_id === (int)Auth::id())<form action="{{ route('stories.destroy', $story) }}" method="post">@csrf @method('delete')<button type="submit" aria-label="Delete your story">Delete</button></form>@endif
                     </article>
@@ -375,6 +387,49 @@
             </div>
             <p class="kx-story-hint">JPG, PNG, or WebP · up to 5 MB · maximum five active stories</p>
         </section>
+        @push('scripts')
+        <script>
+        (() => {
+            const input = document.getElementById('story_image');
+            const form = input?.closest('form');
+            const target = document.getElementById('storyDropTarget');
+            const preview = document.getElementById('storyPreview');
+            const prompt = document.getElementById('storyPrompt');
+            const submit = document.getElementById('storySubmit');
+            const status = document.getElementById('storyFileStatus');
+            if (!input || !form || !target || !preview || !submit || !status) return;
+            submit.disabled = true;
+            let previewUrl = null;
+            input.addEventListener('change', () => {
+                const file = input.files?.[0];
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+                target.classList.remove('has-preview');
+                submit.disabled = true;
+                if (!file) { status.textContent = 'JPG, PNG, or WebP · max 5 MB'; return; }
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+                    input.value = '';
+                    status.textContent = 'Choose a JPG, PNG, or WebP image no larger than 5 MB.';
+                    status.classList.add('kx-story-error');
+                    return;
+                }
+                status.classList.remove('kx-story-error');
+                status.textContent = file.name + ' · ready to share';
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+                target.classList.add('has-preview');
+                if (prompt) prompt.textContent = 'Photo selected';
+                submit.disabled = false;
+            });
+            form.addEventListener('submit', (event) => {
+                if (!input.files?.length || submit.disabled) { event.preventDefault(); input.focus(); return; }
+                submit.disabled = true;
+                submit.textContent = 'Posting…';
+            });
+            window.addEventListener('pagehide', () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, { once: true });
+        })();
+        </script>
+        @endpush
 
         {{-- ===== KYC Verification Banner ===== --}}
         @if(!Auth::user()->kyc_verified)
@@ -899,6 +954,7 @@
         <h2 class="kx-tour-title" id="kxTourTitle">Your dashboard, at a glance</h2>
         <p class="kx-tour-copy" id="kxTourCopy">We’ll show you where to find your balances, trading tools and account activity. This short guide is optional and can be opened again any time.</p>
         <div class="kx-tour-progress" id="kxTourProgress" aria-hidden="true"></div>
+        <label class="kx-tour-never"><input type="checkbox" id="kxTourNeverShow"> Don’t show this guide again</label>
         <div class="kx-tour-footer">
             <button type="button" class="kx-tour-button" id="kxTourSkip">Skip guide</button>
             <span class="kx-tour-step-count" id="kxTourStepCount">Welcome</span>
@@ -941,7 +997,9 @@
     let isOpen = false;
 
     function rememberDone() {
-        try { localStorage.setItem(userKey, 'done'); } catch (_) {}
+        try {
+            localStorage.setItem(userKey, document.getElementById('kxTourNeverShow')?.checked ? 'never' : 'done');
+        } catch (_) {}
     }
 
     function clearTarget() {
@@ -1046,6 +1104,7 @@
     }
 
     function startTour() {
+        try { if (localStorage.getItem(userKey) === 'never') return; } catch (_) {}
         isOpen = true;
         current = 0;
         tour.classList.add('is-open');
@@ -1054,7 +1113,27 @@
         window.setTimeout(() => tip.focus({ preventScroll: true }), 80);
     }
 
-    document.getElementById('kx-start-dashboard-tour')?.addEventListener('click', startTour);
+    const guideButton = document.getElementById('kx-start-dashboard-tour');
+    const neverShow = document.getElementById('kxTourNeverShow');
+    try {
+        if (localStorage.getItem(userKey) === 'never') {
+            if (guideButton) guideButton.hidden = true;
+            if (neverShow) neverShow.checked = true;
+        }
+    } catch (_) {}
+    neverShow?.addEventListener('change', () => {
+        try {
+            if (neverShow.checked) {
+                localStorage.setItem(userKey, 'never');
+                if (guideButton) guideButton.hidden = true;
+                if (isOpen) closeTour();
+            } else {
+                localStorage.removeItem(userKey);
+                if (guideButton) guideButton.hidden = false;
+            }
+        } catch (_) {}
+    });
+    guideButton?.addEventListener('click', startTour);
     document.getElementById('kxTourSkip').addEventListener('click', closeTour);
     backButton.addEventListener('click', () => showStep(current - 1));
     nextButton.addEventListener('click', () => showStep(current + 1));
@@ -1064,7 +1143,7 @@
     document.addEventListener('keydown', (event) => { if (isOpen && event.key === 'Escape') closeTour(); });
 
     let seen = false;
-    try { seen = localStorage.getItem(userKey) === 'done'; } catch (_) {}
+    try { seen = ['done', 'never'].includes(localStorage.getItem(userKey)); } catch (_) {}
     if (!seen) window.setTimeout(startTour, 650);
 })();
 </script>

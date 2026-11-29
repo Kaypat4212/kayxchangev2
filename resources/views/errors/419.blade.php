@@ -15,7 +15,7 @@
         .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:28px}.button{min-height:46px;display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);text-decoration:none;font-weight:750;cursor:pointer}.button.primary{border-color:transparent;background:linear-gradient(120deg,#54e98a,#1abd5c);color:#06130a}.button:hover{filter:brightness(1.08)}.hint{margin-top:22px;font-size:.76rem;color:#7f9185}
         @media(max-width:480px){body{padding:14px}.card{border-radius:20px}.actions>*{width:100%}}
     </style>
-<link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme">
+<link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
 </head>
 <body>
     <main class="card">
@@ -32,6 +32,6 @@
         </div>
         <div class="hint">For your security, please review the form before resubmitting.</div>
     </main>
-<script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme"></script>
+<script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
 </body>
 </html>

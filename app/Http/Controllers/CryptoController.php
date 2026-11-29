@@ -147,14 +147,16 @@ class CryptoController extends Controller
         $dashboardLayout = $dashboardLayoutService->forUser($currentUser);
         $dashboardDefaults = $dashboardLayoutService->adminDefaults();
         $stories = collect();
+        $storiesAvailable = false;
         try {
             if (\Illuminate\Support\Facades\Schema::hasTable('user_stories')) {
                 $stories = \App\Models\UserStory::with('user:id,name,profile_picture')->where('expires_at', '>', now())->latest()->limit(40)->get();
+                $storiesAvailable = true;
             }
         } catch (\Throwable $exception) {
             Log::warning('Dashboard stories are unavailable until their database migration is applied.', ['message' => $exception->getMessage()]);
         }
-        return view('dashboard', compact('transactions', 'rates', 'usdtRate', 'referralCount', 'blogPosts', 'billPaymentsEnabled', 'utilityPaymentsEnabled', 'cryptoPortfolioUsd', 'cryptoPortfolioStale', 'cryptoWallets', 'recentActivities', 'totalTradeCount', 'pendingCount', 'dashboardLayout', 'dashboardDefaults', 'stories'));
+        return view('dashboard', compact('transactions', 'rates', 'usdtRate', 'referralCount', 'blogPosts', 'billPaymentsEnabled', 'utilityPaymentsEnabled', 'cryptoPortfolioUsd', 'cryptoPortfolioStale', 'cryptoWallets', 'recentActivities', 'totalTradeCount', 'pendingCount', 'dashboardLayout', 'dashboardDefaults', 'stories', 'storiesAvailable'));
     }
 
     public function buy()

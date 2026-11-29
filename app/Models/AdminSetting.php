@@ -89,6 +89,16 @@ class AdminSetting extends Model
     {
         $defaults = [
             ['key' => 'tools_page_enabled', 'group' => 'general', 'is_encrypted' => false, 'label' => 'User tools page', 'description' => 'Show or hide the tools page and its lookup endpoints for users (1 = on, 0 = off).'],
+            ['key' => 'theme_name_dark', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Dark theme display name', 'description' => 'Name shown in theme switcher tooltips and accessibility labels.'],
+            ['key' => 'theme_name_light', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Light theme display name', 'description' => 'Name shown in theme switcher tooltips and accessibility labels.'],
+            ['key' => 'theme_name_campaign', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Flyer theme display name', 'description' => 'Name shown in theme switcher tooltips and accessibility labels.'],
+            ['key' => 'social_telegram_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Telegram social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
+            ['key' => 'social_whatsapp_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'WhatsApp social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
+            ['key' => 'social_instagram_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Instagram social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
+            ['key' => 'social_facebook_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Facebook social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
+            ['key' => 'social_x_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'X social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
+            ['key' => 'social_tiktok_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'TikTok social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
+            ['key' => 'social_snapchat_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Snapchat social URL', 'description' => 'Optional https:// URL displayed as a footer social icon.'],
             ['key' => 'rapidapi_key', 'group' => 'payment', 'is_encrypted' => true, 'label' => 'RapidAPI Key for user tools', 'description' => 'Optional shared X-RapidAPI-Key for WeatherAPI.com, JSearch and BIN/IP Checker. Stored encrypted and used server-side. Subscribe to each plan in RapidAPI first and check its quota and usage terms.'],
             ['key' => 'cardbincheck_api_key', 'group' => 'payment', 'is_encrypted' => true, 'label' => 'CardBinCheck API Key', 'description' => 'Optional X-Api-Key for higher lookup quota. Stored encrypted and used server-side only; leave blank to use the public quota.'],
             // ── Cloudflare ─────────────────────────────────────────────────

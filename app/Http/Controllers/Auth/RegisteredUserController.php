@@ -43,9 +43,18 @@ class RegisteredUserController extends Controller
         $normalised = self::normaliseEmail($rawEmail);
         // Merge normalised value back so the unique-DB check uses it
         $request->merge(['email' => $normalised]);
+        $request->merge(['username' => strtolower(ltrim(trim((string) $request->input('username', '')), '@'))]);
 
         $request->validate([
             'name' => ['required', 'string', 'max:255', 'regex:/^[\pL\s\-\']+$/u'],
+            'username' => [
+                'required', 'string', 'min:3', 'max:20', 'regex:/^[a-z0-9_]+$/',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (User::whereRaw('LOWER(kx_tag) = ?', [strtolower((string) $value)])->exists()) {
+                        $fail('That username is already taken. Choose another username.');
+                    }
+                },
+            ],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'phone' => [
                 'required',
@@ -98,6 +107,7 @@ class RegisteredUserController extends Controller
         $user = User::create([
             'name'            => $request->name,
             'email'           => $request->email,
+            'kx_tag'          => $request->username,
             'phone'           => preg_replace('/\D/', '', $request->phone), // store digits only
             'date_of_birth'   => $request->date_of_birth,
             'password'        => Hash::make($request->password),

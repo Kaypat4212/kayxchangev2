@@ -14,9 +14,14 @@
             </a>
             <p class="kx-footer-tagline">Nigeria's trusted crypto exchange platform. Fast, secure, and reliable.</p>
             <div class="kx-footer-socials">
-                <a href="https://t.me/TradewithkayxchangeBOT" target="_blank" title="Telegram"><i class="bi bi-telegram"></i></a>
-                <a href="https://wa.me/2349016740523" target="_blank" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
-                <a href="mailto:{{ $supportEmail }}" title="Email"><i class="bi bi-envelope-fill"></i></a>
+                @foreach(['telegram' => ['Telegram', 'bi-telegram'], 'whatsapp' => ['WhatsApp', 'bi-whatsapp'], 'instagram' => ['Instagram', 'bi-instagram'], 'facebook' => ['Facebook', 'bi-facebook'], 'x' => ['X', null], 'tiktok' => ['TikTok', 'bi-tiktok'], 'snapchat' => ['Snapchat', 'bi-snapchat']] as $network => [$label, $icon])
+                    @if(!empty($siteSocialLinks[$network] ?? null))
+                    <a href="{{ $siteSocialLinks[$network] }}" target="_blank" rel="noopener noreferrer" title="{{ $label }}" aria-label="{{ $label }}">
+                        @if($network === 'x')<svg class="kx-social-x" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932zm-1.29 19.47h2.039L6.486 3.234H4.298z"/></svg>@else<i class="bi {{ $icon }}" aria-hidden="true"></i>@endif
+                    </a>
+                    @endif
+                @endforeach
+                <a href="mailto:{{ $supportEmail }}" title="Email support" aria-label="Email support"><i class="bi bi-envelope-fill" aria-hidden="true"></i></a>
             </div>
         </div>
 
@@ -108,8 +113,10 @@ body.light-mode .kx-footer { background: #0f1a0f; border-top-color: rgba(0,153,0
 .kx-footer-brand img { width: 38px; height: 38px; border-radius: 8px; box-shadow: 0 0 14px rgba(0,204,0,0.4); }
 .kx-footer-brand .kx-green { color: #00cc00; }
 .kx-footer-tagline { color: rgba(255,255,255,0.42); font-size: 0.8rem; line-height: 1.6; margin: 10px 0 16px; max-width: 240px; }
-.kx-footer-socials { display: flex; gap: 10px; }
-.kx-footer-socials a { width: 34px; height: 34px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.5); font-size: 0.95rem; text-decoration: none !important; transition: all 0.22s ease; }
+.kx-footer-socials { display: flex; flex-wrap:wrap; gap: 10px; }
+.kx-footer-socials a { width: 42px; height: 42px; flex:0 0 42px; border-radius: 12px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: #e8f5e8!important; font-size: 1.12rem; text-decoration: none !important; transition: all 0.22s ease; }
+.kx-footer-socials a:focus-visible{outline:3px solid #65df83;outline-offset:3px}
+.kx-social-x{width:18px;height:18px;display:block;flex:0 0 18px}
 .kx-footer-socials a:hover { background: rgba(0,204,0,0.15); border-color: rgba(0,204,0,0.4); color: #00cc00; }
 .kx-footer-heading { color: #e8f5e8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
 .kx-footer-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -127,4 +134,8 @@ body.light-mode .kx-footer { background: #0f1a0f; border-top-color: rgba(0,153,0
     color: rgba(255,255,255,0.3);
 }
 .kx-footer-badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,204,0,0.1); border: 1px solid rgba(0,204,0,0.2); color: rgba(0,204,0,0.75); padding: 4px 12px; border-radius: 20px; font-size: 0.73rem; font-weight: 500; }
+body.kx-theme-campaign .kx-footer{background:linear-gradient(180deg,#e8f6fa,#e8f3e3)!important;border-top-color:#bfd9c1!important;color:#24382a!important}
+body.kx-theme-campaign .kx-footer :where(.kx-footer-brand,.kx-footer-heading,.kx-footer-tagline,.kx-footer-links a,.kx-footer-bottom){color:#24382a!important}
+body.kx-theme-campaign .kx-footer-socials a{background:#fff!important;border-color:#b8cfbd!important;color:#176b32!important}
+body.kx-theme-campaign .kx-footer-badge{background:#fff!important;color:#176b32!important;border-color:#b8d9be!important}
 </style>

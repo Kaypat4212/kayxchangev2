@@ -48,7 +48,9 @@ class SafeImageUpload
         }
 
         $path = trim($directory, '/') . '/' . Str::uuid() . '.jpg';
-        Storage::disk('local')->put($path, $safeBytes);
+        if (! Storage::disk('local')->put($path, $safeBytes)) {
+            throw new RuntimeException('The image could not be saved. Please check available storage and try again.');
+        }
 
         return $path;
     }

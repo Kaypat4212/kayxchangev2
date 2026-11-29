@@ -108,7 +108,7 @@
     @media (max-width:768px) { .lx-wrap{grid-template-columns:1fr} .lx-left{display:none} .lx-right{padding:34px 24px} .lx-pw-row{grid-template-columns:1fr} }
     @media (max-width:480px) { .lx-right{padding:24px 18px} .lx-socials{flex-direction:column} }
   </style>
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
 </head>
 <body>
   <div class="lx-bg"></div>
@@ -197,6 +197,16 @@
             @error('email')
               <div class="lx-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>
             @enderror
+          </div>
+
+          <div class="mb-3">
+            <label for="username" class="lx-label">Username</label>
+            <input id="username" name="username" type="text"
+              class="lx-field @error('username') is-invalid @enderror"
+              value="{{ old('username') }}" placeholder="e.g. kay_trader" required
+              minlength="3" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false">
+            @error('username')<div class="lx-error"><i class="bi bi-exclamation-circle"></i>{{ $message }}</div>@enderror
+            <div style="margin-top:.4rem;font-size:.72rem;color:rgba(255,255,255,.45)">3–20 characters. Use letters, numbers, or underscores. Your username is used for transfers and account lookup.</div>
           </div>
 
           <div class="mb-3">
@@ -353,6 +363,8 @@
     @if(session('status')) toastr.success("{{ session('status') }}"); @endif
     @if(session('error')) toastr.error("{{ session('error') }}"); @endif
   </script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme"></script>
+    <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);</script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
+    @include('components.sound-effects')
 </body>
 </html>

@@ -345,7 +345,8 @@
         </a>
         @endif
 
-        <button id="adminModeToggleBtn" class="btn btn-outline-secondary btn-sm" title="Toggle light/dark mode" style="min-width:38px;">
+        <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);</script>
+        <button id="adminModeToggleBtn" class="btn btn-outline-secondary btn-sm" title="Toggle theme" style="min-width:38px;">
           <i id="adminModeIcon" class="bi bi-moon-stars-fill"></i>
         </button>
 

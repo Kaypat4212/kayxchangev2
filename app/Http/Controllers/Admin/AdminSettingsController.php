@@ -337,6 +337,16 @@ class AdminSettingsController extends Controller
             'resource_video_sell_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)|^https:\/\/(?:www\.|player\.)?vimeo\.com(?:\/|$)/i'],
             'resource_video_deposit_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)|^https:\/\/(?:www\.|player\.)?vimeo\.com(?:\/|$)/i'],
             'resource_video_withdraw_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)|^https:\/\/(?:www\.|player\.)?vimeo\.com(?:\/|$)/i'],
+            'theme_name_dark' => ['nullable', 'string', 'min:2', 'max:24', 'regex:/^[\pL\pN _-]+$/u'],
+            'theme_name_light' => ['nullable', 'string', 'min:2', 'max:24', 'regex:/^[\pL\pN _-]+$/u'],
+            'theme_name_campaign' => ['nullable', 'string', 'min:2', 'max:32', 'regex:/^[\pL\pN _-]+$/u'],
+            'social_telegram_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_whatsapp_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_instagram_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_facebook_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_x_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_tiktok_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_snapchat_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
         ]);
 
         // Do not silently discard a form field when its AdminSetting row was

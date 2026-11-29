@@ -1,145 +1,61 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">{{ __('Profile Settings') }}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Manage your identity, password, and account security details.</p>
-            </div>
-            <a href="{{ route('dashboard') }}" class="inline-flex items-center rounded-full bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-300 ring-1 ring-emerald-500/20 hover:bg-emerald-500/20">
-                <svg class="h-4 w-4 me-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
-                </svg>
-                Back to Dashboard
-            </a>
-        </div>
-    </x-slot>
+@extends('layout')
 
-    <div class="py-10">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            <div class="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/15 via-slate-900 to-slate-950 p-6 sm:p-8">
-                <div class="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-400/20 blur-3xl"></div>
-                <div class="absolute -bottom-16 -left-12 h-44 w-44 rounded-full bg-cyan-400/10 blur-3xl"></div>
-                <div class="relative z-10 grid gap-4 sm:grid-cols-3">
-                    <div class="sm:col-span-2">
-                        <p class="text-xs uppercase tracking-[0.2em] text-emerald-300">KayXchange Account</p>
-                        <h3 class="mt-2 text-2xl font-bold text-white">Keep your profile secure and up to date</h3>
-                        <p class="mt-2 text-sm text-slate-300">Changes here keep your account details accurate for payouts, support, and security checks.</p>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-1 sm:justify-items-end">
-                        <div class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-right">
-                            <p class="text-[11px] uppercase tracking-wider text-slate-400">KYC</p>
-                            <p class="text-sm font-semibold {{ auth()->user()?->kyc_verified ? 'text-emerald-300' : 'text-amber-300' }}">{{ auth()->user()?->kyc_verified ? 'Verified' : 'Pending' }}</p>
-                        </div>
-                        <div class="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-right">
-                            <p class="text-[11px] uppercase tracking-wider text-slate-400">Balance</p>
-                            <p class="text-sm font-semibold text-cyan-300">₦{{ number_format(auth()->user()?->balance ?? 0, 2) }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+@section('content')
+<style>
+.kx-profile-page{max-width:1050px;margin:0 auto;padding:clamp(.25rem,2vw,1.25rem);color:#e8f5e8}
+.kx-profile-hero{padding:clamp(1.2rem,3vw,2rem);border-radius:22px;background:linear-gradient(135deg,#102a1b,#10202a);border:1px solid rgba(65,205,109,.24);margin-bottom:1.2rem}
+.kx-profile-hero h1{font-size:clamp(1.45rem,4vw,2rem);font-weight:850;margin:.2rem 0}.kx-profile-hero p{margin:0;color:#adc2b2}
+.kx-profile-card{height:100%;padding:clamp(1rem,2.5vw,1.5rem);border:1px solid rgba(130,170,145,.18);border-radius:18px;background:rgba(14,25,19,.92)}
+.kx-profile-card h2{font-size:1.05rem;font-weight:800;margin:0 0 .35rem}.kx-profile-muted{color:#a6b4aa;font-size:.88rem}
+.kx-profile-page .form-label{color:#d5e2d7;font-weight:650}.kx-profile-page .form-control{min-height:44px;background:#0a120d;border-color:#34473a;color:#f5fff6}.kx-profile-page .form-control::placeholder{color:#829187}
+.kx-profile-avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;border:2px solid #42d879}.kx-profile-error{color:#ffb4aa;font-size:.82rem;margin-top:.3rem}.kx-profile-page .alert-success{color:#124a23}
+body.kx-theme-campaign .kx-profile-page{color:#203328}body.kx-theme-campaign .kx-profile-hero{background:linear-gradient(135deg,#e5f5e9,#e8f5fb);border-color:#c5dfcb}body.kx-theme-campaign .kx-profile-hero h1,body.kx-theme-campaign .kx-profile-card h2{color:#173421!important}body.kx-theme-campaign .kx-profile-hero p,body.kx-theme-campaign .kx-profile-muted{color:#53645a!important}body.kx-theme-campaign .kx-profile-card{background:#fff;border-color:#c9ddcd}body.kx-theme-campaign .kx-profile-page .form-label{color:#263b2d}body.kx-theme-campaign .kx-profile-page .form-control{background:#fff;color:#17301e;border-color:#c7d9cb}
+@media(max-width:575.98px){.kx-profile-page{padding:.25rem}.kx-profile-hero{border-radius:17px}.kx-profile-page .btn{width:100%}}
+</style>
 
-            <section class="rounded-2xl border border-emerald-300/50 bg-white p-5 shadow-sm dark:border-emerald-800/40 dark:bg-gray-800/90 sm:p-8" aria-labelledby="profile-photo-heading">
-                <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-                    <div class="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-emerald-400 bg-slate-100 dark:bg-slate-900">
-                        @if($user->profile_picture && str_starts_with($user->profile_picture, 'user-profile/'))<img src="{{ route('profile.photo', $user) }}" alt="Your profile photo" class="h-full w-full object-cover">@else<div class="grid h-full w-full place-items-center text-3xl font-black text-emerald-600">{{ strtoupper(substr($user->name, 0, 1)) }}</div>@endif
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <h2 id="profile-photo-heading" class="text-lg font-semibold text-gray-900 dark:text-gray-100">Profile photo</h2>
-                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">JPG, PNG, or WebP, up to 3 MB. The image is re-encoded before private storage.</p>
-                        <form method="post" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-                            @csrf
-                            <div class="min-w-0 flex-1"><label for="profile_photo" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Choose image</label><input id="profile_photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" required class="block w-full rounded-lg border border-gray-300 text-sm text-gray-700 file:me-3 file:rounded-s-lg file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:font-semibold file:text-white dark:border-gray-600 dark:text-gray-200"><x-input-error class="mt-2" :messages="$errors->get('profile_photo')" /></div>
-                            <x-primary-button>Save photo</x-primary-button>
-                        </form>
-                        @if(session('status') === 'profile-photo-updated')<p class="mt-2 text-sm font-medium text-emerald-600">Profile photo updated.</p>@endif
-                    </div>
-                </div>
-            </section>
-
-            <div class="grid gap-6 lg:grid-cols-2">
-                <div class="rounded-2xl border border-blue-200/60 bg-white p-5 shadow-sm dark:border-blue-800/40 dark:bg-gray-800/90 sm:p-8 lg:col-span-2">
-                    <div class="flex flex-wrap items-center justify-between gap-4"><div><h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">Two-factor authentication</h2><p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Add an authenticator-app code to protect account sign-ins.</p></div><a href="{{ route('profile.two-factor') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Manage sign-in security</a></div>
-                </div>
-                <div class="rounded-2xl border border-gray-200/70 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800/90 sm:p-8 lg:col-span-2">
-                    <div class="max-w-2xl">
-                        @include('profile.partials.update-profile-information-form')
-                    </div>
-                </div>
-
-                {{-- KX Tag card --}}
-                <div class="rounded-2xl border border-emerald-200/60 bg-white p-5 shadow-sm dark:border-emerald-800/40 dark:bg-gray-800/90 sm:p-8 lg:col-span-2">
-                    <div class="max-w-2xl">
-                        <header class="mb-6">
-                            <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">KX Tag</h2>
-                            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                                Your KX Tag is your unique username on KayXchange — people use it to send you money instantly.
-                                It must be 3–20 characters and may only contain letters, numbers, and underscores.
-                            </p>
-                        </header>
-
-                        @if(session('status') === 'tag-updated')
-                            <div class="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300">
-                                ✅ KX Tag updated successfully!
-                            </div>
-                        @endif
-
-                        {{-- Current tag display --}}
-                        <div class="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 dark:border-emerald-800/50 dark:bg-emerald-950/20">
-                            <svg class="h-5 w-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a0 0 010-4z"/>
-                            </svg>
-                            <div>
-                                <p class="text-xs text-emerald-600 dark:text-emerald-400">Current KX Tag</p>
-                                <p class="font-mono text-base font-bold text-emerald-700 dark:text-emerald-300">@{{ $user->kx_tag }}</p>
-                            </div>
-                        </div>
-
-                        <form method="post" action="{{ route('profile.kx-tag') }}" class="space-y-4">
-                            @csrf
-                            @method('patch')
-
-                            <div>
-                                <x-input-label for="kx_tag" value="New KX Tag" />
-                                <div class="relative mt-1">
-                                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400 dark:text-gray-500 select-none">@</span>
-                                    <x-text-input
-                                        id="kx_tag"
-                                        name="kx_tag"
-                                        type="text"
-                                        class="block w-full pl-7"
-                                        :value="old('kx_tag', $user->kx_tag)"
-                                        placeholder="e.g. john_doe123"
-                                        maxlength="20"
-                                        autocomplete="off"
-                                        oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'')"
-                                    />
-                                </div>
-                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Letters, numbers and underscores only. 3–20 characters.</p>
-                                <x-input-error class="mt-2" :messages="$errors->get('kx_tag')" />
-                            </div>
-
-                            <div class="flex items-center gap-4">
-                                <x-primary-button>Save Tag</x-primary-button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <div class="rounded-2xl border border-gray-200/70 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800/90 sm:p-8">
-                    <div class="max-w-xl">
-                        @include('profile.partials.update-password-form')
-                    </div>
-                </div>
-
-                <div class="rounded-2xl border border-red-200/60 bg-white p-5 shadow-sm dark:border-red-900/40 dark:bg-gray-800/90 sm:p-8">
-                    <div class="max-w-xl">
-                        <div class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/20 dark:text-red-300">
-                            Deleting your account is permanent and cannot be undone.
-                        </div>
-                        @include('profile.partials.delete-user-form')
-                    </div>
-                </div>
-            </div>
-        </div>
+<main class="kx-profile-page">
+    <div class="kx-profile-hero d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+        <div><span class="small text-uppercase fw-bold" style="letter-spacing:.12em;color:#42d879">Account settings</span><h1>Profile</h1><p>Manage your name, username, contact details, and account security.</p></div>
+        <a href="{{ route('dashboard') }}" class="btn btn-success fw-bold"><i class="bi bi-arrow-left me-1"></i>Back to dashboard</a>
     </div>
-</x-app-layout>
+
+    @if($errors->any())<div class="alert alert-danger" role="alert"><strong>Please check the highlighted fields.</strong><ul class="mb-0 mt-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+    @if(session('status') === 'profile-updated')<div class="alert alert-success">Profile information saved.</div>@elseif(session('status') === 'tag-updated')<div class="alert alert-success">Username saved successfully.</div>@elseif(session('status') === 'profile-photo-updated')<div class="alert alert-success">Profile photo updated.</div>@elseif(session('status') === 'password-updated')<div class="alert alert-success">Password updated successfully.</div>@elseif(session('status') === 'verification-link-sent')<div class="alert alert-success">A new verification link has been sent.</div>@endif
+
+    <div class="row g-3">
+        <div class="col-12"><section class="kx-profile-card"><div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
+            @if($user->profile_picture && str_starts_with($user->profile_picture, 'user-profile/'))<img src="{{ route('profile.photo', $user) }}" class="kx-profile-avatar" alt="Profile photo">@else<div class="kx-profile-avatar d-flex align-items-center justify-content-center bg-success text-dark fw-bold fs-2" aria-hidden="true">{{ strtoupper(substr($user->name, 0, 1)) }}</div>@endif
+            <div class="flex-grow-1"><h2>Profile photo</h2><p class="kx-profile-muted mb-2">Choose a JPG, PNG, or WebP image up to 3 MB. Uploads are re-encoded before storage.</p><form method="post" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data" class="d-flex flex-column flex-sm-row gap-2">@csrf<input class="form-control" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required><button class="btn btn-outline-success fw-bold" type="submit">Save photo</button></form>@error('profile_photo')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
+        </div></section></div>
+
+        <div class="col-12 col-lg-6"><section class="kx-profile-card"><h2>Personal information</h2><p class="kx-profile-muted">Keep your account contact information current.</p>
+            <form method="post" action="{{ route('profile.update') }}" class="mt-3">@csrf @method('patch')
+                <div class="mb-3"><label class="form-label" for="name">Full name</label><input class="form-control" id="name" name="name" value="{{ old('name', $user->name) }}" required maxlength="255" autocomplete="name">@error('name')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
+                <div class="mb-3"><label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" value="{{ old('email', $user->email) }}" required maxlength="255" autocomplete="email">@error('email')<div class="kx-profile-error">{{ $message }}</div>@enderror
+                </div>
+                <button class="btn btn-success fw-bold" type="submit">Save information</button>
+            </form>
+            @if(!$user->hasVerifiedEmail())<div class="small mt-3 text-warning">Email not verified. <form method="post" action="{{ route('verification.send') }}" class="d-inline">@csrf<button class="btn btn-link p-0 align-baseline">Resend verification link</button></form></div>@endif
+        </section></div>
+
+        <div class="col-12 col-lg-6"><section class="kx-profile-card"><h2>Your username</h2><p class="kx-profile-muted">Other KayXchange users can find you by this unique username when sending funds.</p>
+            <div class="rounded-3 p-3 my-3" style="background:rgba(54,195,96,.1);border:1px solid rgba(54,195,96,.22)"><span class="small text-secondary">Current username</span><div class="fw-bold fs-5" style="color:#37d572">@{{ $user->kx_tag }}</div></div>
+            <form method="post" action="{{ route('profile.kx-tag') }}">@csrf @method('patch')
+                <div class="mb-3"><label class="form-label" for="kx_tag">Change username</label><div class="input-group"><span class="input-group-text">@</span><input class="form-control" id="kx_tag" name="kx_tag" value="{{ old('kx_tag', $user->kx_tag) }}" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" autocomplete="off" required></div><div class="kx-profile-muted small mt-1">3–20 letters, numbers, or underscores. Names are unique.</div>@error('kx_tag')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
+                <button class="btn btn-outline-success fw-bold" type="submit">Save username</button>
+            </form>
+        </section></div>
+
+        <div class="col-12 col-lg-6"><section class="kx-profile-card"><h2>Sign-in security</h2><p class="kx-profile-muted">Add an authenticator code to protect account sign-ins.</p><a href="{{ route('profile.two-factor') }}" class="btn btn-outline-success fw-bold mt-2"><i class="bi bi-shield-lock me-1"></i>Manage two-factor authentication</a>
+            <hr class="border-secondary my-4"><h2>Change password</h2><form method="post" action="{{ route('password.update') }}" class="mt-3">@csrf @method('put')
+                <div class="mb-3"><label class="form-label" for="current_password">Current password</label><input class="form-control" id="current_password" name="current_password" type="password" autocomplete="current-password" required>@error('current_password', 'updatePassword')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
+                <div class="mb-3"><label class="form-label" for="new_password">New password</label><input class="form-control" id="new_password" name="password" type="password" autocomplete="new-password" required>@error('password', 'updatePassword')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
+                <div class="mb-3"><label class="form-label" for="password_confirmation">Confirm new password</label><input class="form-control" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>@error('password_confirmation', 'updatePassword')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
+                <button class="btn btn-success fw-bold" type="submit">Update password</button>
+            </form>
+        </section></div>
+
+        <div class="col-12 col-lg-6"><section class="kx-profile-card"><h2 class="text-danger">Delete account</h2><p class="kx-profile-muted">Account deletion is permanent. Enter your password to confirm.</p><form method="post" action="{{ route('profile.destroy') }}" class="mt-3">@csrf @method('delete')<label class="form-label" for="delete_password">Password</label><input class="form-control mb-3" id="delete_password" name="password" type="password" autocomplete="current-password" required>@error('password', 'userDeletion')<div class="kx-profile-error mb-2">{{ $message }}</div>@enderror<button class="btn btn-outline-danger fw-bold" type="submit" onclick="return confirm('Delete your account permanently? This cannot be undone.')">Delete account permanently</button></form></section></div>
+    </div>
+</main>
+@endsection

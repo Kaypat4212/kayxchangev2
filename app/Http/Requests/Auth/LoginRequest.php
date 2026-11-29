@@ -45,7 +45,7 @@ class LoginRequest extends FormRequest
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                'credentials' => 'These sign-in details do not match. Re-check the email spelling and password. If you forgot your password, use “Forgot password?” to reset it.',
             ]);
         }
 

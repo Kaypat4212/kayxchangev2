@@ -10,7 +10,7 @@
     <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/admin-foundation.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
     <style>
     body { font-family: 'Poppins', sans-serif; background: #f4f6f9; }
     #loader { display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:9999; }
@@ -149,6 +149,7 @@
     })();
     </script>
     @stack('scripts')
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
+    @include('components.sound-effects')
 </body>
 </html>

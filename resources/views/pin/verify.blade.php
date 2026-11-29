@@ -6,7 +6,7 @@
 <title>Verify PIN &mdash; {{ config('app.name') }}</title>
 <link rel="icon" type="{{ $siteFaviconMime ?? 'image/png' }}" href="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme">
+<link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;font-family:'Poppins',sans-serif;background:#050c05;color:#e8f5e8}
@@ -218,6 +218,7 @@ html,body{height:100%;font-family:'Poppins',sans-serif;background:#050c05;color:
     @enderror
 }());
 </script>
-<script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme"></script>
+<script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
+    @include('components.sound-effects')
 </body>
 </html>

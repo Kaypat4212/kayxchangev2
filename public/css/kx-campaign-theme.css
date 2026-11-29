@@ -39,4 +39,28 @@ body.kx-theme-campaign :where(.text-white,.text-light,.text-white-50){color:#263
 body.kx-theme-campaign :where(.bg-dark,.navbar-dark,.kx-balance-card,.modal-dark) :where(.text-white,.text-light,.text-white-50){color:#f8fff9!important}
 body.kx-theme-campaign :where(.card,.list-group-item,.modal-content){color:#18251d}
 body.kx-theme-campaign :where(.text-muted,.text-secondary,.form-text,small){color:#53645a!important}
+/* The flyer theme is deliberately a bright, print inspired palette. Keep page-specific headings and utility classes readable even on legacy templates. */
+body.kx-theme-campaign :where(h1,h2,h3,h4,h5,h6,p,span,strong,b,em,label,small,li,dt,dd,th,td,legend,summary,.text-white,.text-light,.text-white-50,.text-muted,.text-secondary,.form-text){color:#23372a!important}
+body.kx-theme-campaign :where(.card,.kx-card,[class*="-card"],[class$="-panel"],[class$="-hero"],.hero,.modal-content,.list-group-item){background:#f8fcf8!important;color:#203328!important;border-color:#c9ddcd!important;box-shadow:0 14px 38px rgba(27,74,40,.1)}
+body.kx-theme-campaign :where(.card,.kx-card,[class*="-card"],[class$="-panel"],[class$="-hero"],.hero,.modal-content,.list-group-item) :where(h1,h2,h3,h4,h5,h6,p,span,strong,b,em,label,small,li,dt,dd,th,td,.text-white,.text-light,.text-white-50,.text-muted,.text-secondary){color:#23372a!important}
+body.kx-theme-campaign :where(a:not(.btn):not(.kx-bnav-item)){color:#176b32!important}
+body.kx-theme-campaign :where(button,.btn,.kx-theme-btn,.kx-story-submit,.kx-story-add){color:#173421!important}
+body.kx-theme-campaign .kx-balance-card{background:linear-gradient(135deg,#e8f6eb,#d8f0df)!important;color:#183222!important;border-color:#b4d7bb!important}
+body.kx-theme-campaign .kx-balance-card :where(h1,h2,h3,h4,h5,h6,p,span,strong,.text-white,.text-light,.text-muted){color:#183222!important}
+body.kx-theme-campaign .kx-balance-card .kx-balance-amount{color:#115c2a!important}
+body.kx-theme-campaign .kx-stories-panel{background:linear-gradient(120deg,#eaf7ee,#fff)!important;border-color:#c9dfcf!important}
+body.kx-theme-campaign .kx-stories-head :where(h2,p),body.kx-theme-campaign .kx-story-hint{color:#455b4b!important}
+body.kx-theme-campaign .kx-story-add{background:#eef8f0!important;color:#203b29!important;border-color:#98c9a3!important}
+body.kx-theme-campaign .kx-story-owner{padding:3px 5px;border-radius:6px;background:rgba(255,255,255,.93);color:#172b1d!important;text-shadow:none!important}
+body.kx-theme-campaign .kx-welcome-contact{background:#eff8f0!important;border-color:#bad8bf!important;color:#193322!important}
+body.kx-theme-campaign .kx-welcome-contact :where(i,span){color:#193322!important}
+body.kx-theme-campaign .kx-theme-btn{background:#eff8f0!important;border-color:#b9d5bf!important;color:#173421!important}
+body.kx-theme-campaign .dropdown-menu,body.kx-theme-campaign .dropdown-menu-dark{background:#f7fcf8!important;color:#17301e!important;border-color:#c9ddcd!important}
+body.kx-theme-campaign .dropdown-item,body.kx-theme-campaign .dropdown-menu-dark .dropdown-item{color:#263b2d!important}
+body.kx-theme-campaign .kx-footer-soc{background:#fff!important;border-color:#b8cfbd!important;color:#176b32!important}
+.kx-social-x,.kx-footer-x-mark{width:18px;height:18px;display:block;flex:0 0 18px;color:currentColor}
+/* The dashboard card definitions live in its page stylesheet and carry dark mode text colors. Reassert readable ink over all dashboard content in the bright flyer palette. */
+body.kx-theme-campaign .kx-db :where(*){color:#24382a!important}
+body.kx-theme-campaign .kx-db :where(.kx-sec-title,.kx-db-name,.kx-balance-amount,.kx-stat-val){color:#173421!important}
+body.kx-theme-campaign .kx-db :where(.kx-qicon,.kx-sec-title i,.kx-db-badge i){color:#176b32!important}
 @media(max-width:360px){body.kx-theme-campaign{background:#eaf8ff!important}}

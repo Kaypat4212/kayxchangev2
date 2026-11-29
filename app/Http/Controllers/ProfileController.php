@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use App\Services\SafeImageUpload;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -47,6 +46,7 @@ class ProfileController extends Controller
      */
     public function updateKxTag(Request $request): RedirectResponse
     {
+        $request->merge(['kx_tag' => strtolower(ltrim(trim((string) $request->input('kx_tag', '')), '@'))]);
         $request->validate([
             'kx_tag' => [
                 'required',
@@ -54,13 +54,18 @@ class ProfileController extends Controller
                 'min:3',
                 'max:20',
                 'regex:/^[a-zA-Z0-9_]+$/',
-                Rule::unique(User::class, 'kx_tag')->ignore($request->user()->id),
+                function (string $attribute, mixed $value, \Closure $fail) use ($request): void {
+                    $taken = User::whereRaw('LOWER(kx_tag) = ?', [strtolower((string) $value)])
+                        ->where('id', '<>', $request->user()->id)
+                        ->exists();
+                    if ($taken) $fail('That username is already taken. Please choose another.');
+                },
             ],
         ], [
-            'kx_tag.regex'  => 'Tag may only contain letters, numbers, and underscores.',
-            'kx_tag.unique' => 'That tag is already taken. Please choose another.',
-            'kx_tag.min'    => 'Tag must be at least 3 characters.',
-            'kx_tag.max'    => 'Tag may not be longer than 20 characters.',
+            'kx_tag.regex'  => 'Username may only contain letters, numbers, and underscores.',
+            'kx_tag.unique' => 'That username is already taken. Please choose another.',
+            'kx_tag.min'    => 'Username must be at least 3 characters.',
+            'kx_tag.max'    => 'Username may not be longer than 20 characters.',
         ]);
 
         $request->user()->update(['kx_tag' => strtolower($request->kx_tag)]);

@@ -547,7 +547,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         {{-- ─── GENERAL ─────────────────────────────────────────────────── --}}
         <div id="group-general" class="kx-card group-section" style="display:none;">
             <h5 class="mb-3 fw-bold">⚙️ General</h5>
-            <div class="alert alert-info py-2 small mb-3"><i class="bi bi-camera-video me-1"></i>Paste optional YouTube or Vimeo links into the four guide video fields below. Save settings to publish them on <code>/resources</code>; unsafe or unsupported video hosts are rejected.</div>
+            <div class="alert alert-info py-2 small mb-3"><i class="bi bi-camera-video me-1"></i>Set platform identity here: upload the shared logo above, rename the three themes, and manage footer social links. You can also save YouTube or Vimeo guide links for <code>/resources</code>.</div>
             @foreach($grouped['general'] ?? [] as $row)
             <div class="field-row">
                 <div>
