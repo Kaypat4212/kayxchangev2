@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Process\Process;
 use App\Models\BugReport;
 use App\Models\FeatureRequest;
 
@@ -135,7 +136,120 @@ class AdminTerminalController extends Controller
         'down',
         'up',
         'telegram:setup',
+        'list',
+        'route:list',
+        'schedule:list',
+        'event:list',
+        'event:clear',
+        'event:cache',
+        'schedule:clear-cache',
+        'queue:failed',
+        'clear-compiled',
     ];
+
+    /** Exact, argument-free commands exposed in the normal-command panel. */
+    private const ALLOWED_SYSTEM_COMMANDS = [
+        'pwd' => ['pwd'],
+        'php -v' => ['php', '-v'],
+        'php artisan --version' => ['php', 'artisan', '--version'],
+        'git --version' => ['git', '--version'],
+        'git status --short --branch' => ['git', 'status', '--short', '--branch'],
+        'git log -5 --oneline' => ['git', 'log', '-5', '--oneline'],
+        'git rev-parse --short HEAD' => ['git', 'rev-parse', '--short', 'HEAD'],
+    ];
+
+    /**
+     * Run exact, approved system commands. This intentionally is not a shell:
+     * no pipes, redirects, variables, command chaining, or arbitrary arguments.
+     */
+    public function runSystem(Request $request)
+    {
+        if (!$this->isPinUnlocked()) {
+            return response()->json(['output' => 'Terminal locked. Enter PIN first.'], 403);
+        }
+
+        $request->validate(['command' => 'required|string|max:160']);
+        $command = trim((string) $request->input('command'));
+
+        if ($command === 'git pull --ff-only origin main') {
+            return $this->pullMainBranch();
+        }
+
+        $argv = self::ALLOWED_SYSTEM_COMMANDS[$command] ?? null;
+        if ($argv === null) {
+            Log::warning('Terminal: blocked system command', [
+                'admin_id' => auth()->id(),
+                'command' => mb_substr($command, 0, 80),
+            ]);
+
+            return response()->json([
+                'output' => "Command not allowed. Use one of the listed normal commands or the Artisan command panel.",
+            ], 403);
+        }
+
+        return $this->runProcessCommand($argv, $command, 30);
+    }
+
+    private function pullMainBranch()
+    {
+        try {
+            $branch = new Process(['git', 'branch', '--show-current'], base_path());
+            $branch->setTimeout(10);
+            $branch->run();
+            if (!$branch->isSuccessful() || trim($branch->getOutput()) !== 'main') {
+                return response()->json(['output' => 'Deploy pull stopped: this checkout is not on the main branch.'], 409);
+            }
+
+            $status = new Process(['git', 'status', '--porcelain'], base_path());
+            $status->setTimeout(10);
+            $status->run();
+            if (!$status->isSuccessful()) {
+                return response()->json(['output' => 'Deploy pull stopped: could not verify the checkout status. ' . trim($status->getErrorOutput())], 422);
+            }
+            if (trim($status->getOutput()) !== '') {
+                return response()->json(['output' => 'Deploy pull stopped: the checkout has uncommitted changes. Review git status and clean or commit them before deploying.'], 409);
+            }
+
+            Log::warning('Terminal: admin requested fast-forward deployment pull', ['admin_id' => auth()->id()]);
+            return $this->runProcessCommand(['git', 'pull', '--ff-only', 'origin', 'main'], 'git pull --ff-only origin main', 90);
+        } catch (\Throwable $e) {
+            Log::error('Terminal: deploy preflight failed', ['admin_id' => auth()->id(), 'error' => $e->getMessage()]);
+            return response()->json(['output' => 'Deploy pull could not run. Confirm Git is installed and the application directory is a Git checkout.'], 500);
+        }
+    }
+
+    private function runProcessCommand(array $argv, string $label, int $timeout)
+    {
+        try {
+            $process = new Process($argv, base_path());
+            $process->setTimeout($timeout);
+            $process->run();
+
+            $output = trim($process->getOutput() . ($process->getErrorOutput() ? "\n" . $process->getErrorOutput() : ''));
+            $output = mb_substr($output, 0, 16000);
+            $exitCode = $process->getExitCode() ?? 1;
+
+            Log::info('Terminal: system command completed', [
+                'admin_id' => auth()->id(),
+                'command' => $label,
+                'exit_code' => $exitCode,
+            ]);
+
+            return response()->json([
+                'output' => $output !== '' ? $output : ($exitCode === 0 ? 'Command completed with no output.' : 'Command failed with no output.'),
+                'exit_code' => $exitCode,
+                'commands_run' => 1,
+            ], $exitCode === 0 ? 200 : 422);
+        } catch (\Throwable $e) {
+            Log::error('Terminal: system command failed', [
+                'admin_id' => auth()->id(),
+                'command' => $label,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json(['output' => 'Command could not run. Check that the required program is installed and available to PHP.'], 500);
+        }
+    }
 
     public function runArtisan(Request $request)
     {

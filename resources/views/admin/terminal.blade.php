@@ -137,11 +137,14 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
 .trm-cmd-inp.trm-cmd-textarea{display:block;width:100%;min-height:150px;resize:vertical;line-height:1.65;white-space:pre;}
 .trm-batch-note{padding:11px 13px;margin:0 0 13px;border-radius:11px;border:1px solid rgba(56,189,248,.16);background:rgba(56,189,248,.055);color:#a9c6d5;font-size:.76rem;line-height:1.55}
 .trm-batch-note code{color:#8df2aa}
+.trm-system-commands{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 13px}.trm-system-commands .trm-quick-btn{font-size:.72rem}
+.trm-deploy-note{padding:11px 13px;margin:0 0 13px;border:1px solid rgba(251,191,36,.18);border-radius:11px;background:rgba(251,191,36,.055);color:#e6d39d;font-size:.76rem;line-height:1.55}
+.trm-system-row{display:flex;gap:9px;align-items:stretch}.trm-system-row .trm-cmd-inp{min-width:0}
 .trm-output-wrap{position:relative;margin-top:14px;padding:14px;border:1px solid rgba(148,163,184,.14);border-radius:15px;background:#090e13}.trm-output-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px;color:#8495a0;font-size:.69rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}.trm-output-head span:first-child:before{content:'';display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#4ade80}.trm-output{margin:0;padding:12px 2px 2px;min-height:150px;max-height:440px;border:0;border-radius:0;background:transparent;font-size:.8rem;line-height:1.75;overflow-wrap:anywhere}.trm-output-action{padding:5px 8px;border:1px solid rgba(148,163,184,.15);border-radius:8px;background:rgba(255,255,255,.04);color:#b7c6ce;font-size:.68rem}.trm-output-action:hover{color:#fff;border-color:rgba(74,222,128,.4)}
 .trm-allowed-card{padding:20px}.trm-allowed-list{gap:7px}.trm-allowed-tag{padding:6px 9px;border-radius:8px;background:#101820;color:#9fb1bd;border-color:rgba(148,163,184,.13)}.trm-side-note{margin-top:12px;padding:17px;border-color:rgba(56,189,248,.15);background:rgba(13,26,34,.64);border-radius:16px}.trm-side-note strong{color:#dcecf4}
 .trm-pin-screen{align-items:center;min-height:calc(100vh - 340px);padding:25px 0}.trm-pin-card{position:relative;overflow:hidden;max-width:480px;padding:clamp(25px,5vw,42px);border:1px solid rgba(148,163,184,.17);border-radius:25px;background:radial-gradient(ellipse at 50% 0,rgba(34,197,94,.12),transparent 43%),linear-gradient(145deg,#17212b,#10171e);box-shadow:0 26px 80px rgba(0,0,0,.32)}.trm-pin-icon{display:grid;place-items:center;width:62px;height:62px;margin:0 auto 17px;border-radius:20px;background:rgba(34,197,94,.12);color:#68e897;font-size:1.6rem}.trm-pin-title{color:#f3f7f5;font-size:1.32rem;font-weight:850}.trm-pin-sub{max-width:340px;margin:0 auto 22px;color:#9aaab5;line-height:1.65}.trm-pin-inp{background:#0a1016;border-color:rgba(148,163,184,.2);border-radius:12px}.trm-pin-btn{border-radius:12px;box-shadow:0 8px 23px rgba(0,204,0,.14)}
 @media(max-width:900px){.trm-workspace{grid-template-columns:1fr}.trm-side-column{display:grid;grid-template-columns:1fr 1fr;gap:12px}.trm-side-note{margin:0}}
-@media(max-width:620px){.trm-hdr{gap:13px;border-radius:20px}.trm-hdr-icon{width:48px;height:48px;border-radius:15px}.trm-hdr-meta{width:100%;margin:0}.trm-topbar{align-items:stretch;flex-direction:column}.trm-timer{margin:0;justify-content:center}.trm-topbar>*{width:100%;justify-content:center}.trm-workspace{gap:12px}.trm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trm-cmd-row{flex-direction:column}.trm-run-btn{width:100%}.trm-side-column{display:flex;flex-direction:column}.trm-output{min-height:125px;font-size:.75rem}.trm-pin-screen{min-height:0}}
+@media(max-width:620px){.trm-hdr{gap:13px;border-radius:20px}.trm-hdr-icon{width:48px;height:48px;border-radius:15px}.trm-hdr-meta{width:100%;margin:0}.trm-topbar{align-items:stretch;flex-direction:column}.trm-timer{margin:0;justify-content:center}.trm-topbar>*{width:100%;justify-content:center}.trm-workspace{gap:12px}.trm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trm-cmd-row,.trm-system-row{flex-direction:column}.trm-run-btn{width:100%}.trm-side-column{display:flex;flex-direction:column}.trm-output{min-height:125px;font-size:.75rem}.trm-pin-screen{min-height:0}}
 @media(max-width:380px){.trm-quick-grid{grid-template-columns:1fr}.trm-output-wrap{padding:11px}}
 </style>
 
@@ -232,8 +235,9 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
         <p class="trm-hdr-sub mb-3">Select a task to fill the command box. Review it before running.</p>
         <div class="trm-quick-grid">
             @foreach([
-                'migrate:status','cache:clear','config:cache','route:cache',
-                'view:cache','optimize:clear','queue:restart','about','storage:link'
+                'migrate:status','route:list','schedule:list','event:list',
+                'cache:clear','config:cache','route:cache','view:cache',
+                'optimize:clear','queue:restart','about','storage:link'
             ] as $qc)
                 <button class="trm-quick-btn" onclick="setCmd('{{ $qc }}')">{{ $qc }}</button>
             @endforeach
@@ -252,6 +256,22 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
         <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2"><small style="color:#8495a0">Tip: Ctrl + Enter runs the pasted commands.</small><button type="button" class="trm-output-action" onclick="document.getElementById('cmdInput').value='';document.getElementById('cmdInput').focus()"><i class="bi bi-eraser me-1"></i>Clear box</button></div>
         <div class="trm-output-wrap"><div class="trm-output-head"><span>Execution output</span><span class="d-flex gap-2"><button class="trm-output-action" type="button" onclick="copyOutput()"><i class="bi bi-copy me-1"></i>Copy</button><button class="trm-output-action" type="button" onclick="clearOutput()"><i class="bi bi-eraser me-1"></i>Clear</button></span></div><div id="output" class="trm-output" aria-live="polite"><span style="color:var(--kx-muted);">Choose a quick action or enter an allowlisted command to get started.</span></div></div>
     </div>
+
+    <div class="trm-cmd-card">
+        <p class="trm-cmd-label"><i class="bi bi-git me-2" style="color:#55df83"></i>Git deploy &amp; normal commands</p>
+        <p class="trm-hdr-sub mb-3">Run approved diagnostics or fast-forward the production checkout from <code>origin/main</code>.</p>
+        <div class="trm-deploy-note"><i class="bi bi-exclamation-triangle me-1"></i>Deploy pulls only run on a clean <code>main</code> checkout and never overwrite local changes. Review the diff and run any required migrations or cache tasks separately.</div>
+        <div class="trm-system-commands">
+            @foreach(['pwd','php -v','php artisan --version','git --version','git status --short --branch','git log -5 --oneline','git rev-parse --short HEAD','git pull --ff-only origin main'] as $systemCommand)
+                <button type="button" class="trm-quick-btn" onclick="setSystemCmd(@js($systemCommand))">{{ $systemCommand }}</button>
+            @endforeach
+        </div>
+        <div class="trm-system-row">
+            <input id="systemCmdInput" class="trm-cmd-inp" type="text" maxlength="160" autocomplete="off" spellcheck="false" placeholder="Type an approved command, e.g. git status --short --branch" onkeydown="if(event.key==='Enter'){event.preventDefault();runSystemCmd()}">
+            <button class="trm-run-btn" id="systemRunBtn" type="button" onclick="runSystemCmd()"><i class="bi bi-play-fill me-1"></i>Run</button>
+        </div>
+        <div class="trm-output-wrap"><div class="trm-output-head"><span>Command output</span></div><pre id="systemOutput" class="trm-output" aria-live="polite"><span style="color:var(--kx-muted);">Select or type one of the approved commands above.</span></pre></div>
+    </div>
     </div>
 
     {{-- Allowed commands list --}}
@@ -264,13 +284,16 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
                 'cache:clear','config:clear','config:cache',
                 'route:clear','route:cache','view:clear','view:cache',
                 'queue:restart','storage:link','optimize','optimize:clear',
-                'schedule:run','about','inspire','telegram:setup','down','up'
+                'schedule:run','about','inspire','telegram:setup','down','up',
+                'list','route:list','schedule:list','event:list','event:clear','event:cache',
+                'schedule:clear-cache','queue:failed','clear-compiled'
             ] as $cmd)
                 <span class="trm-allowed-tag">{{ $cmd }}</span>
             @endforeach
         </div>
     </div>
     <div class="trm-side-note"><strong><i class="bi bi-shield-check me-1"></i>Session protection</strong>The console locks after 30 minutes. Commands are checked against the server allowlist before they run. Lock the session before leaving this device.</div>
+    <div class="trm-side-note"><strong><i class="bi bi-terminal me-1"></i>Normal command policy</strong>The system panel runs fixed commands only. Shell chaining, scripts, arbitrary PHP and free-form command arguments are blocked.</div>
     </aside>
     </div>
     @endif
@@ -280,6 +303,7 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
 <script>
 const CSRF = '{{ csrf_token() }}';
 const RUN_URL = '{{ route("admin.terminal.artisan") }}';
+const SYSTEM_URL = '{{ route("admin.terminal.system") }}';
 
 const SITE_MODE_TOGGLE_URL = '{{ route("admin.site-mode.toggle") }}';
 
@@ -398,6 +422,39 @@ document.addEventListener('DOMContentLoaded', function () {
 function setCmd(cmd) {
     document.getElementById('cmdInput').value = cmd;
     document.getElementById('cmdInput').focus();
+}
+
+function setSystemCmd(cmd) {
+    const input = document.getElementById('systemCmdInput');
+    if (input) { input.value = cmd; input.focus(); }
+}
+
+async function runSystemCmd() {
+    const input = document.getElementById('systemCmdInput');
+    const runBtn = document.getElementById('systemRunBtn');
+    const output = document.getElementById('systemOutput');
+    const command = input?.value.trim();
+    if (!command || !runBtn || !output) return;
+    if (command === 'git pull --ff-only origin main' && !window.confirm('Pull the latest main branch into the live application checkout? The pull is blocked if the branch is not main or the checkout has uncommitted changes.')) return;
+
+    runBtn.disabled = true;
+    runBtn.textContent = 'Running…';
+    output.textContent = '$ ' + command + '\nRunning…';
+    try {
+        const response = await fetch(SYSTEM_URL, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json','X-CSRF-TOKEN':CSRF,'Accept':'application/json'},
+            body: JSON.stringify({command})
+        });
+        const data = await response.json().catch(() => ({}));
+        output.textContent = '$ ' + command + '\n' + (data.output || data.message || ('Request failed · HTTP ' + response.status));
+        if (!response.ok) output.textContent += '\n\nExit status: ' + response.status;
+    } catch (error) {
+        output.textContent = '$ ' + command + '\nRequest failed: ' + error.message;
+    } finally {
+        runBtn.disabled = false;
+        runBtn.innerHTML = '<i class="bi bi-play-fill me-1"></i>Run';
+    }
 }
 
 function clearOutput() {

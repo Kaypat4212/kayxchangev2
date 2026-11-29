@@ -889,6 +889,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::post('/terminal/unlock', [AdminTerminalController::class, 'unlock'])->name('admin.terminal.unlock');
     Route::post('/terminal/lock', [AdminTerminalController::class, 'lock'])->name('admin.terminal.lock');
     Route::post('/terminal/artisan', [AdminTerminalController::class, 'runArtisan'])->name('admin.terminal.artisan');
+    Route::post('/terminal/system', [AdminTerminalController::class, 'runSystem'])->name('admin.terminal.system');
 
     Route::get('/bug-reports', [AdminTerminalController::class, 'bugReports'])->name('admin.bug-reports');
     Route::patch('/bug-reports/{bugReport}', [AdminTerminalController::class, 'updateBugReport'])->name('admin.bug-reports.update');
