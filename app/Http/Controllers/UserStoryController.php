@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\UserStory;
 use App\Services\SafeImageUpload;
+use App\Services\UserStoryNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
@@ -15,8 +16,8 @@ class UserStoryController extends Controller
 {
     public function store(Request $request, SafeImageUpload $images)
     {
-        if (!Schema::hasTable('user_stories')) {
-            return back()->withErrors(['story_image' => 'Stories are temporarily unavailable while account features are being updated. Please try again shortly.']);
+        if (!Schema::hasTable('user_stories') || !Schema::hasColumn('user_stories', 'status')) {
+            return back()->withErrors(['story_image' => 'Stories are temporarily unavailable until the story review update is installed. Please try again shortly.']);
         }
 
         $data = $request->validate([
@@ -31,22 +32,31 @@ class UserStoryController extends Controller
         }
 
         try {
-            DB::transaction(function () use ($request, $data, $path): void {
+            $story = DB::transaction(function () use ($request, $data, $path): UserStory {
                 // Lock the account row so simultaneous uploads cannot exceed the five-story limit.
                 \App\Models\User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
-                $expired = UserStory::where('user_id', $request->user()->id)->where('expires_at', '<=', now())->get();
+                $expired = UserStory::where('user_id', $request->user()->id)
+                    ->where('status', 'approved')->where('expires_at', '<=', now())->get();
                 foreach ($expired as $oldStory) Storage::disk('local')->delete($oldStory->image_path);
-                UserStory::where('user_id', $request->user()->id)->where('expires_at', '<=', now())->delete();
+                UserStory::where('user_id', $request->user()->id)
+                    ->where('status', 'approved')->where('expires_at', '<=', now())->delete();
 
-                if (UserStory::where('user_id', $request->user()->id)->where('expires_at', '>', now())->count() >= 5) {
-                    throw ValidationException::withMessages(['story_image' => 'You can have up to five active stories. Wait for one to expire before adding another.']);
+                $activeCount = UserStory::where('user_id', $request->user()->id)
+                    ->where(function ($query): void {
+                        $query->where('status', 'pending')->orWhere(function ($approved): void {
+                            $approved->where('status', 'approved')->where('expires_at', '>', now());
+                        });
+                    })->count();
+                if ($activeCount >= 5) {
+                    throw ValidationException::withMessages(['story_image' => 'You can have up to five stories awaiting review or currently live. Wait for one to expire or remove an existing story first.']);
                 }
 
-                UserStory::create([
+                return UserStory::create([
                     'user_id' => $request->user()->id,
                     'image_path' => $path,
                     'caption' => $data['caption'] ?? null,
-                    'expires_at' => now()->addHours(24),
+                    'status' => 'pending',
+                    'expires_at' => null,
                 ]);
             });
         } catch (\Throwable $exception) {
@@ -54,13 +64,18 @@ class UserStoryController extends Controller
             throw $exception;
         }
 
-        return back()->with('story_success', 'Your story is live for 24 hours.');
+        app(UserStoryNotificationService::class)->submitted($story);
+        return back()->with('story_success', 'Your story was submitted for admin review. We’ll notify you when it is approved and goes live.');
     }
 
     public function image(Request $request, UserStory $story): BinaryFileResponse
     {
-        abort_unless($story->expires_at->isFuture(), 404);
         abort_unless($request->user(), 401);
+        $isAdmin = (bool) $request->user()->is_admin;
+        $isOwner = (int) $story->user_id === (int) $request->user()->id;
+        $isLive = $story->status === 'approved' && $story->expires_at?->isFuture();
+        $isReviewItem = in_array($story->status, ['pending', 'rejected'], true);
+        abort_unless($isLive || (($isAdmin || $isOwner) && $isReviewItem), 404);
         $path = Storage::disk('local')->path($story->image_path);
         abort_unless(is_file($path), 404);
 

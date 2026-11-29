@@ -87,3 +87,47 @@ body.kx-theme-campaign .kx-dashboard-stacks .kx-stack-button.kx-stack-save{backg
 body.kx-theme-campaign .kx-welcome-panel :where(.kx-welcome-title,.kx-welcome-kicker,.kx-welcome-copy,.kx-welcome-pill){color:#203328!important}
 body.kx-theme-campaign .kx-welcome-panel .kx-welcome-contact{color:#fff!important}
 body.kx-theme-campaign .kx-theme-btn{color:#173421!important}
+
+/* Naira activity rows are authored for the dark skin; keep their ledger text legible on the flyer palette. */
+body.kx-theme-campaign .naira-activity,
+body.kx-theme-campaign .naira-activity :where(h1,h2,h3,p,strong,.naira-title,.naira-meta,.naira-direction,.naira-balance,.naira-empty,.naira-label){color:#203328!important}
+body.kx-theme-campaign .naira-activity :where(.naira-hero,.naira-panel){background:#f8fcf8!important;border-color:#c9ddcd!important;box-shadow:0 14px 38px rgba(27,74,40,.1)}
+body.kx-theme-campaign .naira-activity .naira-hero{background:linear-gradient(130deg,#e8f6fa,#eaf5e6)!important}
+body.kx-theme-campaign .naira-activity .naira-credit{color:#176b32!important}
+body.kx-theme-campaign .naira-activity .naira-debit{color:#81510c!important}
+body.kx-theme-campaign .naira-activity .naira-input{background:#fff!important;color:#203328!important;border-color:#c5d8c9!important}
+body.kx-theme-campaign .naira-activity .naira-btn{background:#eef8f0!important;color:#203328!important;border-color:#bed7c3!important}
+body.kx-theme-campaign .naira-activity .naira-btn-primary{background:#31bd46!important;color:#102319!important;border-color:#31bd46!important}
+body.kx-theme-campaign .naira-activity .naira-row{border-bottom-color:#dce9de!important}
+
+/* Semantic theme tokens: new UI should use these instead of hard-coded text and surface colors. */
+body[data-kx-theme]{
+    --kx-page:var(--kx-theme-page,#f4f8f5);
+    --kx-surface:var(--kx-theme-surface,#fff);
+    --kx-ink:var(--kx-theme-ink,#18251d);
+    --kx-muted:var(--kx-theme-muted,#59685f);
+    --kx-primary:var(--kx-theme-primary,#176b33);
+    --kx-accent:var(--kx-theme-accent,#2ebd59);
+    --kx-border:var(--kx-theme-border,#dce5de);
+}
+body[data-kx-theme="dark"]{background-color:var(--kx-theme-page,#07110b)!important;color:var(--kx-theme-ink,#e8f5e9)}
+body[data-kx-theme="light"]{background-color:var(--kx-theme-page,#f4f8f5)!important;color:var(--kx-theme-ink,#18251d)}
+body[data-kx-theme="campaign"]{background-color:var(--kx-theme-page,#c4edff)!important}
+body[data-kx-theme] :where(.kx-themed-title,.kx-themed-text){color:var(--kx-theme-ink)!important}
+body[data-kx-theme] :where(.kx-themed-copy,.kx-themed-muted){color:var(--kx-theme-muted)!important}
+body[data-kx-theme] :where(.kx-themed-link,.kx-themed-accent){color:var(--kx-theme-primary)!important}
+body[data-kx-theme] .kx-themed-surface{background:var(--kx-theme-surface)!important;color:var(--kx-theme-ink)!important;border-color:var(--kx-theme-border)!important}
+.kx-themed-page{background:var(--kx-page);color:var(--kx-ink)}
+.kx-themed-surface{background:var(--kx-surface);color:var(--kx-ink);border:1px solid var(--kx-border)}
+.kx-themed-title,.kx-themed-text{color:var(--kx-ink)}
+.kx-themed-copy,.kx-themed-muted{color:var(--kx-muted)}
+.kx-themed-link,.kx-themed-accent{color:var(--kx-primary)}
+.kx-themed-button{background:var(--kx-primary);color:var(--kx-surface);border:1px solid var(--kx-primary)}
+body.kx-theme-campaign .kx-trade-card{background:var(--kx-theme-surface,#f8fcf8)!important;border-color:var(--kx-theme-border,#c9ddcd)!important;color:var(--kx-theme-ink,#203328)!important;box-shadow:0 14px 38px rgba(27,74,40,.1)}
+body.kx-theme-campaign .kx-trade-card :where(.kx-trade-name,.kx-trade-desc){color:var(--kx-theme-ink,#203328)!important}
+body.kx-theme-campaign .kx-trade-card .kx-trade-desc{opacity:.82}
+body.kx-theme-campaign .kx-trade-support{font-size:.83rem;color:var(--kx-theme-muted,#53645a)!important;margin-top:8px}
+body.kx-theme-campaign :where(.card,.kx-card,[class*="-card"],[class$="-panel"],[class$="-hero"],.hero,.modal-content,.list-group-item){background-color:var(--kx-theme-surface,#f8fcf8)!important;color:var(--kx-theme-ink,#203328)!important;border-color:var(--kx-theme-border,#c9ddcd)!important}
+body.kx-theme-campaign :where(h1,h2,h3,h4,h5,h6,p,label,legend,dt,dd,th,td,.text-white,.text-light,.text-white-50,.text-muted,.text-secondary,.form-text){color:var(--kx-theme-ink,#203328)!important}
+body.kx-theme-campaign :where(.text-muted,.text-secondary,.form-text,small,.kx-muted){color:var(--kx-theme-muted,#53645a)!important}
+body.kx-theme-campaign .kx-trade-card :where(.kx-trade-btn){color:var(--kx-theme-primary,#176b32)!important}

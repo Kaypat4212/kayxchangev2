@@ -42,18 +42,29 @@
     .kx-stories-panel{padding:19px;border:1px solid rgba(95,220,136,.17);border-radius:19px;background:linear-gradient(120deg,rgba(15,41,28,.8),rgba(12,20,27,.82))}
     .kx-stories-head h2{margin:3px 0;color:#f0f9f2;font-size:1rem;font-weight:850}.kx-stories-head p{margin:0;color:rgba(230,245,235,.48);font-size:.74rem}
     .kx-stories-row{display:flex;gap:12px;overflow-x:auto;padding:15px 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
-    .kx-story-upload,.kx-story-card{position:relative;flex:0 0 112px;min-width:0;scroll-snap-align:start}
-    .kx-story-add{position:relative;height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:1px dashed rgba(116,235,151,.42);border-radius:16px;background:rgba(50,190,96,.08);color:#dfffea;font-size:.73rem;font-weight:750;cursor:pointer;text-align:center;overflow:hidden}
+    .kx-story-upload{position:relative;flex:0 0 clamp(210px,28vw,250px);min-width:0;scroll-snap-align:start;padding:10px;border:1px solid rgba(116,235,151,.18);border-radius:18px;background:rgba(0,0,0,.12)}
+    .kx-story-card{position:relative;flex:0 0 126px;min-width:0;scroll-snap-align:start}
+    .kx-story-add{position:relative;height:182px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:1px dashed rgba(116,235,151,.42);border-radius:14px;background:rgba(50,190,96,.08);color:#dfffea;font-size:.75rem;font-weight:750;cursor:pointer;text-align:center;overflow:hidden}
     .kx-story-file{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
     .kx-story-file:focus-visible + .kx-story-caption{outline:2px solid #58dc77}
     .kx-story-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
     .kx-story-add.has-preview .kx-story-preview{display:block}
     .kx-story-add.has-preview .kx-story-plus,.kx-story-add.has-preview .kx-story-prompt{position:relative;z-index:1;background:rgba(255,255,255,.94);color:#18311f;border-radius:9px;padding:7px 9px}
-    .kx-story-plus{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#55df7b;color:#092414;font-size:1.05rem}.kx-story-caption{width:100%;margin-top:7px;padding:7px 8px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(0,0,0,.18);color:#fff;font-size:.65rem}
-    .kx-story-submit{width:100%;margin-top:6px;padding:7px;border:0;border-radius:8px;background:#58dc77;color:#092414;font-size:.68rem;font-weight:850}.kx-story-card>a{height:148px;display:block;position:relative;overflow:hidden;border-radius:16px;border:2px solid #53d978;background:#101b14}
+    .kx-story-caption-preview{position:absolute;z-index:2;left:10px;right:10px;bottom:10px;display:none;padding:8px 10px;border-radius:10px;background:rgba(5,15,9,.78);color:#fff;font-size:.72rem;font-weight:700;text-align:left;overflow-wrap:anywhere;backdrop-filter:blur(7px)}.kx-story-add.has-preview.has-caption .kx-story-caption-preview{display:block}
+    .kx-story-plus{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#55df7b;color:#092414;font-size:1.05rem}.kx-story-caption{width:100%;margin-top:8px;padding:9px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(0,0,0,.18);color:#fff;font-size:.72rem}
+    .kx-story-submit{width:100%;margin-top:8px;padding:10px;border:0;border-radius:10px;background:#58dc77;color:#092414;font-size:.75rem;font-weight:850}.kx-story-submit:disabled{opacity:.5;cursor:not-allowed}.kx-story-card>a{height:182px;display:block;position:relative;overflow:hidden;border-radius:16px;border:2px solid #53d978;background:#101b14}
     .kx-story-card img{width:100%;height:100%;object-fit:cover}.kx-story-owner{position:absolute;left:6px;right:6px;bottom:7px;overflow:hidden;color:white;font-size:.68rem;font-weight:800;text-shadow:0 1px 5px #000;white-space:nowrap;text-overflow:ellipsis}
+    .kx-story-live-badge{position:absolute;top:7px;left:7px;padding:4px 7px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:rgba(7,22,12,.82);color:#b8ffc9;font-size:.58rem;font-weight:850}
     .kx-story-card p{margin:5px 0;color:rgba(240,250,242,.8);font-size:.66rem;overflow-wrap:anywhere}.kx-story-card form button{padding:4px 7px;border:1px solid rgba(255,120,120,.35);border-radius:7px;background:rgba(180,40,40,.16);color:#ffbaba;font-size:.65rem}
-    .kx-story-hint,.kx-story-error,.kx-story-success{display:block;margin:6px 0 0;color:rgba(230,245,235,.45);font-size:.65rem}.kx-story-error{color:#ffaaa4}.kx-story-success{color:#69e98d}
+    .kx-story-hint,.kx-story-error,.kx-story-success{display:block;margin:7px 2px 0;color:rgba(230,245,235,.58);font-size:.68rem;line-height:1.45}.kx-story-error{color:#ffaaa4}.kx-story-success{color:#69e98d}
+    .kx-story-review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:15px}
+    .kx-story-review-card{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(5,12,9,.28)}
+    .kx-story-review-image{width:58px;height:72px;flex:0 0 58px;object-fit:cover;border-radius:9px;background:#101b14}
+    .kx-story-review-copy{min-width:0;flex:1}.kx-story-review-copy strong{display:block;color:#f0f8f2;font-size:.75rem}.kx-story-review-copy p{margin:4px 0;color:rgba(230,245,235,.62);font-size:.68rem;overflow-wrap:anywhere}
+    .kx-story-status{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;background:rgba(251,191,36,.12);color:#f7d778;font-size:.63rem;font-weight:800}
+    .kx-story-status.rejected{background:rgba(239,68,68,.12);color:#ffaaa4}
+    body.light-mode .kx-story-review-card{background:#fff;border-color:#dce8df}body.light-mode .kx-story-review-copy strong{color:#203729}body.light-mode .kx-story-review-copy p{color:#617368}
+    body.kx-theme-campaign .kx-story-review-card{background:rgba(255,255,255,.92);border-color:rgba(32,109,54,.18)}body.kx-theme-campaign .kx-story-review-copy strong{color:#14271b}body.kx-theme-campaign .kx-story-review-copy p{color:#526b58}body.kx-theme-campaign .kx-story-hint{color:#536b59}
     body.light-mode .kx-stories-panel{background:linear-gradient(120deg,#effaf1,#fff);border-color:#dcebe0}body.light-mode .kx-story-add{color:#24442e}body.light-mode .kx-story-caption{background:#fff;color:#18311f;border-color:#d9e4dc}body.light-mode .kx-story-hint{color:#68776d}body.light-mode .kx-stories-head h2{color:#18291e}body.light-mode .kx-stories-head p{color:#64766b}
     @media(max-width:760px){.kx-welcome-panel{align-items:flex-start;flex-direction:column;gap:17px;border-radius:19px}.kx-welcome-side{justify-content:flex-start}.kx-welcome-pill{padding:8px 10px;font-size:.72rem}.kx-welcome-contact{width:100%}.kx-welcome-logo{width:54px;height:54px;flex-basis:54px;border-radius:17px}.kx-welcome-logo img{width:41px;height:41px}}
     @media(prefers-reduced-motion:reduce){.kx-welcome-contact{transition:none}}
@@ -362,30 +373,45 @@
         </section>
 
         <section class="kx-stories-panel mb-4" aria-labelledby="kxStoriesHeading">
-            <div class="kx-stories-head"><div><div class="kx-stack-eyebrow">Community</div><h2 id="kxStoriesHeading">KayX Stories</h2><p>Share a market moment. Stories disappear after 24 hours.</p></div></div>
+            <div class="kx-stories-head"><div><div class="kx-stack-eyebrow">Community</div><h2 id="kxStoriesHeading">KayX Stories</h2><p>Share a market moment. Stories go live after admin review and stay up for 24 hours.</p></div></div>
             @unless($storiesAvailable ?? false)<div class="alert alert-warning py-2 mt-3 mb-1" role="status"><i class="bi bi-hourglass-split me-1"></i>Stories are being prepared and will be available shortly.</div>@endunless
             <div class="kx-stories-row">
                 @if($storiesAvailable ?? false)
-                <form class="kx-story-upload" action="{{ route('stories.store') }}" method="post" enctype="multipart/form-data">
+                <form class="kx-story-upload" action="{{ route('stories.store') }}" method="post" enctype="multipart/form-data" aria-label="Create a story">
                     @csrf
-                    <label for="story_image" class="kx-story-add" id="storyDropTarget"><img class="kx-story-preview" id="storyPreview" alt="Selected story preview"><span class="kx-story-plus"><i class="bi bi-plus-lg"></i></span><span class="kx-story-prompt" id="storyPrompt">Choose a photo</span></label>
+                    <label for="story_image" class="kx-story-add" id="storyDropTarget"><img class="kx-story-preview" id="storyPreview" alt="Preview of the selected story image"><span class="kx-story-plus"><i class="bi bi-plus-lg"></i></span><span class="kx-story-prompt" id="storyPrompt">Choose a photo</span><span class="kx-story-caption-preview" id="storyCaptionPreview"></span></label>
                     <input id="story_image" name="story_image" class="kx-story-file" type="file" accept="image/jpeg,image/png,image/webp" required aria-label="Choose a story photo">
-                    <input name="caption" type="text" maxlength="180" class="kx-story-caption" placeholder="Short caption (optional)" aria-label="Story caption">
-                    <small id="storyFileStatus" class="kx-story-hint" aria-live="polite">JPG, PNG, or WebP · max 5 MB</small>
-                    <button class="kx-story-submit" id="storySubmit" type="submit">Share securely</button>
+                    <input id="storyCaption" name="caption" type="text" maxlength="180" class="kx-story-caption" placeholder="Short caption (optional)" aria-label="Story caption">
+                    <small id="storyFileStatus" class="kx-story-hint" aria-live="polite">JPG, PNG, or WebP · max 5 MB · reviewed before publishing</small>
+                    <button class="kx-story-submit" id="storySubmit" type="submit">Submit for review</button>
                     @error('story_image')<small class="kx-story-error">{{ $message }}</small>@enderror
                     @error('caption')<small class="kx-story-error">{{ $message }}</small>@enderror
                     @if(session('story_success'))<small class="kx-story-success">{{ session('story_success') }}</small>@endif
                 </form>
                 @endif
                 @foreach(($stories ?? collect()) as $story)
-                    <article class="kx-story-card"><a href="{{ route('stories.image', $story) }}" target="_blank" rel="noopener noreferrer" aria-label="View story by {{ $story->user->name }}"><img src="{{ route('stories.image', $story) }}" alt="Story shared by {{ $story->user->name }}" loading="lazy"><span class="kx-story-owner">{{ $story->user->name }}</span></a>
+                    <article class="kx-story-card"><a href="{{ route('stories.image', $story) }}" target="_blank" rel="noopener noreferrer" aria-label="View story by {{ $story->user->name }}"><img src="{{ route('stories.image', $story) }}" alt="Story shared by {{ $story->user->name }}" loading="lazy">@if((int)$story->user_id === (int)Auth::id())<span class="kx-story-live-badge">YOUR STORY · LIVE</span>@endif<span class="kx-story-owner">{{ $story->user->name }}</span></a>
                         @if($story->caption)<p>{{ $story->caption }}</p>@endif
                         @if((int)$story->user_id === (int)Auth::id())<form action="{{ route('stories.destroy', $story) }}" method="post">@csrf @method('delete')<button type="submit" aria-label="Delete your story">Delete</button></form>@endif
                     </article>
                 @endforeach
             </div>
-            <p class="kx-story-hint">JPG, PNG, or WebP · up to 5 MB · maximum five active stories</p>
+            @if(($myStorySubmissions ?? collect())->isNotEmpty())
+                <div class="kx-story-review-list" aria-label="Your stories awaiting or completing review">
+                    @foreach($myStorySubmissions as $submission)
+                        <article class="kx-story-review-card">
+                            <img class="kx-story-review-image" src="{{ route('stories.image', $submission) }}" alt="Preview of your {{ $submission->status }} story" loading="lazy">
+                            <div class="kx-story-review-copy">
+                                <span class="kx-story-status {{ $submission->status === 'rejected' ? 'rejected' : '' }}"><i class="bi {{ $submission->status === 'rejected' ? 'bi-x-circle' : 'bi-hourglass-split' }}"></i>{{ $submission->status === 'rejected' ? 'Needs changes' : 'Under review' }}</span>
+                                <strong class="mt-1">{{ $submission->caption ?: 'Your story' }}</strong>
+                                <p class="mb-0">{{ $submission->status === 'rejected' ? ($submission->review_note ?: 'This story was not approved. Contact support if you need help.') : 'We’ll notify you when it is approved and goes live.' }}</p>
+                            </div>
+                            <form action="{{ route('stories.destroy', $submission) }}" method="post">@csrf @method('delete')<button type="submit" aria-label="Remove your story" onclick="return confirm('Remove this story submission?')"><i class="bi bi-trash3"></i></button></form>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+            <p class="kx-story-hint">Up to 5 stories can be pending review or live at once · JPG, PNG, or WebP · max 5 MB</p>
         </section>
         @push('scripts')
         <script>
@@ -397,14 +423,23 @@
             const prompt = document.getElementById('storyPrompt');
             const submit = document.getElementById('storySubmit');
             const status = document.getElementById('storyFileStatus');
+            const captionInput = document.getElementById('storyCaption');
+            const captionPreview = document.getElementById('storyCaptionPreview');
             if (!input || !form || !target || !preview || !submit || !status) return;
             submit.disabled = true;
             let previewUrl = null;
+            const updateCaptionPreview = () => {
+                if (!captionPreview) return;
+                captionPreview.textContent = captionInput?.value.trim() || '';
+                target.classList.toggle('has-caption', Boolean(captionPreview.textContent));
+            };
+            captionInput?.addEventListener('input', updateCaptionPreview);
             input.addEventListener('change', () => {
                 const file = input.files?.[0];
                 if (previewUrl) URL.revokeObjectURL(previewUrl);
                 previewUrl = null;
                 target.classList.remove('has-preview');
+                target.classList.remove('has-caption');
                 submit.disabled = true;
                 if (!file) { status.textContent = 'JPG, PNG, or WebP · max 5 MB'; return; }
                 if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {

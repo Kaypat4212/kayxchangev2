@@ -259,6 +259,9 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::post('mail-delivery/{mailDeliveryLog}/retry', [\App\Http\Controllers\Admin\MailDeliveryController::class, 'retry'])->middleware('throttle:6,1')->name('admin.mail-delivery.retry');
     Route::post('mail-delivery/{mailDeliveryLog}/diagnose', [\App\Http\Controllers\Admin\MailDeliveryController::class, 'diagnose'])->middleware('throttle:6,1')->name('admin.mail-delivery.diagnose');
     Route::get('forum', [\App\Http\Controllers\Admin\AdminForumController::class, 'index'])->name('admin.forum.index');
+    Route::get('stories', [\App\Http\Controllers\Admin\AdminUserStoryController::class, 'index'])->name('admin.user-stories.index');
+    Route::post('stories/{story}/approve', [\App\Http\Controllers\Admin\AdminUserStoryController::class, 'approve'])->whereNumber('story')->middleware('throttle:20,1')->name('admin.user-stories.approve');
+    Route::post('stories/{story}/reject', [\App\Http\Controllers\Admin\AdminUserStoryController::class, 'reject'])->whereNumber('story')->middleware('throttle:20,1')->name('admin.user-stories.reject');
     Route::post('forum/official-posts', [\App\Http\Controllers\Admin\AdminForumController::class, 'storeOfficialTopic'])->middleware('throttle:10,1')->name('admin.forum.official-posts.store');
     Route::post('forum/topics/{topic}/official-replies', [\App\Http\Controllers\Admin\AdminForumController::class, 'replyOfficial'])->middleware('throttle:20,1')->name('admin.forum.official-replies.store');
     Route::patch('forum/topics/{topic}', [\App\Http\Controllers\Admin\AdminForumController::class, 'updateTopic'])->name('admin.forum.topics.update');
@@ -533,14 +536,14 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::post('/gift-card-orders/{order}/complete', [AdminGiftCardOrderController::class, 'complete'])->middleware('throttle:15,1')->name('admin.gift-card-orders.complete');
     Route::post('/gift-card-orders/{order}/notify', [AdminGiftCardOrderController::class, 'notify'])->middleware('throttle:15,1')->name('admin.gift-card-orders.notify');
     Route::post('/gift-card-orders/{order}/reject', [AdminGiftCardOrderController::class, 'reject'])->middleware('throttle:15,1')->name('admin.gift-card-orders.reject');
-    Route::get('/gift-card-sales', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'index'])->name('admin.gift-card-sales.index');
-    Route::get('/gift-card-sales/{order}/image', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'image'])->name('admin.gift-card-sales.image');
-    Route::post('/gift-card-sales/{order}/complete', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'complete'])->middleware('throttle:15,1')->name('admin.gift-card-sales.complete');
     Route::get('/virtual-cards', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'index'])->name('admin.virtual-cards.index');
     Route::post('/virtual-cards/settings', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'saveSettings'])->middleware('throttle:10,1')->name('admin.virtual-cards.settings');
     Route::post('/virtual-cards/orders/{order}/complete', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'complete'])->middleware('throttle:10,1')->name('admin.virtual-cards.complete');
     Route::post('/virtual-cards/orders/{order}/reject', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'reject'])->middleware('throttle:10,1')->name('admin.virtual-cards.reject');
     Route::post('/virtual-cards/{card}/adjust-balance', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'adjustBalance'])->middleware('throttle:10,1')->name('admin.virtual-cards.adjust-balance');
+    Route::get('/gift-card-sales', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'index'])->name('admin.gift-card-sales.index');
+    Route::get('/gift-card-sales/{order}/image', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'image'])->name('admin.gift-card-sales.image');
+    Route::post('/gift-card-sales/{order}/complete', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'complete'])->middleware('throttle:15,1')->name('admin.gift-card-sales.complete');
     Route::post('/gift-card-sales/{order}/reject', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'reject'])->middleware('throttle:15,1')->name('admin.gift-card-sales.reject');
 
     // Admin Notification Management
@@ -655,6 +658,10 @@ Route::middleware(['auth', 'verified_or_backdoor'])->group(function () {
     Route::get('/gift-cards', [GiftCardController::class, 'index'])->name('gift-cards.index');
     Route::post('/gift-cards/orders', [GiftCardController::class, 'store'])->middleware('throttle:5,1')->name('gift-cards.orders.store');
     Route::post('/gift-cards/sales', [GiftCardController::class, 'storeSale'])->middleware('throttle:5,1')->name('gift-cards.sales.store');
+    Route::get('/virtual-cards', [\App\Http\Controllers\VirtualCardController::class, 'index'])->name('virtual-cards.index');
+    Route::post('/virtual-cards/issue', [\App\Http\Controllers\VirtualCardController::class, 'create'])->middleware('throttle:5,1')->name('virtual-cards.issue');
+    Route::post('/virtual-cards/fund', [\App\Http\Controllers\VirtualCardController::class, 'fund'])->middleware('throttle:5,1')->name('virtual-cards.fund');
+    Route::post('/virtual-cards/{card}/reveal', [\App\Http\Controllers\VirtualCardController::class, 'reveal'])->middleware('throttle:5,1')->name('virtual-cards.reveal');
     Route::post('/ai/dashboard-insight', [UserAiController::class, 'dashboardInsight'])->name('ai.dashboard-insight');
 });
 
@@ -853,6 +860,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('settings/cardbincheck-credential', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'saveCardBinCheckCredential'])->middleware('throttle:5,1')->name('settings.cardbincheck-credential');
     Route::post('settings/branding', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'updateBranding'])->middleware('throttle:5,1')->name('settings.branding');
     Route::post('settings/loader-theme', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'updateLoaderTheme'])->name('settings.loader-theme');
+    Route::post('settings/theme-palettes', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'saveThemePalettes'])->middleware('throttle:10,1')->name('settings.theme-palettes');
     Route::post('settings/homepage-scroll-effects', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'updateHomepageScrollFx'])->name('settings.homepage-scroll-effects');
     Route::post('settings/nowpayments-test', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'testNowPayments'])->middleware('throttle:5,1')->name('settings.nowpayments-test');
     Route::post('settings/nowpayments-api-key-preview', [\App\Http\Controllers\Admin\AdminSettingsController::class, 'previewNowPaymentsApiKey'])->middleware('throttle:3,1')->name('settings.nowpayments-api-key-preview');

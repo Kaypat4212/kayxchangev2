@@ -65,6 +65,23 @@ class AppServiceProvider extends ServiceProvider
                 'light' => trim((string) $siteSettings->get('theme_name_light')) ?: 'Light',
                 'campaign' => trim((string) $siteSettings->get('theme_name_campaign')) ?: 'KayXchange Flyer',
             ]);
+            $themeDefaults = [
+                'dark' => ['page' => '#07110b', 'surface' => '#101c14', 'text' => '#e8f5e9', 'muted' => '#a0b0a2', 'primary' => '#00cc00', 'accent' => '#60a5fa', 'border' => '#293a2d'],
+                'light' => ['page' => '#f4f8f5', 'surface' => '#ffffff', 'text' => '#18251d', 'muted' => '#59685f', 'primary' => '#176b33', 'accent' => '#2ebd59', 'border' => '#dce5de'],
+                'campaign' => ['page' => '#c4edff', 'surface' => '#f8fcf8', 'text' => '#203328', 'muted' => '#53645a', 'primary' => '#176b32', 'accent' => '#86f044', 'border' => '#c9ddcd'],
+            ];
+            $themePalettes = $themeDefaults;
+            foreach (array_keys($themeDefaults) as $themeKey) {
+                $savedPalette = json_decode((string) AdminSetting::getSetting('theme_palette_' . $themeKey, ''), true);
+                if (!is_array($savedPalette)) continue;
+                foreach (array_keys($themeDefaults[$themeKey]) as $token) {
+                    $value = $savedPalette[$token] ?? null;
+                    if (is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value)) {
+                        $themePalettes[$themeKey][$token] = strtoupper($value);
+                    }
+                }
+            }
+            View::share('siteThemePalettes', $themePalettes);
             $socialUrl = static function (mixed $url, string $fallback = ''): string {
                 $url = is_string($url) && trim($url) !== '' ? trim($url) : $fallback;
                 $parts = parse_url($url);
@@ -85,6 +102,11 @@ class AppServiceProvider extends ServiceProvider
             View::share('siteFaviconMime', 'image/png');
             View::share('siteLoaderTheme', 'classic');
             View::share('siteThemeLabels', ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);
+            View::share('siteThemePalettes', [
+                'dark' => ['page' => '#07110b', 'surface' => '#101c14', 'text' => '#e8f5e9', 'muted' => '#a0b0a2', 'primary' => '#00cc00', 'accent' => '#60a5fa', 'border' => '#293a2d'],
+                'light' => ['page' => '#f4f8f5', 'surface' => '#ffffff', 'text' => '#18251d', 'muted' => '#59685f', 'primary' => '#176b33', 'accent' => '#2ebd59', 'border' => '#dce5de'],
+                'campaign' => ['page' => '#c4edff', 'surface' => '#f8fcf8', 'text' => '#203328', 'muted' => '#53645a', 'primary' => '#176b32', 'accent' => '#86f044', 'border' => '#c9ddcd'],
+            ]);
             View::share('siteSocialLinks', ['telegram' => 'https://t.me/TradewithkayxchangeBOT', 'whatsapp' => 'https://wa.me/2349016740523', 'instagram' => 'https://www.instagram.com/kay__xchange', 'facebook' => '', 'x' => 'https://www.twitter.com/kay__xchange', 'tiktok' => '', 'snapchat' => 'https://t.snapchat.com/nIuJb4u1']);
             View::share('homepageScrollFxEnabled', false);
         }

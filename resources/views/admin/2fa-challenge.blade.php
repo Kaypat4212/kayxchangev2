@@ -6,7 +6,7 @@
     <title>2FA Verification - {{ config('app.name') }} Admin</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     <style>
         :root {
             --kx-green: #00cc00;
@@ -109,7 +109,8 @@ document.querySelector('input[name=code]').addEventListener('input', function() 
     this.value = this.value.replace(/\D/g, '').slice(0, 6);
 });
 </script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
+    <script>window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
     @include('components.sound-effects')
 </body>
 </html>

@@ -234,6 +234,36 @@ class AdminSettingsController extends Controller
         return redirect()->route('admin.settings.index')->with('success', $message);
     }
 
+    public function saveThemePalettes(Request $request)
+    {
+        $themes = ['dark', 'light', 'campaign'];
+        $tokens = ['page', 'surface', 'text', 'muted', 'primary', 'accent', 'border'];
+        $rules = [];
+        foreach ($themes as $theme) {
+            foreach ($tokens as $token) {
+                $rules["palettes.$theme.$token"] = ['required', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'];
+            }
+        }
+        $validated = $request->validate($rules);
+
+        DB::transaction(function () use ($validated, $themes) {
+            foreach ($themes as $theme) {
+                AdminSetting::updateOrCreate(
+                    ['key' => 'theme_palette_' . $theme],
+                    [
+                        'value' => json_encode($validated['palettes'][$theme], JSON_THROW_ON_ERROR),
+                        'is_encrypted' => false,
+                        'group' => 'theme',
+                        'label' => ucfirst($theme) . ' theme palette',
+                        'description' => 'Shared semantic colors used by themed platform components.',
+                    ]
+                );
+            }
+        });
+
+        return redirect()->route('admin.settings.index')->with('success', 'Theme palettes saved and applied across platform pages.');
+    }
+
     public function updateHomepageScrollFx(Request $request)
     {
         AdminSetting::updateOrCreate(

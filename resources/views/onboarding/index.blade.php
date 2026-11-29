@@ -7,7 +7,7 @@
 <title>Welcome to {{ config('app.name') }}</title>
 <link rel="icon" type="{{ $siteFaviconMime ?? 'image/png' }}" href="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
+<link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;font-family:'Poppins',sans-serif;background:#050c05;color:#e8f5e8;overflow:hidden}
@@ -606,7 +606,8 @@ window.finish = async function() {
 
 }());
 </script>
-<script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
+<script>window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
+<script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
     @include('components.sound-effects')
 </body>
 </html>

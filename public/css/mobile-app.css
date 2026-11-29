@@ -134,3 +134,57 @@ select, textarea, .form-control, .form-select {
         transition-duration: .01ms !important;
     }
 }
+
+/* Keep the fixed customer tab bar usable on narrow phones and safe-area screens. */
+@media (max-width: 991.98px) {
+    .kx-bottom-nav {
+        min-height: calc(64px + env(safe-area-inset-bottom));
+        height: calc(64px + env(safe-area-inset-bottom));
+        gap: 0;
+        overflow: visible;
+    }
+
+    .kx-bnav-item,
+    .kx-bnav-more-wrap {
+        flex: 1 1 0;
+        min-width: 0;
+        max-width: 20%;
+    }
+
+    .kx-bnav-item {
+        padding-inline: 2px;
+        font-size: clamp(.56rem, 2.7vw, .68rem);
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+    .kx-bnav-item i { font-size: clamp(1.08rem, 5vw, 1.25rem); }
+    .kx-bnav-center { flex: 1 1 0; }
+    .kx-bnav-center-btn { width: clamp(46px, 13vw, 52px); height: clamp(46px, 13vw, 52px); }
+    .kx-bnav-center-lbl { bottom: 4px; }
+}
+
+.kx-bnav-more-wrap { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 20%; }
+.kx-bnav-more { appearance: none; border: 0; border-top: 2px solid transparent; background: transparent; font-family: inherit; cursor: pointer; }
+.kx-bnav-more[aria-expanded="true"] { color: #00cc00; border-top-color: #00cc00; }
+.kx-bnav-more-menu { position: absolute; right: 6px; bottom: calc(100% + 10px); z-index: 1060; width: min(290px, calc(100vw - 20px)); max-height: min(65vh, 480px); overflow: auto; padding: 8px; border: 1px solid rgba(87,206,117,.22); border-radius: 18px; background: rgba(9,18,12,.98); box-shadow: 0 18px 55px rgba(0,0,0,.38); backdrop-filter: blur(18px); }
+.kx-bnav-more-menu[hidden] { display: none !important; }
+.kx-bnav-more-menu a { display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 10px 12px; border-radius: 12px; color: #e7f4e9; text-decoration: none; font-size: .84rem; font-weight: 650; }
+.kx-bnav-more-menu button { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 10px 12px; border: 0; border-radius: 12px; background: transparent; color: #e7f4e9; text-align: left; font-size: .84rem; font-weight: 650; }
+.kx-bnav-more-menu a:hover, .kx-bnav-more-menu a:focus-visible { background: rgba(71,210,105,.12); color: #8cf3a4; outline: none; }
+.kx-bnav-more-menu button:hover, .kx-bnav-more-menu button:focus-visible { background: rgba(71,210,105,.12); color: #8cf3a4; outline: none; }
+.kx-bnav-more-menu i { width: 20px; color: #62de81; text-align: center; font-size: 1.05rem; }
+body.light-mode .kx-bnav-more-menu { background: rgba(255,255,255,.98); border-color: #d5e5d8; box-shadow: 0 18px 55px rgba(20,55,30,.2); }
+body.light-mode .kx-bnav-more-menu a { color: #203328; }
+body.light-mode .kx-bnav-more-menu button { color: #203328; }
+body.kx-theme-campaign .kx-bnav-more-menu { background: rgba(248,252,248,.98); border-color: #c9ddcd; }
+body.kx-theme-campaign .kx-bnav-more-menu a { color: #203328; }
+body.kx-theme-campaign .kx-bnav-more-menu button { color: #203328; }
+body.kx-theme-campaign .kx-bnav-more-menu i { color: #176b32; }
+@media (max-width: 350px) { .kx-bnav-more-menu { right: 2px; width: min(270px, calc(100vw - 12px)); } }
+
+@media (max-width: 350px) {
+    .kx-bnav-item { font-size: .55rem; gap: 2px; }
+    .kx-bnav-item i { font-size: 1.05rem; }
+    .kx-bnav-center-btn { top: -15px; width: 44px; height: 44px; font-size: 1.3rem; }
+}

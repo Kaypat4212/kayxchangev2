@@ -86,6 +86,43 @@ body{background:var(--kx-dark);color:var(--kx-text);}
     </div>
     @endif
 
+    @php
+        $themePaletteDefaults = [
+            'dark' => ['page' => '#07110b', 'surface' => '#101c14', 'text' => '#e8f5e9', 'muted' => '#a0b0a2', 'primary' => '#00cc00', 'accent' => '#60a5fa', 'border' => '#293a2d'],
+            'light' => ['page' => '#f4f8f5', 'surface' => '#ffffff', 'text' => '#18251d', 'muted' => '#59685f', 'primary' => '#176b33', 'accent' => '#2ebd59', 'border' => '#dce5de'],
+            'campaign' => ['page' => '#c4edff', 'surface' => '#f8fcf8', 'text' => '#203328', 'muted' => '#53645a', 'primary' => '#176b32', 'accent' => '#86f044', 'border' => '#c9ddcd'],
+        ];
+        $themePaletteLabels = ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'Flyer'];
+        $themePaletteTokens = ['page' => 'Page background', 'surface' => 'Card surfaces', 'text' => 'Main text', 'muted' => 'Secondary text', 'primary' => 'Primary actions', 'accent' => 'Accent', 'border' => 'Borders'];
+        $themePalettesForForm = $siteThemePalettes ?? $themePaletteDefaults;
+    @endphp
+    <section class="kx-card" aria-labelledby="theme-studio-title">
+        <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
+            <div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#123f28,#0c1a13);color:#69ef9a;font-size:1.4rem"><i class="bi bi-palette2"></i></div>
+            <div class="flex-grow-1"><h2 id="theme-studio-title" class="h5 fw-bold mb-1">Theme studio</h2><p class="field-desc mb-0">Set shared semantic colors once. Common text, surfaces, controls, and new sections can inherit the selected palette automatically.</p></div>
+        </div>
+        <form method="POST" action="{{ route('admin.settings.theme-palettes') }}">
+            @csrf
+            @foreach($themePaletteDefaults as $themeKey => $defaultTokens)
+                <div class="mb-3 p-3 rounded-3" style="background:rgba(0,0,0,.12);border:1px solid var(--kx-border)">
+                    <h3 class="h6 fw-bold mb-3">{{ $themePaletteLabels[$themeKey] }} theme</h3>
+                    <div class="row g-3">
+                        @foreach($themePaletteTokens as $token => $tokenLabel)
+                            <div class="col-6 col-md-3 col-xl-2">
+                                <label class="small fw-semibold d-block mb-1" for="palette-{{ $themeKey }}-{{ $token }}">{{ $tokenLabel }}</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input id="palette-{{ $themeKey }}-{{ $token }}" type="color" name="palettes[{{ $themeKey }}][{{ $token }}]" value="{{ $themePalettesForForm[$themeKey][$token] ?? $defaultTokens[$token] }}" required style="width:44px;height:38px;padding:3px;border:1px solid var(--kx-border);border-radius:8px;background:transparent">
+                                    <code class="small">{{ $themePalettesForForm[$themeKey][$token] ?? $defaultTokens[$token] }}</code>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endforeach
+            <button class="btn px-4 fw-bold" type="submit" style="background:var(--kx-green);color:#081108;border-radius:10px"><i class="bi bi-check2-circle me-1"></i>Save theme palettes</button>
+        </form>
+    </section>
+
     <section class="kx-card" aria-labelledby="branding-title">
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <img src="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}" alt="Current platform logo" width="64" height="64" style="border-radius:16px;object-fit:cover;border:1px solid var(--kx-border)" id="brandingPreview">

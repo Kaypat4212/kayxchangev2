@@ -13,7 +13,7 @@ class PruneExpiredUserStories extends Command
 
     public function handle(): int
     {
-        UserStory::where('expires_at', '<=', now())->chunkById(100, function ($stories): void {
+        UserStory::where('status', 'approved')->where('expires_at', '<=', now())->chunkById(100, function ($stories): void {
             foreach ($stories as $story) {
                 Storage::disk('local')->delete($story->image_path);
                 $story->delete();

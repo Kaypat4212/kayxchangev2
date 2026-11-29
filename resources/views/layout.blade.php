@@ -63,19 +63,19 @@
         display: none;
         position: fixed;
         bottom: 0; left: 0; right: 0;
-        height: 64px;
+        height: calc(64px + env(safe-area-inset-bottom));
         background: rgba(8, 14, 8, 0.97);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
         border-top: 1px solid rgba(0, 204, 0, 0.15);
         z-index: 1050;
-        padding: 0;
+        padding: 0 4px env(safe-area-inset-bottom);
         align-items: stretch;
         justify-content: space-around;
     }
     @media (max-width: 991.98px) {
         .kx-bottom-nav { display: flex; }
-        body { padding-bottom: 68px; }
+        body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
     }
     .kx-bnav-item {
         flex: 1;
@@ -145,8 +145,8 @@
         z-index: 9999;
     }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
+    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-more-20261129-v1">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     @include('components.loading-overlay-styles')
     @stack('styles')
 </head>
@@ -169,10 +169,6 @@
             <i class="bi bi-arrow-left-right"></i><span>Swap</span>
         </a>
         @endif
-        <a href="{{ url('/sell') }}"
-           class="kx-bnav-item @if(request()->is('sell*')) kx-bnav-active @endif">
-            <i class="bi bi-arrow-up-circle-fill"></i><span>Sell</span>
-        </a>
         <!-- Centre FAB: KayBot AI -->
         <div class="kx-bnav-item kx-bnav-center" id="bnav-kaybot-wrap">
             <button type="button" onclick="kaybotToggle()" id="bnav-kaybot-btn"
@@ -186,10 +182,21 @@
            class="kx-bnav-item @if(request()->is('buy*')) kx-bnav-active @endif">
             <i class="bi bi-arrow-down-circle-fill"></i><span>Buy</span>
         </a>
-        <a href="{{ url('/settings') }}"
-           class="kx-bnav-item @if(request()->is('settings*')) kx-bnav-active @endif">
-            <i class="bi bi-person-fill"></i><span>Account</span>
-        </a>
+        <div class="kx-bnav-more-wrap">
+            <button type="button" class="kx-bnav-item kx-bnav-more @if(request()->is('sell*','wallet*','settings*','support*')) kx-bnav-active @endif" id="kxMobileMoreButton" aria-expanded="false" aria-controls="kxMobileMoreMenu">
+                <i class="bi bi-three-dots"></i><span>More</span>
+            </button>
+            <div class="kx-bnav-more-menu" id="kxMobileMoreMenu" role="menu" hidden>
+                <a role="menuitem" href="{{ url('/sell') }}"><i class="bi bi-arrow-up-circle"></i><span>Sell crypto</span></a>
+                <a role="menuitem" href="{{ route('wallet.send') }}"><i class="bi bi-send"></i><span>Send crypto</span></a>
+                <a role="menuitem" href="{{ route('wallet.index') }}"><i class="bi bi-wallet2"></i><span>Wallet overview</span></a>
+                <a role="menuitem" href="{{ route('wallet.deposit') }}"><i class="bi bi-download"></i><span>Deposit</span></a>
+                <a role="menuitem" href="{{ route('wallet.naira-activity') }}"><i class="bi bi-clock-history"></i><span>Naira activity</span></a>
+                <a role="menuitem" href="{{ route('wallet.history') }}"><i class="bi bi-list-ul"></i><span>Full wallet history</span></a>
+                <a role="menuitem" href="{{ url('/settings') }}"><i class="bi bi-person-gear"></i><span>Account settings</span></a>
+                <a role="menuitem" href="{{ route('support.cases.index') }}"><i class="bi bi-life-preserver"></i><span>Support</span></a>
+            </div>
+        </div>
     </nav>
     @endauth
 
@@ -331,6 +338,17 @@
         });
     })();
     </script>
+    <script>
+    (function(){
+        var button=document.getElementById('kxMobileMoreButton'),menu=document.getElementById('kxMobileMoreMenu');
+        if(!button||!menu)return;
+        function close(){button.setAttribute('aria-expanded','false');menu.hidden=true;}
+        button.addEventListener('click',function(){var open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));menu.hidden=open;});
+        document.addEventListener('click',function(event){if(!menu.hidden&&!menu.contains(event.target)&&!button.contains(event.target))close();});
+        document.addEventListener('keydown',function(event){if(event.key==='Escape'&&!menu.hidden){close();button.focus();}});
+        menu.addEventListener('click',function(event){if(event.target.closest('a'))close();});
+    })();
+    </script>
 
     <script>
     (function () {
@@ -376,7 +394,7 @@
     @stack('scripts')
 
     @include('components.ai-chatbot-widget')
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
     @include('components.sound-effects')
 </body>
 

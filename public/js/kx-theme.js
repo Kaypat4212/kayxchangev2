@@ -20,6 +20,14 @@
         body.classList.toggle('kx-theme-campaign', theme === 'campaign');
         body.setAttribute('data-kx-theme', theme);
 
+        var palettes = window.KXThemePalettes || {};
+        var palette = palettes[theme] || {};
+        var tokens = { page: '--kx-theme-page', surface: '--kx-theme-surface', text: '--kx-theme-ink', muted: '--kx-theme-muted', primary: '--kx-theme-primary', accent: '--kx-theme-accent', border: '--kx-theme-border' };
+        Object.keys(tokens).forEach(function (key) {
+            var value = palette[key];
+            if (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)) root.style.setProperty(tokens[key], value);
+        });
+
         var icon = document.getElementById('mode-icon') || document.getElementById('adminModeIcon');
         if (icon) icon.className = icons[theme];
         var label = document.getElementById('mode-label');

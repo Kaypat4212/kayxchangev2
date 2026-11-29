@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
     <link rel="stylesheet" href="{{ asset('css/admin-foundation.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     @stack('styles')
     <style>
         .crypto-btn,
@@ -114,7 +114,7 @@
     </script>
     @stack('scripts')
 
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
     @include('components.sound-effects')
 </body>
 

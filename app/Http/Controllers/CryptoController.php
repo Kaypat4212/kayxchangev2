@@ -147,16 +147,21 @@ class CryptoController extends Controller
         $dashboardLayout = $dashboardLayoutService->forUser($currentUser);
         $dashboardDefaults = $dashboardLayoutService->adminDefaults();
         $stories = collect();
+        $myStorySubmissions = collect();
         $storiesAvailable = false;
         try {
-            if (\Illuminate\Support\Facades\Schema::hasTable('user_stories')) {
-                $stories = \App\Models\UserStory::with('user:id,name,profile_picture')->where('expires_at', '>', now())->latest()->limit(40)->get();
+            if (\Illuminate\Support\Facades\Schema::hasTable('user_stories')
+                && \Illuminate\Support\Facades\Schema::hasColumn('user_stories', 'status')) {
+                $stories = \App\Models\UserStory::with('user:id,name,profile_picture')
+                    ->where('status', 'approved')->where('expires_at', '>', now())->latest()->limit(40)->get();
+                $myStorySubmissions = \App\Models\UserStory::where('user_id', $currentUser->id)
+                    ->whereIn('status', ['pending', 'rejected'])->latest()->limit(5)->get();
                 $storiesAvailable = true;
             }
         } catch (\Throwable $exception) {
             Log::warning('Dashboard stories are unavailable until their database migration is applied.', ['message' => $exception->getMessage()]);
         }
-        return view('dashboard', compact('transactions', 'rates', 'usdtRate', 'referralCount', 'blogPosts', 'billPaymentsEnabled', 'utilityPaymentsEnabled', 'cryptoPortfolioUsd', 'cryptoPortfolioStale', 'cryptoWallets', 'recentActivities', 'totalTradeCount', 'pendingCount', 'dashboardLayout', 'dashboardDefaults', 'stories', 'storiesAvailable'));
+        return view('dashboard', compact('transactions', 'rates', 'usdtRate', 'referralCount', 'blogPosts', 'billPaymentsEnabled', 'utilityPaymentsEnabled', 'cryptoPortfolioUsd', 'cryptoPortfolioStale', 'cryptoWallets', 'recentActivities', 'totalTradeCount', 'pendingCount', 'dashboardLayout', 'dashboardDefaults', 'stories', 'myStorySubmissions', 'storiesAvailable'));
     }
 
     public function buy()

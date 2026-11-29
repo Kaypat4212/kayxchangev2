@@ -33,7 +33,7 @@
     <link href="{{ asset('/assets/css/style.css') }}" rel="stylesheet">
     
     <!-- Custom Navbar Fixes (loaded AFTER other styles) -->
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     <link rel="stylesheet" href="{{ asset('css/navbar-fix.css') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/2.0.2/anime.min.js" defer></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6935378966389956"
@@ -104,7 +104,8 @@
 
     <!-- Template Main JS File -->
     <script src="assets/js/main.js"></script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
+    <script>window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
     @include('components.sound-effects')
 </body>
 </html>

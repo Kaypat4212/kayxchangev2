@@ -1883,7 +1883,7 @@
                     </div>
                 </div>
                 <div class="col-12 text-center" data-aos="fade-up" data-aos-delay="350">
-                    <p style="font-size:0.83rem;color:rgba(255,255,255,0.35);margin-top:8px">Also accept: LTC, BNB, XRP, DOGE &amp; more — just ask via WhatsApp.</p>
+                    <p class="kx-trade-support">Also accept: LTC, BNB, XRP, DOGE &amp; more — just ask via WhatsApp.</p>
                 </div>
             </div>
         </div>

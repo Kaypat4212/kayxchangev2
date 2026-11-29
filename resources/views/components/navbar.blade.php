@@ -364,7 +364,12 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
             <li><a class="dropdown-item" href="{{ route('service.status') }}"><i class="bi bi-activity"></i>Service status</a></li>
             <li><a class="dropdown-item" href="{{ url('/referrals') }}"><i class="bi bi-people-fill"></i>Referrals</a></li>
         @if($kaybotVisible)
-            <li><button type="button" onclick="kaybotToggle()" class="dropdown-item" title="Chat with KayBot AI"><i class="bi bi-robot"></i>KayBot AI</button></li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="kx-wallet-menu-head">KayBot launcher</li>
+            <li><button type="button" class="dropdown-item kx-kaybot-menu-launch" onclick="kaybotToggle()" title="Chat with KayBot AI"><i class="bi bi-robot"></i>Open KayBot</button></li>
+            <li><button type="button" class="dropdown-item" data-kaybot-launcher-choice="bottom" aria-pressed="false" onclick="kaybotSetLauncher('bottom')"><i class="bi bi-layout-bottom"></i>Bottom navigation</button></li>
+            <li><button type="button" class="dropdown-item" data-kaybot-launcher-choice="side" aria-pressed="false" onclick="kaybotSetLauncher('side')"><i class="bi bi-chat-dots"></i>Floating side button</button></li>
+            <li><button type="button" class="dropdown-item" data-kaybot-launcher-choice="hidden" aria-pressed="false" onclick="kaybotSetLauncher('hidden')"><i class="bi bi-eye-slash"></i>Hide KayBot launcher</button></li>
         @endif
         @if(session('admin_id'))
             <li><hr class="dropdown-divider"></li>
@@ -449,7 +454,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
           <i class="bi bi-rocket-takeoff-fill"></i>Get Started
         </a>
         @endauth
-        <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);</script>
+        <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']); window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
         <button id="toggle-mode" class="kx-theme-btn" title="Change appearance theme" aria-label="Change appearance theme">
           <i class="bi bi-moon-stars-fill" id="mode-icon"></i>
         </button>
@@ -620,5 +625,26 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
     fetchNotifs();
     setInterval(fetchNotifs, 30000);
 })();
+</script>
+@endauth
+
+@auth
+<script>
+window.kaybotSetLauncher = window.kaybotSetLauncher || function(mode){
+    if(!['bottom','side','hidden'].includes(mode)) return;
+    try{localStorage.setItem('kxKaybotLauncher',mode)}catch(_){ }
+    document.body.setAttribute('data-kaybot-launcher',mode);
+    var hasBottom=!!(document.getElementById('bnav-kaybot-wrap')||document.getElementById('kxMobileMoreKaybotAction'));
+    document.body.classList.toggle('kx-kaybot-has-bottom-nav',hasBottom);
+    document.body.classList.toggle('kx-kaybot-no-bottom-nav',!hasBottom);
+    document.querySelectorAll('[data-kaybot-launcher-choice]').forEach(function(button){
+        var selected=button.getAttribute('data-kaybot-launcher-choice')===mode;
+        button.setAttribute('aria-pressed',selected?'true':'false');
+        button.classList.toggle('active',selected);
+    });
+};
+var savedLauncher='bottom';
+try{savedLauncher=localStorage.getItem('kxKaybotLauncher')||'bottom'}catch(_){ }
+window.kaybotSetLauncher(savedLauncher);
 </script>
 @endauth

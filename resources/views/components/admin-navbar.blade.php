@@ -207,6 +207,11 @@
               </a>
             </li>
             <li>
+              <a class="dropdown-item @if(request()->is('admin/stories*')) active @endif" href="{{ route('admin.user-stories.index') }}">
+                <i class="bi bi-camera-reels me-2"></i>Story Review
+              </a>
+            </li>
+            <li>
               <a class="dropdown-item @if(request()->is('admin/campaigns*')) active @endif" href="{{ route('admin.campaigns.index') }}">
                 <i class="bi bi-megaphone-fill me-2"></i>Campaigns
               </a>
@@ -348,7 +353,7 @@
         </a>
         @endif
 
-        <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);</script>
+        <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']); window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
         <button id="adminModeToggleBtn" class="btn btn-outline-secondary btn-sm" title="Toggle theme" style="min-width:38px;">
           <i id="adminModeIcon" class="bi bi-moon-stars-fill"></i>
         </button>

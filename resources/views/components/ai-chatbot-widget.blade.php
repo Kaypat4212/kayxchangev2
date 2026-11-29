@@ -77,6 +77,46 @@ body.light-mode #kaybot-input-area{background:#f0f0f0;border-top-color:rgba(0,0,
 body.light-mode #kaybot-input{background:#ffffff;border-color:rgba(0,0,0,.15);color:#111111;}
 body.light-mode #kaybot-input::placeholder{color:#888;}
 body.light-mode #kaybot-input:focus{border-color:rgba(0,150,0,.45);}
+
+/* KayXchange flyer theme: render KayBot as a bright, high-contrast panel. */
+body.kx-theme-campaign #kaybot-box{background:#f8fcf8!important;border-color:#b9d8c1!important;color:#203328!important;box-shadow:0 16px 50px rgba(20,55,30,.24)!important}
+body.kx-theme-campaign #kaybot-header{background:linear-gradient(135deg,#e8f6fa,#eaf5e6)!important;border-bottom-color:#d5e5d8!important}
+body.kx-theme-campaign #kaybot-header .meta h6{color:#173421!important}
+body.kx-theme-campaign #kaybot-header .meta p{color:#176b32!important}
+body.kx-theme-campaign #kaybot-close{color:#52645a!important}
+body.kx-theme-campaign #kaybot-close:hover{color:#102319!important}
+body.kx-theme-campaign #kaybot-msgs{background:#f7fbf8!important;color:#203328!important}
+body.kx-theme-campaign .kb-msg.bot{background:#e8f2ea!important;color:#203328!important}
+body.kx-theme-campaign .kb-msg.bot :where(strong,em,code){color:#203328!important}
+body.kx-theme-campaign .kb-msg.typing{color:#53645a!important}
+body.kx-theme-campaign .kb-msg.user{background:linear-gradient(135deg,#178c3c,#126d30)!important;color:#fff!important}
+body.kx-theme-campaign .kb-quick,body.kx-theme-campaign #kaybot-input-area{background:#f0f7f1!important;border-color:#d5e5d8!important}
+body.kx-theme-campaign .kb-quick button,body.kx-theme-campaign .kb-inline-qr button{background:#e4f4e7!important;border-color:#b9d8c1!important;color:#176b32!important}
+body.kx-theme-campaign .kb-quick button:hover,body.kx-theme-campaign .kb-inline-qr button:hover{background:#d4edd9!important}
+body.kx-theme-campaign .kb-msg.bot a{color:#176b32!important}
+body.kx-theme-campaign .kb-msg.bot code{background:rgba(32,51,40,.09)!important}
+body.kx-theme-campaign #kaybot-input{background:#fff!important;border-color:#c5d8c9!important;color:#203328!important}
+body.kx-theme-campaign #kaybot-input::placeholder{color:#66776b!important}
+body.kx-theme-campaign .kb-payment-card{background:#eef7f0!important;border-color:#c5ddca!important}
+body.kx-theme-campaign .kb-payment-card .kb-payment-label{color:#53645a!important}
+body.kx-theme-campaign .kb-payment-address{color:#203328!important}
+body.kx-theme-campaign .kb-copy-address{background:#e4f4e7!important;color:#176b32!important;border-color:#b9d8c1!important}
+body.kx-theme-campaign .kb-proof-btn{background:linear-gradient(135deg,#16833a,#11652d)!important;color:#fff!important}
+
+/* One saved launcher preference controls the dashboard FAB and the floating chat button. */
+body[data-kaybot-launcher="bottom"].kx-kaybot-has-bottom-nav #kaybot-toggle{display:none!important}
+body[data-kaybot-launcher="side"] #bnav-kaybot-wrap,
+body[data-kaybot-launcher="side"] .kx-kaybot-bottom-menu-launch{display:none!important}
+body[data-kaybot-launcher="side"] .kx-kaybot-menu-launch{display:none!important}
+body[data-kaybot-launcher="hidden"] #bnav-kaybot-wrap,
+body[data-kaybot-launcher="hidden"] .kx-kaybot-bottom-menu-launch,
+body[data-kaybot-launcher="hidden"] #kaybot-toggle,
+body[data-kaybot-launcher="hidden"] .kx-kaybot-menu-launch{display:none!important}
+@media(max-width:991.98px){body[data-kaybot-launcher="bottom"] .kx-kaybot-menu-launch{display:none!important}}
+body.kx-kaybot-no-bottom-nav[data-kaybot-launcher="bottom"] #kaybot-toggle{display:flex!important}
+@media(max-width:991.98px){body[data-kaybot-launcher="side"] #kaybot-wrap{right:16px;bottom:calc(78px + env(safe-area-inset-bottom))}}
+@media(max-width:991.98px){body[data-kaybot-launcher="bottom"] #kaybot-wrap{bottom:calc(76px + env(safe-area-inset-bottom))}}
+@media(max-width:380px){body[data-kaybot-launcher="side"] #kaybot-wrap{right:12px;bottom:calc(74px + env(safe-area-inset-bottom))}#kaybot-box{width:min(340px,calc(100vw - 24px));height:min(480px,calc(100svh - 170px))}}
 </style>
 
 <div id="kaybot-wrap">
@@ -126,6 +166,29 @@ body.light-mode #kaybot-input:focus{border-color:rgba(0,150,0,.45);}
 let kaybotOpen = false;
 let kaybotBusy = false;
 let kaybotSensitiveNext = false;
+
+function kaybotApplyLauncher(mode) {
+    mode = ['bottom', 'side', 'hidden'].includes(mode) ? mode : 'bottom';
+    const body = document.body;
+    body.setAttribute('data-kaybot-launcher', mode);
+    const hasBottomLauncher = !!(document.getElementById('bnav-kaybot-wrap') || document.getElementById('kxMobileMoreKaybotAction'));
+    body.classList.toggle('kx-kaybot-has-bottom-nav', hasBottomLauncher);
+    body.classList.toggle('kx-kaybot-no-bottom-nav', !hasBottomLauncher);
+    document.querySelectorAll('[data-kaybot-launcher-choice]').forEach(button => {
+        const selected = button.dataset.kaybotLauncherChoice === mode;
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        button.classList.toggle('active', selected);
+    });
+}
+
+function kaybotSetLauncher(mode) {
+    if (!['bottom', 'side', 'hidden'].includes(mode)) return;
+    try { localStorage.setItem('kxKaybotLauncher', mode); } catch (_) {}
+    kaybotApplyLauncher(mode);
+}
+
+try { kaybotApplyLauncher(localStorage.getItem('kxKaybotLauncher') || 'bottom'); }
+catch (_) { kaybotApplyLauncher('bottom'); }
 
 function kaybotToggle() {
     kaybotOpen = !kaybotOpen;
