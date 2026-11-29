@@ -334,6 +334,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
             <li><a class="dropdown-item" href="{{ url('/deposits/create') }}"><i class="bi bi-plus-circle-fill"></i>Deposit</a></li>
             @if($billsNavEnabled)<li><a class="dropdown-item" href="{{ route('bills.index') }}"><i class="bi bi-lightning-charge-fill"></i>Pay bills</a></li>@endif
             @if($giftPurchaseNavEnabled || $giftSaleNavEnabled)<li><a class="dropdown-item" href="{{ route('gift-cards.index') }}"><i class="bi bi-gift"></i>Gift cards</a></li>@endif
+            @if((string) (\App\Models\AdminSetting::getSetting('virtual_cards_enabled') ?? '0') === '1')<li><a class="dropdown-item" href="{{ route('virtual-cards.index') }}"><i class="bi bi-credit-card-2-front"></i>Virtual cards</a></li>@endif
           </ul>
         </li>
         <li class="nav-item dropdown">

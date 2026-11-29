@@ -89,6 +89,13 @@ class AdminSetting extends Model
     {
         $defaults = [
             ['key' => 'tools_page_enabled', 'group' => 'general', 'is_encrypted' => false, 'label' => 'User tools page', 'description' => 'Show or hide the tools page and its lookup endpoints for users (1 = on, 0 = off).'],
+            ['key' => 'virtual_cards_enabled', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card service', 'description' => 'Show the virtual card feature to users when provider/business onboarding and required KYC operations are ready (1 = on, 0 = off).'],
+            ['key' => 'virtual_card_issue_fee_ngn', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card issue fee (NGN)', 'description' => 'Admin-set one-time Naira fee for a card issue request.'],
+            ['key' => 'virtual_card_usd_ngn_rate', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card USD/NGN rate', 'description' => 'NGN charged per USD loaded onto a virtual card.'],
+            ['key' => 'virtual_card_funding_fee_fixed_ngn', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card fixed funding fee (NGN)', 'description' => 'Fixed Naira fee added to card funding requests.'],
+            ['key' => 'virtual_card_funding_fee_percent', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card funding fee (%)', 'description' => 'Percentage fee applied to the NGN funding principal.'],
+            ['key' => 'virtual_card_funding_min_usd', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card minimum funding (USD)', 'description' => 'Minimum amount users may request to load on a card.'],
+            ['key' => 'virtual_card_funding_max_usd', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card maximum funding (USD)', 'description' => 'Maximum amount users may request to load on a card.'],
             ['key' => 'theme_name_dark', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Dark theme display name', 'description' => 'Name shown in theme switcher tooltips and accessibility labels.'],
             ['key' => 'theme_name_light', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Light theme display name', 'description' => 'Name shown in theme switcher tooltips and accessibility labels.'],
             ['key' => 'theme_name_campaign', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Flyer theme display name', 'description' => 'Name shown in theme switcher tooltips and accessibility labels.'],

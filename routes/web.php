@@ -536,6 +536,11 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('/gift-card-sales', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'index'])->name('admin.gift-card-sales.index');
     Route::get('/gift-card-sales/{order}/image', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'image'])->name('admin.gift-card-sales.image');
     Route::post('/gift-card-sales/{order}/complete', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'complete'])->middleware('throttle:15,1')->name('admin.gift-card-sales.complete');
+    Route::get('/virtual-cards', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'index'])->name('admin.virtual-cards.index');
+    Route::post('/virtual-cards/settings', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'saveSettings'])->middleware('throttle:10,1')->name('admin.virtual-cards.settings');
+    Route::post('/virtual-cards/orders/{order}/complete', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'complete'])->middleware('throttle:10,1')->name('admin.virtual-cards.complete');
+    Route::post('/virtual-cards/orders/{order}/reject', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'reject'])->middleware('throttle:10,1')->name('admin.virtual-cards.reject');
+    Route::post('/virtual-cards/{card}/adjust-balance', [\App\Http\Controllers\Admin\AdminVirtualCardController::class, 'adjustBalance'])->middleware('throttle:10,1')->name('admin.virtual-cards.adjust-balance');
     Route::post('/gift-card-sales/{order}/reject', [\App\Http\Controllers\Admin\AdminGiftCardSaleController::class, 'reject'])->middleware('throttle:15,1')->name('admin.gift-card-sales.reject');
 
     // Admin Notification Management
