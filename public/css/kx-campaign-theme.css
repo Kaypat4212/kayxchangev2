@@ -1,4 +1,16 @@
 /* KayXchange campaign palette: sky blue, storefront black, and lime. */
+/* Shared theme primitives. These selectors cover legacy page layouts as well as the newer dashboard components. */
+body.light-mode,body.kx-light{--kx-page:#f4f8f5;--kx-surface:#fff;--kx-ink:#18251d;--kx-muted:#59685f;background:var(--kx-page)!important;color:var(--kx-ink)!important;color-scheme:light}
+body.light-mode :where(h1,h2,h3,h4,h5,h6,p,label,legend,dt,dd,th,td),body.kx-light :where(h1,h2,h3,h4,h5,h6,p,label,legend,dt,dd,th,td){color:var(--kx-ink)}
+body.light-mode :where(.text-muted,.text-secondary,small,.form-text,.kx-muted),body.kx-light :where(.text-muted,.text-secondary,small,.form-text,.kx-muted){color:var(--kx-muted)!important}
+body.light-mode :where(.text-white,.text-light,.text-white-50),body.kx-light :where(.text-white,.text-light,.text-white-50){color:#26352c!important}
+body.light-mode :where(.card,.dropdown-menu,.modal-content,.list-group-item),body.kx-light :where(.card,.dropdown-menu,.modal-content,.list-group-item){background-color:#fff;color:#18251d;border-color:#dce5de}
+body.light-mode :where(.form-control,.form-select,textarea),body.kx-light :where(.form-control,.form-select,textarea){background-color:#fff;color:#18251d;border-color:#cbd7ce}
+body.light-mode :where(.form-control,.form-select,textarea)::placeholder,body.kx-light :where(.form-control,.form-select,textarea)::placeholder{color:#66756b;opacity:1}
+body.light-mode :where(.table,table),body.kx-light :where(.table,table){--bs-table-color:#18251d;--bs-table-bg:#fff;color:#18251d}
+body.light-mode :where(.bg-dark,.navbar-dark,.kx-balance-card,.modal-dark) :where(.text-white,.text-light,.text-white-50),body.kx-light :where(.bg-dark,.navbar-dark,.kx-balance-card,.modal-dark) :where(.text-white,.text-light,.text-white-50){color:#f8fff9!important}
+body.light-mode :where(.btn-dark),body.kx-light :where(.btn-dark){color:#fff!important}
+body.light-mode a:not(.btn),body.kx-light a:not(.btn){color:#176b33}
 body.kx-theme-campaign{--kx-campaign-ink:#102317;--kx-campaign-blue:#bfeaff;--kx-campaign-lime:#86f044;background:linear-gradient(150deg,#c4edff 0%,#eefaff 42%,#e1f7d4 100%)!important;color:#14251b!important;background-attachment:fixed!important}
 body.kx-theme-campaign .kx-navbar,body.kx-theme-campaign .kx-hp-nav{background:rgba(191,234,255,.94)!important;border-bottom-color:rgba(15,83,42,.18)!important;backdrop-filter:blur(16px)}
 body.kx-theme-campaign .kx-brand,body.kx-theme-campaign .kx-nav-link,body.kx-theme-campaign .kx-hp-link{color:#12271a!important}
@@ -22,4 +34,9 @@ body.kx-theme-campaign input::placeholder,body.kx-theme-campaign textarea::place
 body.kx-theme-campaign .table,body.kx-theme-campaign table{--bs-table-color:#1b3021;--bs-table-bg:rgba(255,255,255,.85);color:#1b3021}
 body.kx-theme-campaign a:not(.btn):not(.kx-bnav-item){color:#147a31}
 body.kx-admin-body.kx-theme-campaign{background:linear-gradient(145deg,#c4edff,#edf9ff 55%,#e1f7d4)!important;color:#14251b!important}
+body.kx-theme-campaign :where(h1,h2,h3,h4,h5,h6,p,label,legend,dt,dd,th,td,.text-muted,.text-secondary,.form-text){color:#263b2d}
+body.kx-theme-campaign :where(.text-white,.text-light,.text-white-50){color:#263b2d!important}
+body.kx-theme-campaign :where(.bg-dark,.navbar-dark,.kx-balance-card,.modal-dark) :where(.text-white,.text-light,.text-white-50){color:#f8fff9!important}
+body.kx-theme-campaign :where(.card,.list-group-item,.modal-content){color:#18251d}
+body.kx-theme-campaign :where(.text-muted,.text-secondary,.form-text,small){color:#53645a!important}
 @media(max-width:360px){body.kx-theme-campaign{background:#eaf8ff!important}}

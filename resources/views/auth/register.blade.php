@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -108,6 +108,7 @@
     @media (max-width:768px) { .lx-wrap{grid-template-columns:1fr} .lx-left{display:none} .lx-right{padding:34px 24px} .lx-pw-row{grid-template-columns:1fr} }
     @media (max-width:480px) { .lx-right{padding:24px 18px} .lx-socials{flex-direction:column} }
   </style>
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme">
 </head>
 <body>
   <div class="lx-bg"></div>
@@ -352,5 +353,6 @@
     @if(session('status')) toastr.success("{{ session('status') }}"); @endif
     @if(session('error')) toastr.error("{{ session('error') }}"); @endif
   </script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme"></script>
 </body>
 </html>

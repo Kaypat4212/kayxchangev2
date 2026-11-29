@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -115,6 +115,7 @@
     @media (max-width:768px) { .lx-wrap{grid-template-columns:1fr} .lx-left{display:none} .lx-right{padding:38px 28px} }
     @media (max-width:480px) { .lx-right{padding:28px 20px} .lx-socials{flex-direction:column} }
   </style>
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme">
 </head>
 <body>
   <div class="lx-bg"></div>
@@ -374,5 +375,6 @@
       }, 200);
     })();
   </script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme"></script>
 </body>
 </html>
