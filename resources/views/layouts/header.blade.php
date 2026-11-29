@@ -33,6 +33,7 @@
     <link href="{{ asset('/assets/css/style.css') }}" rel="stylesheet">
     
     <!-- Custom Navbar Fixes (loaded AFTER other styles) -->
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129">
     <link rel="stylesheet" href="{{ asset('css/navbar-fix.css') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/2.0.2/anime.min.js" defer></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6935378966389956"
@@ -52,32 +53,37 @@
             const body = document.body;
             
             // Check for saved theme preference or default to light mode
-            const currentTheme = localStorage.getItem('theme') || 'light';
-            body.setAttribute('data-bs-theme', currentTheme);
-            updateModeIcon(currentTheme);
+            function applyTheme(theme) {
+                theme = ['dark', 'light', 'campaign'].indexOf(theme) >= 0 ? theme : 'dark';
+                body.classList.toggle('kx-theme-campaign', theme === 'campaign');
+                body.classList.toggle('light-mode', theme === 'light');
+                body.setAttribute('data-bs-theme', theme === 'dark' ? 'dark' : 'light');
+                updateModeIcon(theme);
+                return theme;
+            }
+            applyTheme(localStorage.getItem('theme') || 'dark');
             
             if (toggleMode) {
                 toggleMode.addEventListener('click', function() {
-                    const currentTheme = body.getAttribute('data-bs-theme');
-                    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-                    body.setAttribute('data-bs-theme', newTheme);
+                    const currentTheme = localStorage.getItem('theme') || 'dark';
+                    const newTheme = { dark: 'light', light: 'campaign', campaign: 'dark' }[currentTheme] || 'light';
+                    applyTheme(newTheme);
                     localStorage.setItem('theme', newTheme);
-                    updateModeIcon(newTheme);
                 });
             }
             
             function updateModeIcon(theme) {
                 if (modeIcon) {
-                    modeIcon.className = theme === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+                    modeIcon.className = theme === 'light' ? 'bi bi-sun-fill' : (theme === 'campaign' ? 'bi bi-stars' : 'bi bi-moon-stars-fill');
                 }
                 if (modeLabel) {
-                    modeLabel.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+                    modeLabel.textContent = theme === 'campaign' ? 'KayXchange flyer theme' : (theme === 'light' ? 'Dark mode' : 'Light mode');
                 }
                 if (toggleMode) {
-                    const target = theme === 'dark' ? 'light' : 'dark';
-                    toggleMode.setAttribute('aria-label', 'Switch to ' + target + ' mode');
-                    toggleMode.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
-                    toggleMode.title = 'Switch to ' + target + ' mode';
+                    const label = theme === 'campaign' ? 'KayXchange flyer theme' : theme + ' mode';
+                    toggleMode.setAttribute('aria-label', 'Current theme: ' + label + '. Click to change.');
+                    toggleMode.setAttribute('aria-pressed', theme === 'dark' ? 'false' : 'true');
+                    toggleMode.title = 'Current theme: ' + label + '. Click to change.';
                 }
             }
         });

@@ -668,9 +668,14 @@ Route::middleware(['auth', 'verified_or_backdoor'])->group(function () {
     Route::get('/dashboard', [CryptoController::class, 'dashboard'])->name('dashboard');
     Route::put('/dashboard/layout', [\App\Http\Controllers\DashboardLayoutController::class, 'saveUser'])->middleware('throttle:10,1')->name('dashboard.layout.update');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->middleware('throttle:5,10')->name('profile.photo.update');
+    Route::get('/members/{user}/photo', [ProfileController::class, 'photo'])->whereNumber('user')->name('profile.photo');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/kx-tag', [ProfileController::class, 'updateKxTag'])->name('profile.kx-tag');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::post('/stories', [\App\Http\Controllers\UserStoryController::class, 'store'])->middleware('throttle:5,10')->name('stories.store');
+    Route::get('/stories/{story}/image', [\App\Http\Controllers\UserStoryController::class, 'image'])->whereNumber('story')->name('stories.image');
+    Route::delete('/stories/{story}', [\App\Http\Controllers\UserStoryController::class, 'destroy'])->whereNumber('story')->name('stories.destroy');
 
     // Transaction History
     Route::get('/transactions/history', [UserTransactionController::class, 'showTransactions'])->name('transactions.history');
@@ -753,7 +758,7 @@ Route::middleware(['auth', 'verified_or_backdoor'])->group(function () {
     Route::prefix('sell')->group(function () {
         Route::get('/', [SellController::class, 'step1'])->name('sell.form');
         Route::get('/step1', [SellController::class, 'step1'])->name('sell.step1');
-        Route::post('/step1', [SellController::class, 'postStep1'])->name('sell.postStep1');
+        Route::post('/step1', [SellController::class, 'postStep1'])->middleware('throttle:5,1')->name('sell.postStep1');
         Route::get('/step2', [SellController::class, 'step2'])->name('sell.step2');
         Route::post('/step2', [SellController::class, 'postStep2'])->name('sell.postStep2');
         Route::get('/step3', [SellController::class, 'step3'])->name('sell.step3');

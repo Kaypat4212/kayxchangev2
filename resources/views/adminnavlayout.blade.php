@@ -10,6 +10,7 @@
     <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/admin-foundation.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129">
     <style>
     body { font-family: 'Poppins', sans-serif; background: #f4f6f9; }
     #loader { display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:9999; }
@@ -107,16 +108,16 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     (function () {
-        function applyTheme(light) {
-            if (light) {
+        function applyTheme(theme) {
+            theme = ['dark', 'light', 'campaign'].indexOf(theme) >= 0 ? theme : 'dark';
+            if (theme === 'light') {
                 document.body.classList.add('kx-light');
-                var ic = document.getElementById('adminModeIcon');
-                if (ic) ic.className = 'bi bi-sun-fill';
             } else {
                 document.body.classList.remove('kx-light');
-                var ic = document.getElementById('adminModeIcon');
-                if (ic) ic.className = 'bi bi-moon-stars-fill';
             }
+            document.body.classList.toggle('kx-theme-campaign', theme === 'campaign');
+            var ic = document.getElementById('adminModeIcon');
+            if (ic) ic.className = theme === 'light' ? 'bi bi-sun-fill' : (theme === 'campaign' ? 'bi bi-stars' : 'bi bi-moon-stars-fill');
         }
 
         function wireToggle() {
@@ -124,20 +125,21 @@
             if (btn && !btn._kxWired) {
                 btn._kxWired = true;
                 btn.addEventListener('click', function () {
-                    var nowLight = !document.body.classList.contains('kx-light');
-                    applyTheme(nowLight);
-                    localStorage.setItem('kx_admin_theme', nowLight ? 'light' : 'dark');
+                    var current = localStorage.getItem('theme') || 'dark';
+                    var next = {dark:'light',light:'campaign',campaign:'dark'}[current] || 'light';
+                    applyTheme(next);
+                    localStorage.setItem('theme', next);
                 });
             }
         }
 
         // Apply saved theme immediately (before paint — prevents flash)
-        applyTheme(localStorage.getItem('kx_admin_theme') === 'light');
+        applyTheme(localStorage.getItem('theme') || 'dark');
 
         // Wire click handler — handles both loading and already-ready states
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', function () {
-                applyTheme(localStorage.getItem('kx_admin_theme') === 'light');
+                applyTheme(localStorage.getItem('theme') || 'dark');
                 wireToggle();
             });
         } else {

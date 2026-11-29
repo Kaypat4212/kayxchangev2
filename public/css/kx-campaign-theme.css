@@ -1,0 +1,25 @@
+/* KayXchange campaign palette: sky blue, storefront black, and lime. */
+body.kx-theme-campaign{--kx-campaign-ink:#102317;--kx-campaign-blue:#bfeaff;--kx-campaign-lime:#86f044;background:linear-gradient(150deg,#c4edff 0%,#eefaff 42%,#e1f7d4 100%)!important;color:#14251b!important;background-attachment:fixed!important}
+body.kx-theme-campaign .kx-navbar,body.kx-theme-campaign .kx-hp-nav{background:rgba(191,234,255,.94)!important;border-bottom-color:rgba(15,83,42,.18)!important;backdrop-filter:blur(16px)}
+body.kx-theme-campaign .kx-brand,body.kx-theme-campaign .kx-nav-link,body.kx-theme-campaign .kx-hp-link{color:#12271a!important}
+body.kx-theme-campaign .kx-nav-link:hover,body.kx-theme-campaign .kx-nav-link.kx-active{color:#127a2d!important;background:rgba(94,210,78,.14)!important}
+body.kx-theme-campaign .kx-card,body.kx-theme-campaign .kx-story-card,body.kx-theme-campaign .card,body.kx-theme-campaign .kx-home-tool,body.kx-theme-campaign .kx-bp-card{background:rgba(255,255,255,.88)!important;border-color:rgba(32,109,54,.18)!important;color:#15271b!important;box-shadow:0 14px 40px rgba(20,69,36,.09)}
+body.kx-theme-campaign .kx-db-name,body.kx-theme-campaign .kx-sec-title,body.kx-theme-campaign .kx-stat-title,body.kx-theme-campaign .kx-home-tool-title h3,body.kx-theme-campaign h1,body.kx-theme-campaign h2,body.kx-theme-campaign h3{color:#102319}
+body.kx-theme-campaign .kx-bottom-nav{background:rgba(241,251,255,.96)!important;border-color:rgba(29,118,52,.2)!important}
+body.kx-theme-campaign .kx-bnav-item{color:#536e5b}body.kx-theme-campaign .kx-bnav-active{color:#147c30!important}
+body.kx-theme-campaign .kx-balance-card{background:linear-gradient(135deg,#10251a,#1d3d28)!important;color:#f4fff5!important;border-color:rgba(103,239,132,.42)!important}
+body.kx-theme-campaign .kx-balance-card .kx-balance-amount{color:#fff!important}body.kx-theme-campaign .kx-welcome-panel{box-shadow:0 16px 40px rgba(15,69,32,.16)}
+body.kx-theme-campaign .kx-hp-theme,body.kx-theme-campaign .kx-theme-btn{background:#10251a!important;color:#b8ff8a!important;border-color:rgba(102,198,77,.5)!important}
+body.kx-theme-campaign .kx-hero{background:linear-gradient(145deg,#a9ddf6,#e7f8ff 53%,#c8edb8)!important}body.kx-theme-campaign .kx-h-grid{opacity:.18}
+body.kx-theme-campaign .kx-h-title,body.kx-theme-campaign .kx-h-sub,body.kx-theme-campaign .kx-sabi-wordmark{color:#102319!important;text-shadow:none!important}
+body.kx-theme-campaign .kx-sabi-rate{background:rgba(255,255,255,.7)!important;color:#244a2e!important;border-color:rgba(42,121,50,.25)!important}body.kx-theme-campaign .kx-sabi-rate strong{color:#147d2c!important}body.kx-theme-campaign .kx-sabi-rate small{color:#47644d!important}
+body.kx-theme-campaign .btn-success,body.kx-theme-campaign .kx-btn-register{background:linear-gradient(135deg,#8bf047,#31bd46)!important;border-color:#40bd45!important;color:#102319!important}
+body.kx-theme-campaign .text-white,body.kx-theme-campaign .text-light,body.kx-theme-campaign .text-white-50{color:#263b2d!important}
+body.kx-theme-campaign .dropdown-menu,body.kx-theme-campaign .dropdown-menu-dark{background:#f7fcf8!important;color:#17301e!important;border-color:rgba(30,110,48,.18)!important}
+body.kx-theme-campaign .dropdown-item,body.kx-theme-campaign .dropdown-menu-dark .dropdown-item{color:#263b2d!important}body.kx-theme-campaign .dropdown-item:hover{background:#e4f7e4!important;color:#126b28!important}
+body.kx-theme-campaign input:not([type=checkbox]):not([type=radio]):not([type=file]),body.kx-theme-campaign textarea,body.kx-theme-campaign select{background:#fff!important;color:#17301e!important;border-color:#c7d9cb!important}
+body.kx-theme-campaign input::placeholder,body.kx-theme-campaign textarea::placeholder{color:#738178!important}
+body.kx-theme-campaign .table,body.kx-theme-campaign table{--bs-table-color:#1b3021;--bs-table-bg:rgba(255,255,255,.85);color:#1b3021}
+body.kx-theme-campaign a:not(.btn):not(.kx-bnav-item){color:#147a31}
+body.kx-admin-body.kx-theme-campaign{background:linear-gradient(145deg,#c4edff,#edf9ff 55%,#e1f7d4)!important;color:#14251b!important}
+@media(max-width:360px){body.kx-theme-campaign{background:#eaf8ff!important}}

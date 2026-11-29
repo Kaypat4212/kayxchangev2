@@ -645,7 +645,7 @@
                     <a class="kx-hp-btn-in" href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right"></i>Login</a>
                     <a class="kx-hp-btn-reg" href="{{ route('register') }}"><i class="bi bi-rocket-takeoff-fill"></i>Get Started</a>
                     @endauth
-                    <button id="toggle-mode" class="kx-hp-theme" type="button" title="Switch color theme" aria-label="Switch to dark mode" aria-pressed="false">
+                    <button id="toggle-mode" class="kx-hp-theme" type="button" title="Change appearance theme" aria-label="Change appearance theme" aria-pressed="false">
                         <span class="kx-theme-glyph"><i class="bi bi-moon-stars-fill" id="mode-icon" aria-hidden="true"></i></span>
                         <span class="kx-theme-copy"><small>Appearance</small><strong id="mode-label">Dark mode</strong></span>
                         <span class="kx-theme-track" aria-hidden="true"><span class="kx-theme-knob"></span></span>
@@ -719,13 +719,14 @@
         font-size: 1.05rem; color: rgba(255,255,255,0.6);
         line-height: 1.75; max-width: 480px; margin-bottom: 32px;
     }
-    .kx-sabi-lockup{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:-8px 0 22px;perspective:700px}
-    .kx-sabi-wordmark{position:relative;display:inline-block;color:#eaffef;font-size:clamp(1.05rem,2.2vw,1.45rem);font-weight:900;letter-spacing:-.045em;line-height:1.15;text-shadow:0 0 24px rgba(51,231,112,.22);animation:kxSabiFloat 4.6s ease-in-out infinite;transform-style:preserve-3d}
+    .kx-sabi-lockup{display:flex;align-items:flex-start;gap:clamp(7px,2vw,12px);flex-wrap:wrap;min-width:0;max-width:100%;margin:-8px 0 22px;perspective:700px}
+    .kx-sabi-wordmark{position:relative;display:inline-block;max-width:100%;color:#eaffef;font-size:clamp(.94rem,2.2vw,1.45rem);font-weight:900;letter-spacing:-.045em;line-height:1.2;overflow-wrap:anywhere;text-shadow:0 0 24px rgba(51,231,112,.22);animation:kxSabiFloat 4.6s ease-in-out infinite;transform-style:preserve-3d}
     .kx-sabi-wordmark em{font-style:normal;color:#68ef91}
     .kx-sabi-wordmark::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:4px;background:linear-gradient(90deg,transparent,#4be67d 18%,#d7ffe2 50%,#4be67d 82%,transparent);transform:scaleX(.2);transform-origin:left;animation:kxSabiSweep 3.2s cubic-bezier(.2,.75,.2,1) infinite}
-    .kx-sabi-rate{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(82,226,126,.25);border-radius:999px;background:rgba(45,197,91,.09);color:#bcebc9;font-size:.75rem;font-weight:750;box-shadow:0 0 26px rgba(36,194,87,.08);animation:kxSabiRateGlow 3s ease-in-out infinite}
-    .kx-sabi-rate strong{color:#78f39c;white-space:nowrap}
-    .kx-sabi-rate small{font-size:.66rem;color:rgba(226,244,232,.58);font-weight:550}
+    .kx-sabi-rate{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:7px 11px;border:1px solid rgba(82,226,126,.25);border-radius:999px;background:rgba(45,197,91,.09);color:#bcebc9;font-size:clamp(.65rem,2.5vw,.75rem);font-weight:750;box-shadow:0 0 26px rgba(36,194,87,.08);animation:kxSabiRateGlow 3s ease-in-out infinite}
+    .kx-sabi-rate strong{color:#78f39c;white-space:normal;overflow-wrap:anywhere}
+    .kx-sabi-rate small{font-size:.66rem;color:rgba(226,244,232,.58);font-weight:550;overflow-wrap:anywhere}
+    @media(max-width:380px){.kx-sabi-lockup{flex-direction:column;align-items:flex-start}.kx-sabi-rate{border-radius:13px;align-items:flex-start;flex-wrap:wrap}.kx-sabi-rate small{flex-basis:100%;padding-left:21px}}
     @keyframes kxSabiFloat{0%,100%{transform:translateY(0) rotateX(0)}50%{transform:translateY(-4px) rotateX(3deg)}}
     @keyframes kxSabiSweep{0%,12%{transform:scaleX(.12);opacity:.45}58%,82%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.12);opacity:.45}}
     @keyframes kxSabiRateGlow{0%,100%{box-shadow:0 0 18px rgba(36,194,87,.05);border-color:rgba(82,226,126,.2)}50%{box-shadow:0 0 28px rgba(36,194,87,.18);border-color:rgba(82,226,126,.45)}}

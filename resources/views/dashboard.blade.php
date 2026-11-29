@@ -39,6 +39,17 @@
     .kx-welcome-pill i{color:#138b2d;font-size:1.05rem}
     .kx-welcome-contact{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 15px;border:1px solid #07190d;border-radius:14px;background:#07190d;color:#fff!important;font-size:.78rem;font-weight:850;text-decoration:none;transition:transform .18s ease,background .18s ease}
     .kx-welcome-contact:hover{transform:translateY(-2px);background:#123d1e}
+    .kx-stories-panel{padding:19px;border:1px solid rgba(95,220,136,.17);border-radius:19px;background:linear-gradient(120deg,rgba(15,41,28,.8),rgba(12,20,27,.82))}
+    .kx-stories-head h2{margin:3px 0;color:#f0f9f2;font-size:1rem;font-weight:850}.kx-stories-head p{margin:0;color:rgba(230,245,235,.48);font-size:.74rem}
+    .kx-stories-row{display:flex;gap:12px;overflow-x:auto;padding:15px 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin}
+    .kx-story-upload,.kx-story-card{position:relative;flex:0 0 112px;min-width:0;scroll-snap-align:start}
+    .kx-story-add{height:148px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:1px dashed rgba(116,235,151,.42);border-radius:16px;background:rgba(50,190,96,.08);color:#dfffea;font-size:.73rem;font-weight:750;cursor:pointer;text-align:center}
+    .kx-story-plus{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#55df7b;color:#092414;font-size:1.05rem}.kx-story-caption{width:100%;margin-top:7px;padding:7px 8px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(0,0,0,.18);color:#fff;font-size:.65rem}
+    .kx-story-submit{width:100%;margin-top:6px;padding:7px;border:0;border-radius:8px;background:#58dc77;color:#092414;font-size:.68rem;font-weight:850}.kx-story-card>a{height:148px;display:block;position:relative;overflow:hidden;border-radius:16px;border:2px solid #53d978;background:#101b14}
+    .kx-story-card img{width:100%;height:100%;object-fit:cover}.kx-story-owner{position:absolute;left:6px;right:6px;bottom:7px;overflow:hidden;color:white;font-size:.68rem;font-weight:800;text-shadow:0 1px 5px #000;white-space:nowrap;text-overflow:ellipsis}
+    .kx-story-card p{margin:5px 0;color:rgba(240,250,242,.8);font-size:.66rem;overflow-wrap:anywhere}.kx-story-card form button{padding:4px 7px;border:1px solid rgba(255,120,120,.35);border-radius:7px;background:rgba(180,40,40,.16);color:#ffbaba;font-size:.65rem}
+    .kx-story-hint,.kx-story-error,.kx-story-success{display:block;margin:6px 0 0;color:rgba(230,245,235,.45);font-size:.65rem}.kx-story-error{color:#ffaaa4}.kx-story-success{color:#69e98d}
+    body.light-mode .kx-stories-panel{background:linear-gradient(120deg,#effaf1,#fff);border-color:#dcebe0}body.light-mode .kx-story-add{color:#24442e}body.light-mode .kx-story-caption{background:#fff;color:#18311f;border-color:#d9e4dc}body.light-mode .kx-story-hint{color:#68776d}body.light-mode .kx-stories-head h2{color:#18291e}body.light-mode .kx-stories-head p{color:#64766b}
     @media(max-width:760px){.kx-welcome-panel{align-items:flex-start;flex-direction:column;gap:17px;border-radius:19px}.kx-welcome-side{justify-content:flex-start}.kx-welcome-pill{padding:8px 10px;font-size:.72rem}.kx-welcome-contact{width:100%}.kx-welcome-logo{width:54px;height:54px;flex-basis:54px;border-radius:17px}.kx-welcome-logo img{width:41px;height:41px}}
     @media(prefers-reduced-motion:reduce){.kx-welcome-contact{transition:none}}
 
@@ -340,6 +351,29 @@
                 <span class="kx-welcome-pill"><i class="bi bi-shield-check"></i>Secure account</span>
                 <a class="kx-welcome-contact" href="https://wa.me/2349016740523" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i>Chat with support</a>
             </div>
+        </section>
+
+        <section class="kx-stories-panel mb-4" aria-labelledby="kxStoriesHeading">
+            <div class="kx-stories-head"><div><div class="kx-stack-eyebrow">Community</div><h2 id="kxStoriesHeading">KayX Stories</h2><p>Share a market moment. Stories disappear after 24 hours.</p></div></div>
+            <div class="kx-stories-row">
+                <form class="kx-story-upload" action="{{ route('stories.store') }}" method="post" enctype="multipart/form-data">
+                    @csrf
+                    <label for="story_image" class="kx-story-add"><span class="kx-story-plus"><i class="bi bi-plus-lg"></i></span><span>Post a story</span></label>
+                    <input id="story_image" name="story_image" type="file" accept="image/jpeg,image/png,image/webp" required hidden>
+                    <input name="caption" type="text" maxlength="180" class="kx-story-caption" placeholder="Short caption (optional)" aria-label="Story caption">
+                    <button class="kx-story-submit" type="submit">Share securely</button>
+                    @error('story_image')<small class="kx-story-error">{{ $message }}</small>@enderror
+                    @error('caption')<small class="kx-story-error">{{ $message }}</small>@enderror
+                    @if(session('success'))<small class="kx-story-success">{{ session('success') }}</small>@endif
+                </form>
+                @foreach(($stories ?? collect()) as $story)
+                    <article class="kx-story-card"><a href="{{ route('stories.image', $story) }}" target="_blank" rel="noopener" aria-label="View story by {{ $story->user->name }}"><img src="{{ route('stories.image', $story) }}" alt="Story shared by {{ $story->user->name }}" loading="lazy"><span class="kx-story-owner">{{ $story->user->name }}</span></a>
+                        @if($story->caption)<p>{{ $story->caption }}</p>@endif
+                        @if((int)$story->user_id === (int)Auth::id())<form action="{{ route('stories.destroy', $story) }}" method="post">@csrf @method('delete')<button type="submit" aria-label="Delete your story">Delete</button></form>@endif
+                    </article>
+                @endforeach
+            </div>
+            <p class="kx-story-hint">JPG, PNG, or WebP · up to 5 MB · maximum five active stories</p>
         </section>
 
         {{-- ===== KYC Verification Banner ===== --}}

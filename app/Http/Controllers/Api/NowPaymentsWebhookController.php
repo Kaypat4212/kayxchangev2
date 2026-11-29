@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CryptoDeposit;
+use App\Models\SellTrade;
 use App\Services\CryptoWalletService;
 use App\Services\NowPaymentsService;
 use Illuminate\Http\Request;
@@ -30,6 +31,25 @@ class NowPaymentsWebhookController extends Controller
         }
 
         $orderId = (string)($payload['order_id'] ?? '');
+        if (preg_match('/^sell_[A-Za-z0-9_-]{12,80}$/', $orderId)) {
+            $trade = SellTrade::where('provider_order_id', $orderId)->first();
+            // The user creates the provider invoice before completing payout details.
+            // A subsequent status lookup at finalization reconciles an early IPN.
+            if (!$trade) return response()->json(['status'=>'sell trade not finalized']);
+            if ((string) $trade->provider_payment_id !== (string) ($payload['payment_id'] ?? '')
+                || strtolower((string) $trade->provider_pay_currency) !== strtolower((string) ($payload['pay_currency'] ?? ''))) {
+                Log::warning('NOWPayments IPN did not match local sell trade', ['sell_trade_id'=>$trade->id, 'payment_id'=>$payload['payment_id'] ?? null]);
+                return response()->json(['error'=>'Payment does not match this sell trade'], 400);
+            }
+            if (isset($payload['price_amount']) && abs((float)$payload['price_amount'] - (float)$trade->usd_amount) > 0.02) {
+                Log::warning('NOWPayments IPN sell invoice amount mismatch', ['sell_trade_id'=>$trade->id]);
+                return response()->json(['error'=>'Payment amount mismatch'], 400);
+            }
+            $trade->provider_payment_status = strtolower((string) ($payload['payment_status'] ?? $trade->provider_payment_status ?? 'waiting'));
+            $trade->provider_payment_data = $payload;
+            $trade->save();
+            return response()->json(['status'=>'sell payment recorded; admin review required']);
+        }
         if (!preg_match('/^dep_(\d+)$/', $orderId, $match)) return response()->json(['status'=>'ignored']);
 
         $deposit = CryptoDeposit::find((int)$match[1]);

@@ -298,8 +298,11 @@ class SellController extends Controller
         if ($network === '' || !in_array($network, $networks, true)) {
             return back()->withErrors(['network' => 'Choose a supported network for this coin.'])->withInput();
         }
-        if ($catalog->fallbackAddress($coin, $network) === '') {
-            return back()->withErrors(['coin' => "{$coin} is listed, but its receiving wallet is not configured yet. Please contact support or try another coin."])->withInput();
+        $manualReceiveAddress = $catalog->fallbackAddress($coin, $network);
+        $useProviderAddress = $manualReceiveAddress === ''
+            && \App\Models\AdminSetting::getSetting('nowpayments_sell_receive_enabled', '0') === '1';
+        if ($manualReceiveAddress === '' && !$useProviderAddress) {
+            return back()->withErrors(['coin' => "{$coin} has no receiving wallet yet. Please try another asset or contact support."])->withInput();
         }
 
         $inputAmount = $request->amount;
@@ -337,6 +340,41 @@ class SellController extends Controller
             ])->withInput();
         }
 
+        $providerDetails = [];
+        if ($useProviderAddress) {
+            try {
+                $provider = app(\App\Services\NowPaymentsService::class);
+                if (!$provider->isEnabled()) {
+                    return back()->withErrors(['coin' => 'Automatic receiving is temporarily unavailable. Please contact support or try another coin.'])->withInput();
+                }
+                $providerCurrency = $provider->paymentCurrencyCode($coin, $network);
+                $minimumUsd = $provider->minimumUsd($providerCurrency);
+                if ($minimumUsd > 0 && $usdAmount < $minimumUsd) {
+                    return back()->withErrors(['amount' => 'NOWPayments requires at least $' . number_format($minimumUsd, 2) . ' for this coin and network.'])->withInput();
+                }
+                $providerOrderId = 'sell_' . Str::lower(Str::random(24));
+                $payment = $provider->createPayment(
+                    $usdAmount,
+                    $providerCurrency,
+                    $providerOrderId,
+                    route('nowpayments.webhook'),
+                    "KayXchange sell {$coin} on {$network}"
+                );
+                $providerDetails = [
+                    'provider_payment_id' => (string) $payment['payment_id'],
+                    'provider_order_id' => $providerOrderId,
+                    'provider_pay_currency' => strtolower($providerCurrency),
+                    'provider_pay_amount' => (string) $payment['pay_amount'],
+                    'provider_payment_status' => strtolower((string) ($payment['payment_status'] ?? 'waiting')),
+                    'provider_payment_data' => $payment,
+                    'provider_address' => (string) $payment['pay_address'],
+                ];
+            } catch (\Throwable $exception) {
+                Log::warning('Automatic NOWPayments sell address creation failed', ['user_id' => Auth::id(), 'coin' => $coin, 'network' => $network, 'error' => $exception->getMessage()]);
+                return back()->withErrors(['coin' => 'We could not create a payment address for this coin right now. Please try again shortly or contact support.'])->withInput();
+            }
+        }
+
         // Resolve network
         Session::put('sell', [
             'coin' => $coin,
@@ -347,6 +385,14 @@ class SellController extends Controller
             'rate' => $rate,
             'rate_locked_at' => now()->timestamp,
             'rate_expires_at' => now()->addMinutes(15)->timestamp,
+            'provider' => $useProviderAddress ? 'nowpayments' : 'manual',
+            'provider_payment_id' => $providerDetails['provider_payment_id'] ?? null,
+            'provider_order_id' => $providerDetails['provider_order_id'] ?? null,
+            'provider_pay_currency' => $providerDetails['provider_pay_currency'] ?? null,
+            'provider_pay_amount' => $providerDetails['provider_pay_amount'] ?? null,
+            'provider_payment_status' => $providerDetails['provider_payment_status'] ?? null,
+            'provider_payment_data' => $providerDetails['provider_payment_data'] ?? null,
+            'provider_address' => $providerDetails['provider_address'] ?? null,
         ]);
         Log::info('postStep1 session data set', Session::get('sell'));
 
@@ -379,12 +425,18 @@ class SellController extends Controller
         $amountInUsd = Session::get('sell.usd_amount');
         $nairaAmount = Session::get('sell.naira_amount');
 
-        $walletAddress = app(\App\Services\CryptoDepositConfiguration::class)->fallbackAddress($coin, $network);
-
+        $sellSession = Session::get('sell', []);
+        $automaticAddress = ($sellSession['provider'] ?? null) === 'nowpayments';
+        $walletAddress = $automaticAddress
+            ? (string) ($sellSession['provider_address'] ?? '')
+            : app(\App\Services\CryptoDepositConfiguration::class)->fallbackAddress($coin, $network);
+        if ($walletAddress === '') return redirect()->route('sell.step1')->with('error', 'The receiving address is unavailable. Please start again.');
+        $providerPayAmount = $sellSession['provider_pay_amount'] ?? null;
+        $providerPayCurrency = $sellSession['provider_pay_currency'] ?? null;
         $proofPath = Session::get('sell.proof');
         $proofUrl = $proofPath ? asset('storage/' . $proofPath) : null;
 
-        return view('sell.step2', compact('coin', 'amountInUsd', 'nairaAmount', 'walletAddress', 'proofUrl'));
+        return view('sell.step2', compact('coin', 'amountInUsd', 'nairaAmount', 'walletAddress', 'proofUrl', 'automaticAddress', 'providerPayAmount', 'providerPayCurrency'));
     }
 
     /**
@@ -397,9 +449,12 @@ class SellController extends Controller
     {
         Log::info('postStep2 request data', $request->all());
 
-        $request->validate([
-            'proof' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048',
-        ]);
+        if (Session::get('sell.provider') === 'nowpayments' && !empty(Session::get('sell.provider_payment_id'))) {
+            Session::put('sell.proof', null);
+            return redirect()->route('sell.step3');
+        }
+
+        $request->validate(['proof' => 'required|file|mimes:jpg,jpeg,png,pdf|max:2048']);
 
         try {
             $proofPath = $request->file('proof')->store('payment_proofs', 'public');
@@ -426,7 +481,8 @@ class SellController extends Controller
     {
         Log::info('Accessing sell.step3', ['session_data' => Session::get('sell') ?: []]);
 
-        if (!Session::has('sell.proof') || !Session::has('sell.coin') || !Session::has('sell.usd_amount') || !Session::has('sell.naira_amount')) {
+        $providerPayment = Session::get('sell.provider') === 'nowpayments' && !empty(Session::get('sell.provider_payment_id'));
+        if ((!Session::has('sell.proof') && !$providerPayment) || !Session::has('sell.coin') || !Session::has('sell.usd_amount') || !Session::has('sell.naira_amount')) {
             Log::warning('Step 3 accessed without required session data');
             return redirect()->route('sell.step1')->with('error', 'Please complete previous steps.');
         }
@@ -466,7 +522,9 @@ class SellController extends Controller
     {
         Log::info('Finalize request data', $request->all());
 
-        $requiredSessionKeys = ['sell.coin', 'sell.usd_amount', 'sell.naira_amount', 'sell.proof'];
+        $providerPayment = Session::get('sell.provider') === 'nowpayments' && !empty(Session::get('sell.provider_payment_id'));
+        $requiredSessionKeys = ['sell.coin', 'sell.usd_amount', 'sell.naira_amount'];
+        if (!$providerPayment) $requiredSessionKeys[] = 'sell.proof';
         foreach ($requiredSessionKeys as $key) {
             if (!Session::has($key)) {
                 Log::error('Missing session key', ['key' => $key]);
@@ -528,8 +586,18 @@ class SellController extends Controller
             $network = Session::get('sell.network');
 
             $sellTrade->network       = $network;
-            $sellTrade->wallet_address = app(\App\Services\CryptoDepositConfiguration::class)->fallbackAddress($coin, $network);
+            $sellTrade->wallet_address = $providerPayment
+                ? (string) Session::get('sell.provider_address')
+                : app(\App\Services\CryptoDepositConfiguration::class)->fallbackAddress($coin, $network);
             $sellTrade->sender_wallet_address = trim((string) $request->input('sender_wallet_address')) ?: null;
+            if ($providerPayment) {
+                $sellTrade->provider_payment_id = Session::get('sell.provider_payment_id');
+                $sellTrade->provider_order_id = Session::get('sell.provider_order_id');
+                $sellTrade->provider_pay_currency = Session::get('sell.provider_pay_currency');
+                $sellTrade->provider_pay_amount = Session::get('sell.provider_pay_amount');
+                $sellTrade->provider_payment_status = Session::get('sell.provider_payment_status', 'waiting');
+                $sellTrade->provider_payment_data = Session::get('sell.provider_payment_data', []);
+            }
 
             if ($request->payout_method === 'default_bank') {
                 if (empty($user->bank_name) || empty($user->account_number) || empty($user->account_name) || $user->bank_name === 'N/A' || $user->account_number === 'N/A' || $user->account_name === 'N/A') {
@@ -569,6 +637,17 @@ class SellController extends Controller
 
             DB::commit();
 
+            if ($providerPayment) {
+                try {
+                    $providerStatus = app(\App\Services\NowPaymentsService::class)->paymentStatus((string) $sellTrade->provider_payment_id);
+                    $sellTrade->provider_payment_status = strtolower((string) ($providerStatus['payment_status'] ?? $sellTrade->provider_payment_status));
+                    $sellTrade->provider_payment_data = $providerStatus;
+                    $sellTrade->save();
+                } catch (\Throwable $statusException) {
+                    Log::notice('NOWPayments sell status will be refreshed by IPN after trade creation', ['sell_trade_id' => $sellTrade->id, 'error' => $statusException->getMessage()]);
+                }
+            }
+
             $rate = Session::get('sell.rate') ?? CryptoRate::where('coin', $sellTrade->coin)->value('sell_rate') ?? 'N/A';
             $tradeTimestamp = $sellTrade->created_at->setTimezone('Africa/Lagos')->format('Y-m-d H:i:s T');
 
@@ -589,7 +668,9 @@ class SellController extends Controller
             }
             $message .= "Platform receiving wallet: {$sellTrade->wallet_address}\n";
             $message .= "User sending wallet: " . ($sellTrade->sender_wallet_address ?: 'Not provided') . "\n";
-            $message .= "Proof: <a href=\"" . asset('storage/' . $sellTrade->proof) . "\">View</a>\n";
+            $message .= $providerPayment
+                ? "NOWPayments payment: {$sellTrade->provider_payment_status} ({$sellTrade->provider_pay_amount} {$sellTrade->provider_pay_currency})\n"
+                : "Proof: <a href=\"" . asset('storage/' . $sellTrade->proof) . "\">View</a>\n";
             $message .= "Status: {$sellTrade->status}\n";
             $message .= "Timestamp: {$tradeTimestamp}\n";
 

@@ -146,6 +146,7 @@
     }
     </style>
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129">
     @include('components.loading-overlay-styles')
     @stack('styles')
 </head>
@@ -333,33 +334,35 @@
 
     <script>
     (function () {
-        function applyUserTheme(light) {
-            if (light) {
-                document.body.classList.add('light-mode');
-                var ic = document.getElementById('mode-icon');
-                if (ic) ic.className = 'bi bi-sun-fill';
-            } else {
-                document.body.classList.remove('light-mode');
-                var ic = document.getElementById('mode-icon');
-                if (ic) ic.className = 'bi bi-moon-stars-fill';
-            }
+        function applyUserTheme(theme) {
+            theme = ['dark', 'light', 'campaign'].indexOf(theme) >= 0 ? theme : 'dark';
+            document.body.classList.toggle('light-mode', theme === 'light');
+            document.body.classList.toggle('kx-theme-campaign', theme === 'campaign');
+            document.body.setAttribute('data-bs-theme', theme === 'dark' ? 'dark' : 'light');
+            var ic = document.getElementById('mode-icon');
+            if (ic) ic.className = theme === 'light' ? 'bi bi-sun-fill' : (theme === 'campaign' ? 'bi bi-stars' : 'bi bi-moon-stars-fill');
+            var label = document.getElementById('mode-label');
+            if (label) label.textContent = theme === 'campaign' ? 'KayXchange flyer theme' : (theme === 'light' ? 'Light mode' : 'Dark mode');
+            var button = document.getElementById('toggle-mode');
+            if (button) { button.title = 'Current theme: ' + theme + '. Click to change.'; button.setAttribute('aria-label', button.title); }
         }
         function wireUserToggle() {
             var btn = document.getElementById('toggle-mode');
             if (btn && !btn._kxWired) {
                 btn._kxWired = true;
                 btn.addEventListener('click', function () {
-                    var nowLight = !document.body.classList.contains('light-mode');
-                    applyUserTheme(nowLight);
-                    localStorage.setItem('theme', nowLight ? 'light' : 'dark');
+                    var current = localStorage.getItem('theme') || 'dark';
+                    var next = {dark:'light',light:'campaign',campaign:'dark'}[current] || 'light';
+                    applyUserTheme(next);
+                    localStorage.setItem('theme', next);
                 });
             }
         }
         // Apply saved theme immediately (default dark)
-        applyUserTheme(localStorage.getItem('theme') === 'light');
+        applyUserTheme(localStorage.getItem('theme') || 'dark');
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', function () {
-                applyUserTheme(localStorage.getItem('theme') === 'light');
+                applyUserTheme(localStorage.getItem('theme') || 'dark');
                 wireUserToggle();
             });
         } else {

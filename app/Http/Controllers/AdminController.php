@@ -552,6 +552,12 @@ class AdminController extends Controller
             ]);
             $newStatus = $validated['status'];
 
+            $sellForProviderCheck = SellTrade::findOrFail((int) $id);
+            if ($newStatus === 'completed' && $sellForProviderCheck->provider_payment_id
+                && strtolower((string) $sellForProviderCheck->provider_payment_status) !== 'finished') {
+                return back()->with('error', 'This sell cannot be completed yet. NOWPayments has not confirmed a finished payment. Current provider status: ' . ($sellForProviderCheck->provider_payment_status ?: 'waiting') . '.');
+            }
+
             $transition = app(\App\Services\BalanceSettlementService::class)
                 ->updateSellStatus((int) $id, $newStatus);
             $trade = $transition['trade'];

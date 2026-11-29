@@ -31,6 +31,7 @@
     box-shadow: 0 0 14px rgba(0, 204, 0, 0.45);
 }
 .kx-brand-green { color: #00cc00; }
+.kx-account-avatar{width:25px;height:25px;object-fit:cover;border:1px solid rgba(93,229,122,.5);border-radius:50%}
 .kx-nav-link {
     color: rgba(255, 255, 255, 0.75) !important;
     font-weight: 500;
@@ -352,10 +353,11 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
         </li>
         <li class="nav-item dropdown">
           <a class="kx-nav-link dropdown-toggle @if(request()->is('settings*') || request()->is('support*') || request()->is('referrals')) kx-active @endif" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Account">
-            <i class="bi bi-person-circle"></i>Account
+            @if(auth()->user()?->profile_picture && str_starts_with(auth()->user()->profile_picture, 'user-profile/'))<img class="kx-account-avatar" src="{{ route('profile.photo', auth()->user()) }}" alt="">@else<i class="bi bi-person-circle"></i>@endif Account
           </a>
           <ul class="dropdown-menu dropdown-menu-dark kx-nav-category-menu">
             <li class="kx-wallet-menu-head">Account & help</li>
+            <li><a class="dropdown-item" href="{{ route('profile.edit') }}"><i class="bi bi-person-badge"></i>Profile & photo</a></li>
             <li><a class="dropdown-item" href="{{ url('/settings') }}"><i class="bi bi-gear-fill"></i>Settings</a></li>
             <li><a class="dropdown-item" href="{{ route('support.chat') }}"><i class="bi bi-headset"></i>Support</a></li>
             <li><a class="dropdown-item" href="{{ route('service.status') }}"><i class="bi bi-activity"></i>Service status</a></li>
@@ -446,7 +448,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
           <i class="bi bi-rocket-takeoff-fill"></i>Get Started
         </a>
         @endauth
-        <button id="toggle-mode" class="kx-theme-btn" title="Toggle Dark Mode">
+        <button id="toggle-mode" class="kx-theme-btn" title="Change appearance theme" aria-label="Change appearance theme">
           <i class="bi bi-moon-stars-fill" id="mode-icon"></i>
         </button>
       </div>

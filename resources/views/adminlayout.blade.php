@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
     <link rel="stylesheet" href="{{ asset('css/admin-foundation.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129">
     @stack('styles')
     <style>
         .crypto-btn,
@@ -108,6 +109,9 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+    (function(){function apply(theme){theme=['dark','light','campaign'].indexOf(theme)>=0?theme:'dark';document.body.classList.toggle('kx-light',theme==='light');document.body.classList.toggle('kx-theme-campaign',theme==='campaign');var icon=document.getElementById('adminModeIcon');if(icon)icon.className=theme==='light'?'bi bi-sun-fill':(theme==='campaign'?'bi bi-stars':'bi bi-moon-stars-fill');}apply(localStorage.getItem('theme')||'dark');var btn=document.getElementById('adminModeToggleBtn');if(btn&&!btn.dataset.themeBound){btn.dataset.themeBound='1';btn.addEventListener('click',function(){var c=localStorage.getItem('theme')||'dark',n={dark:'light',light:'campaign',campaign:'dark'}[c]||'light';localStorage.setItem('theme',n);apply(n);});}})();
+    </script>
     @stack('scripts')
 
 </body>

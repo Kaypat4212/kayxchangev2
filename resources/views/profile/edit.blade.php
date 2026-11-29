@@ -38,6 +38,24 @@
                 </div>
             </div>
 
+            <section class="rounded-2xl border border-emerald-300/50 bg-white p-5 shadow-sm dark:border-emerald-800/40 dark:bg-gray-800/90 sm:p-8" aria-labelledby="profile-photo-heading">
+                <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                    <div class="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-emerald-400 bg-slate-100 dark:bg-slate-900">
+                        @if($user->profile_picture && str_starts_with($user->profile_picture, 'user-profile/'))<img src="{{ route('profile.photo', $user) }}" alt="Your profile photo" class="h-full w-full object-cover">@else<div class="grid h-full w-full place-items-center text-3xl font-black text-emerald-600">{{ strtoupper(substr($user->name, 0, 1)) }}</div>@endif
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h2 id="profile-photo-heading" class="text-lg font-semibold text-gray-900 dark:text-gray-100">Profile photo</h2>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">JPG, PNG, or WebP, up to 3 MB. The image is re-encoded before private storage.</p>
+                        <form method="post" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+                            @csrf
+                            <div class="min-w-0 flex-1"><label for="profile_photo" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Choose image</label><input id="profile_photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" required class="block w-full rounded-lg border border-gray-300 text-sm text-gray-700 file:me-3 file:rounded-s-lg file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:font-semibold file:text-white dark:border-gray-600 dark:text-gray-200"><x-input-error class="mt-2" :messages="$errors->get('profile_photo')" /></div>
+                            <x-primary-button>Save photo</x-primary-button>
+                        </form>
+                        @if(session('status') === 'profile-photo-updated')<p class="mt-2 text-sm font-medium text-emerald-600">Profile photo updated.</p>@endif
+                    </div>
+                </div>
+            </section>
+
             <div class="grid gap-6 lg:grid-cols-2">
                 <div class="rounded-2xl border border-blue-200/60 bg-white p-5 shadow-sm dark:border-blue-800/40 dark:bg-gray-800/90 sm:p-8 lg:col-span-2">
                     <div class="flex flex-wrap items-center justify-between gap-4"><div><h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">Two-factor authentication</h2><p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Add an authenticator-app code to protect account sign-ins.</p></div><a href="{{ route('profile.two-factor') }}" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Manage sign-in security</a></div>

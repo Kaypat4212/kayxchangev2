@@ -8,6 +8,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use App\Services\SafeImageUpload;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -63,6 +66,37 @@ class ProfileController extends Controller
         $request->user()->update(['kx_tag' => strtolower($request->kx_tag)]);
 
         return Redirect::route('profile.edit')->with('status', 'tag-updated');
+    }
+
+    public function updatePhoto(Request $request, SafeImageUpload $images): RedirectResponse
+    {
+        $data = $request->validate([
+            'profile_photo' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:3072', 'dimensions:min_width=64,min_height=64,max_width=3000,max_height=3000'],
+        ]);
+
+        try {
+            $path = $images->storeJpeg($data['profile_photo'], 'user-profile/' . $request->user()->id);
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['profile_photo' => $exception->getMessage()]);
+        }
+
+        $oldPath = $request->user()->profile_picture;
+        $request->user()->forceFill(['profile_picture' => $path])->save();
+        if ($oldPath && str_starts_with($oldPath, 'user-profile/')) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return back()->with('status', 'profile-photo-updated');
+    }
+
+    public function photo(Request $request, User $user): BinaryFileResponse
+    {
+        abort_unless($request->user(), 401);
+        abort_unless($user->profile_picture && str_starts_with($user->profile_picture, 'user-profile/'), 404);
+        $path = Storage::disk('local')->path($user->profile_picture);
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=300']);
     }
 
     /**

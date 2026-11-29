@@ -23,6 +23,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
+        $schedule->command('stories:prune-expired')->hourly()->withoutOverlapping();
+
         // Only poll for updates in local development
         if (app()->environment('local')) {
             $schedule->command('telegram:poll')
@@ -48,6 +50,13 @@ class Kernel extends ConsoleKernel
         // dropped, or filtered by the hosting firewall/CDN.
         $schedule->command('payments:reconcile-deposits --limit=20')
             ->everyFiveMinutes()
+            ->withoutOverlapping()
+            ->runInBackground();
+
+        // Refresh automatically generated sell receive addresses when a signed
+        // NOWPayments IPN is delayed; admin review still controls NGN payout.
+        $schedule->command('payments:reconcile-sell-receipts --limit=50')
+            ->everyTwoMinutes()
             ->withoutOverlapping()
             ->runInBackground();
 

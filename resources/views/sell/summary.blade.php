@@ -139,6 +139,17 @@
         </div>
     </div>
 
+    @if($trade->provider_payment_id)
+    <div class="kx-card" style="border:1px solid rgba(0,204,102,.28)">
+        <div class="kx-card-hd"><div class="hico"><i class="bi bi-shield-check"></i></div><div><h5>NOWPayments crypto receipt</h5><p>Provider status: {{ ucfirst($trade->provider_payment_status ?: 'waiting') }}</p></div></div>
+        <div class="kx-card-bd">
+            <p class="small text-secondary">Send the exact amount on {{ strtoupper((string)$trade->network) }}. The Naira payout stays under admin review until the crypto payment is confirmed and the payout is completed.</p>
+            <div class="kx-detail-row"><span class="kx-detail-label">Exact amount</span><span class="kx-detail-value">{{ number_format((float)$trade->provider_pay_amount,8) }} {{ strtoupper((string)$trade->provider_pay_currency) }}</span></div>
+            <div class="kx-detail-row"><span class="kx-detail-label">Receive address</span><span class="kx-detail-value mono" style="word-break:break-all">{{ $trade->wallet_address }}</span></div>
+        </div>
+    </div>
+    @endif
+
     {{-- Proof --}}
     @if($trade->proof)
     <div class="kx-card">

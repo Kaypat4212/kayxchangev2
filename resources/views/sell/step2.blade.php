@@ -4,11 +4,11 @@
     $nairaAmount = $nairaAmount ?? session('sell.naira_amount', 0);
     $coin        = $coin        ?? session('sell.coin', '');
     $walletAddress = $walletAddress ?? '';
+    $automaticAddress = $automaticAddress ?? false;
+    $providerPayAmount = $providerPayAmount ?? null;
+    $providerPayCurrency = $providerPayCurrency ?? null;
     $rateExpiresAt = session('sell.rate_expires_at', 0);
-    // Generate QR code dynamically from the actual wallet address (not a static file)
-    $barcode = ($walletAddress && $walletAddress !== 'N/A')
-        ? 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=' . urlencode($walletAddress)
-        : null;
+    // QR is generated server-side so the destination address is not sent to a third-party QR service.
     $coinColors = ['BTC'=>'#f7931a','ETH'=>'#627eea','USDT'=>'#26a17b'];
     $coinColor  = $coinColors[$coin] ?? '#00cc00';
 @endphp
@@ -112,14 +112,14 @@
     {{-- Hero --}}
     <div class="sell-hero">
         <div class="sell-hero-icon"><i class="bi bi-send-fill"></i></div>
-        <h1>Send Crypto &amp; Upload Proof</h1>
-        <p>Send the exact amount to the wallet below, then upload your transaction receipt.</p>
+        <h1>{{ $automaticAddress ? 'Send Crypto Securely' : 'Send Crypto &amp; Upload Proof' }}</h1>
+        <p>{{ $automaticAddress ? 'A unique NOWPayments address was generated for this sell request.' : 'Send the exact amount to the wallet below, then upload your transaction receipt.' }}</p>
     </div>
 
     {{-- Progress --}}
     <div class="kx-steps">
         <div class="kx-step done"><div class="kx-step-num"><i class="bi bi-check-lg"></i></div><span class="kx-step-lbl">Amount</span></div>
-        <div class="kx-step active"><div class="kx-step-num">2</div><span class="kx-step-lbl">Send &amp; Proof</span></div>
+        <div class="kx-step active"><div class="kx-step-num">2</div><span class="kx-step-lbl">{{ $automaticAddress ? 'Send Crypto' : 'Send &amp; Proof' }}</span></div>
         <div class="kx-step"><div class="kx-step-num">3</div><span class="kx-step-lbl">Payout</span></div>
     </div>
 
@@ -151,7 +151,7 @@
                     </div>
                     <div>
                         <div class="kx-trade-label">You Send</div>
-                        <div class="kx-trade-value">{{ $coin }} · ${{ number_format($amountInUsd,2) }}</div>
+                        <div class="kx-trade-value">{{ $automaticAddress ? number_format((float)$providerPayAmount,8).' '.strtoupper((string)$providerPayCurrency) : $coin.' · $'.number_format($amountInUsd,2) }}</div>
                     </div>
                 </div>
                 <div class="kx-trade-arrow"><i class="bi bi-arrow-right"></i></div>
@@ -162,11 +162,13 @@
             </div>
 
             {{-- Countdown --}}
-            <div class="kx-timer" id="timerBox">
+            @if(!$automaticAddress)<div class="kx-timer" id="timerBox">
                 <i class="bi bi-lock-fill kx-timer-icon"></i>
                 <div class="kx-timer-text">Rate locked — expires in:</div>
                 <div class="kx-timer-count" id="timerDisplay">15:00</div>
-            </div>
+            </div>@else
+            <div class="kx-alert" style="background:rgba(0,204,0,.08);border:1px solid rgba(0,204,0,.2);color:#bde8c5"><i class="bi bi-shield-check"></i><span>NOWPayments will confirm the transfer. Do not send a different coin or network. Your Naira payout is still reviewed by an admin.</span></div>
+            @endif
         </div>
     </div>
 
@@ -174,7 +176,7 @@
     <div class="kx-card">
         <div class="kx-card-hd">
             <div class="hico"><i class="bi bi-wallet2"></i></div>
-            <div><h5>Wallet Address</h5><p>Send <strong style="color:#00cc00">${{ number_format($amountInUsd,2) }} of {{ $coin }}</strong> to this address</p></div>
+            <div><h5>{{ $automaticAddress ? 'NOWPayments Receive Address' : 'Wallet Address' }}</h5><p>Send <strong style="color:#00cc00">{{ $automaticAddress ? number_format((float)$providerPayAmount,8).' '.strtoupper((string)$providerPayCurrency) : '$'.number_format($amountInUsd,2).' of '.$coin }}</strong> to this address</p></div>
         </div>
         <div class="kx-card-bd">
             <div class="kx-wallet-box">
@@ -185,15 +187,22 @@
                 </button>
             </div>
 
-            @if($barcode)
+            @if($walletAddress && $walletAddress !== 'N/A')
             <div class="kx-barcode mt-3">
-                <img src="{{ $barcode }}" alt="{{ $coin }} QR Code">
+                <canvas id="sellAddressQr" aria-label="QR code containing the {{ $coin }} receiving address"></canvas>
                 <p class="mt-2" style="font-size:.78rem;color:var(--kx-muted)">Scan QR to send {{ $coin }}</p>
             </div>
             @endif
         </div>
     </div>
 
+    @if($automaticAddress)
+    <div class="kx-card">
+        <div class="kx-card-hd"><div class="hico"><i class="bi bi-activity"></i></div><div><h5>Provider payment instructions</h5><p>Pay the exact quoted amount on the selected network</p></div></div>
+        <div class="kx-card-bd"><div class="kx-alert" style="background:rgba(0,204,0,.08);border:1px solid rgba(0,204,0,.2);color:#bde8c5"><i class="bi bi-info-circle-fill"></i><span>After continuing, you can finish the payout details. NOWPayments will update this payment status automatically. Admin approval is still required before your Naira payout.</span></div>
+        <form method="POST" action="{{ route('sell.postStep2') }}">@csrf<button type="submit" class="kx-btn"><i class="bi bi-arrow-right-circle-fill"></i><span>Continue to Payout Details</span></button></form></div>
+    </div>
+    @else
     {{-- Upload Proof --}}
     <form method="POST" action="{{ route('sell.postStep2') }}" enctype="multipart/form-data" id="proofForm">
         @csrf
@@ -232,12 +241,14 @@
             <span>Continue to Payout Details</span>
         </button>
     </form>
+    @endif
 
 </div>
 </div>
 <div id="kxToast"></div>
 @endsection
 
+@if(!$automaticAddress)
 @push('scripts')
 <script>
 /* ── File handling ── */
@@ -345,4 +356,16 @@ function showToast(msg, type='err') {
 }
 </script>
 @endpush
+@endif
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const canvas = document.getElementById('sellAddressQr');
+    if (!canvas) return;
+    if (!window.QRCode || typeof window.QRCode.toCanvas !== 'function') return;
+    window.QRCode.toCanvas(canvas, @json($walletAddress), { width: 220, margin: 2, color: { dark: '#101820', light: '#ffffff' } }, function (error) {
+        if (error) canvas.replaceWith(Object.assign(document.createElement('p'), { className: 'small text-warning', textContent: 'QR unavailable. You can still copy the address above.' }));
+    });
+});
+</script>
 

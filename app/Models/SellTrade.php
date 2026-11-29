@@ -58,6 +58,12 @@ class SellTrade extends Model
         'cancelled_at',
         'cancelled_by',
         'source',
+        'provider_payment_id',
+        'provider_order_id',
+        'provider_pay_currency',
+        'provider_pay_amount',
+        'provider_payment_status',
+        'provider_payment_data',
     ];
 
     protected $dates = ['cancelled_at'];
@@ -66,6 +72,8 @@ class SellTrade extends Model
         'amount' => 'decimal:2',
         'usd_amount' => 'decimal:2',
         'naira_amount' => 'decimal:2',
+        'provider_pay_amount' => 'decimal:12',
+        'provider_payment_data' => 'array',
     ];
 
     public function user()

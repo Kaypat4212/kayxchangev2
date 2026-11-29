@@ -341,6 +341,7 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                         @else
                             <span class="kx-badge kx-badge-gray">{{ ucfirst($s) }}</span>
                         @endif
+
                         @if(($t->source ?? 'web') === 'web_bot')
                             <div style="margin-top:.3rem"><span class="kx-badge kx-badge-purple" title="Placed via KayBot web chatbot"><i class="bi bi-robot me-1"></i>KayBot</span></div>
                         @elseif(($t->source ?? 'web') === 'telegram_bot')
@@ -503,7 +504,9 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                         @else
                             <span class="kx-badge kx-badge-gray">{{ ucfirst($s) }}</span>
                         @endif
-                        @if(($t->source ?? 'web') === 'web_bot')
+                                                @if($t->provider_payment_id)
+                            <div style="margin-top:.35rem;font-size:.7rem;color:var(--kx-muted)">NOWPayments: <strong>{{ $t->provider_payment_status ?: 'waiting' }}</strong>@if($t->provider_pay_amount) · {{ $t->provider_pay_amount }} {{ strtoupper((string)$t->provider_pay_currency) }}@endif</div>
+                        @endif@if(($t->source ?? 'web') === 'web_bot')
                             <div style="margin-top:.3rem"><span class="kx-badge kx-badge-purple" title="Placed via KayBot web chatbot"><i class="bi bi-robot me-1"></i>KayBot</span></div>
                         @elseif(($t->source ?? 'web') === 'telegram_bot')
                             <div style="margin-top:.3rem"><span class="kx-badge kx-badge-blue" title="Placed via Telegram bot"><i class="bi bi-telegram me-1"></i>Telegram Bot</span></div>
@@ -532,7 +535,12 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                                     accName:'{{ addslashes($t->account_name ?? '—') }}',
                                     method:'{{ addslashes($t->payment_method ?? 'Bank Transfer') }}',
                                     proof:'{{ $proofPath ? route('storage.file', $proofPath) : '' }}',
-                                    status:'{{ $s }}'
+                                    status:'{{ $s }}',
+                                    providerStatus:'{{ addslashes($t->provider_payment_status ?? 'manual proof') }}',
+                                    providerAmount:'{{ addslashes((string)($t->provider_pay_amount ?? '')) }}',
+                                    providerReceived:'{{ addslashes((string)data_get($t->provider_payment_data, 'actually_paid', '')) }}',
+                                    providerCurrency:'{{ addslashes((string)($t->provider_pay_currency ?? '')) }}',
+                                    network:'{{ addslashes((string)($t->network ?? '')) }}'
                                 })">
                                 <i class="bi bi-eye"></i> View
                             </button>
@@ -933,6 +941,10 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                     <div class="kx-info-item"><div class="lbl">Naira Payout</div><div class="val" id="sd-naira" style="color:var(--kx-yellow)"></div></div>
                     <div class="kx-info-item" style="background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.2)"><div class="lbl" style="color:var(--kx-yellow)">Crypto Qty</div><div class="val" id="sd-crypto" style="color:var(--kx-yellow);font-size:1rem;font-weight:800">—</div></div>
                     <div class="kx-info-item" style="grid-column:1/-1"><div class="lbl">Wallet Address (Sent From)</div><div class="val" id="sd-wallet" style="font-family:monospace;font-size:.82rem"></div></div>
+                    <div class="kx-info-item"><div class="lbl">Receive Network</div><div class="val" id="sd-network">—</div></div>
+                    <div class="kx-info-item"><div class="lbl">NOWPayments receipt status</div><div class="val" id="sd-provider-status">—</div></div>
+                    <div class="kx-info-item" style="grid-column:1/-1"><div class="lbl">Provider requested amount</div><div class="val" id="sd-provider-amount">—</div></div>
+                    <div class="kx-info-item" style="grid-column:1/-1"><div class="lbl">Provider-confirmed amount received</div><div class="val" id="sd-provider-received">—</div></div>
                 </div>
                 {{-- Bank account box — "PAY TO THIS ACCOUNT" --}}
                 <div style="margin-top:1rem;background:rgba(0,204,0,.06);border:1px solid rgba(0,204,0,.2);border-radius:10px;padding:1rem">
@@ -1207,6 +1219,10 @@ function openSellDetail(d){
     document.getElementById('sd-usd').textContent     = '$'+d.usd;
     document.getElementById('sd-naira').textContent   = '₦'+d.naira;    const sdCrypto = document.getElementById('sd-crypto');
     if(sdCrypto) sdCrypto.textContent = '\u2248 ' + getCryptoQty(d.coin, d.usd);    document.getElementById('sd-wallet').textContent  = d.wallet;
+    document.getElementById('sd-network').textContent = d.network || '—';
+    document.getElementById('sd-provider-status').textContent = d.providerStatus || 'manual proof';
+    document.getElementById('sd-provider-amount').textContent = d.providerAmount ? d.providerAmount+' '+d.providerCurrency : '—';
+    document.getElementById('sd-provider-received').textContent = d.providerReceived ? d.providerReceived+' '+d.providerCurrency : '—';
     document.getElementById('sd-bank').textContent    = d.bank;
     document.getElementById('sd-accnum').textContent  = d.accNum;
     document.getElementById('sd-accname').textContent = d.accName;

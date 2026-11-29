@@ -219,6 +219,21 @@ class NowPaymentsService
         return $code;
     }
 
+    /** Currency mapping for incoming invoices; single-network admin-added coins use their provider symbol. */
+    public function paymentCurrencyCode(string $coin, string $network): string
+    {
+        try {
+            return $this->payoutCurrencyCode($coin, $network);
+        } catch (\RuntimeException $exception) {
+            $normalizedCoin = strtoupper(trim($coin));
+            $normalizedNetwork = strtoupper(trim($network));
+            if ($normalizedCoin === $normalizedNetwork && preg_match('/^[A-Z0-9]{2,15}$/', $normalizedCoin)) {
+                return strtolower($normalizedCoin);
+            }
+            throw new \RuntimeException('The selected asset and network do not have a NOWPayments payment mapping.', 0, $exception);
+        }
+    }
+
     /** Create one admin-approved payout batch. Caller must save the returned ID immediately. */
     public function createCryptoPayout(string $address, string $currencyCode, float $amount, string $description): array
     {
