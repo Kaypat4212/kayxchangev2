@@ -64,3 +64,26 @@ body.kx-theme-campaign .kx-db :where(*){color:#24382a!important}
 body.kx-theme-campaign .kx-db :where(.kx-sec-title,.kx-db-name,.kx-balance-amount,.kx-stat-val){color:#173421!important}
 body.kx-theme-campaign .kx-db :where(.kx-qicon,.kx-sec-title i,.kx-db-badge i){color:#176b32!important}
 @media(max-width:360px){body.kx-theme-campaign{background:#eaf8ff!important}}
+
+/* Flyer theme contrast for the dashboard and the homepage sections shared in the user report. */
+body.kx-theme-campaign .kx-db,
+body.kx-theme-campaign .kx-db :where(*),
+body.kx-theme-campaign .kx-hp-nav :where(*),
+body.kx-theme-campaign .kx-navbar :where(*){color:#203328!important}
+body.kx-theme-campaign .kx-db :where(.kx-db-label,.kx-db-name,.kx-db-badge,.kx-stack-eyebrow,.kx-stack-title,.kx-stack-copy,.kx-sec-title,.kx-stat-title,.kx-stat-val,.kx-balance-label,.kx-balance-sub,.kx-balance-amount),
+body.kx-theme-campaign .kx-stories-panel :where(.kx-stories-head h2,.kx-stories-head p,.kx-story-hint,.kx-story-upload,.kx-story-caption,.kx-story-add,.kx-story-submit),
+body.kx-theme-campaign .kx-hp-nav :where(.kx-hp-link,.kx-brand),
+body.kx-theme-campaign .kx-navbar :where(.kx-nav-link,.kx-brand),
+body.kx-theme-campaign .kx-bottom-nav :where(.kx-bnav-item){color:#203328!important}
+body.kx-theme-campaign .kx-db :where(.kx-balance-card,.kx-portfolio-card,.kx-stack-card,.kx-stat-card){background:linear-gradient(145deg,#f8fcf8,#eaf5ed)!important;border-color:#c9ddcd!important}
+body.kx-theme-campaign .kx-db :where(.kx-balance-card,.kx-portfolio-card,.kx-stack-card,.kx-stat-card) :where(*){color:#203328!important}
+body.kx-theme-campaign .kx-db :where(.kx-balance-amount,.kx-stat-val,.kx-coin-balance,.kx-portfolio-value){color:#145b2b!important}
+body.kx-theme-campaign .kx-stories-panel{color:#203328!important}
+body.kx-theme-campaign .kx-stories-panel :where(.kx-story-upload,.kx-story-add){background:#eef8f0!important;border-color:#a9cdb0!important}
+body.kx-theme-campaign .kx-stories-panel .kx-story-caption-preview{color:#fff!important}
+body.kx-theme-campaign .kx-dashboard-stacks :where(.kx-stack-toolbar,.kx-stack-visibility,.kx-stack-check){background:#f8fcf8!important;color:#203328!important;border-color:#c9ddcd!important}
+body.kx-theme-campaign .kx-dashboard-stacks :where(.kx-stack-toolbar-title,.kx-stack-toolbar-copy,.kx-stack-eyebrow,.kx-stack-status,.kx-stack-button,.kx-stack-check){color:#203328!important}
+body.kx-theme-campaign .kx-dashboard-stacks .kx-stack-button.kx-stack-save{background:linear-gradient(135deg,#8bf047,#31bd46)!important;color:#102319!important}
+body.kx-theme-campaign .kx-welcome-panel :where(.kx-welcome-title,.kx-welcome-kicker,.kx-welcome-copy,.kx-welcome-pill){color:#203328!important}
+body.kx-theme-campaign .kx-welcome-panel .kx-welcome-contact{color:#fff!important}
+body.kx-theme-campaign .kx-theme-btn{color:#173421!important}

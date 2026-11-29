@@ -115,7 +115,7 @@
     @media (max-width:768px) { .lx-wrap{grid-template-columns:1fr} .lx-left{display:none} .lx-right{padding:38px 28px} }
     @media (max-width:480px) { .lx-right{padding:28px 20px} .lx-socials{flex-direction:column} }
   </style>
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
 </head>
 <body>
   <div class="lx-bg"></div>
@@ -377,7 +377,7 @@
     })();
   </script>
     <script>window.KXThemeLabels = @json($siteThemeLabels ?? ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);</script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
     @include('components.sound-effects')
 </body>
 </html>

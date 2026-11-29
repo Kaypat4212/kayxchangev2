@@ -40,7 +40,7 @@
     </style>
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
     @include('components.loading-overlay-styles')
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
 </head>
 
 <body class="bg-light">
@@ -80,7 +80,7 @@
     } else { wireToggle(); }
 })();
 </script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
     @include('components.sound-effects')
 </body>
 

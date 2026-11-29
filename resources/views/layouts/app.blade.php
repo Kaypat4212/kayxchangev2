@@ -31,7 +31,7 @@
     .kx-bnav-center-lbl { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); font-size:0.6rem; color:rgba(255,255,255,0.4); white-space:nowrap; }
     </style>
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261130-theme-v2">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-flyer-contrast-v3">
     @include('components.loading-overlay-styles')
     @stack('styles')
 </head>
@@ -81,7 +81,7 @@
         applyTheme(localStorage.getItem('theme')||'dark');var button=document.getElementById('toggle-mode');if(button&&!button.dataset.themeBound){button.dataset.themeBound='1';button.addEventListener('click',function(){var current=localStorage.getItem('theme')||'dark';var next={dark:'light',light:'campaign',campaign:'dark'}[current]||'light';localStorage.setItem('theme',next);applyTheme(next);});}
     })();
     </script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261130-theme-v2"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-flyer-contrast-v3"></script>
     @include('components.sound-effects')
 </body>
 </html>
