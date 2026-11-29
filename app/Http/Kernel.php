@@ -94,5 +94,6 @@ class Kernel extends HttpKernel
         // Onboarding + PIN security
         'onboarding' => \App\Http\Middleware\CheckOnboarding::class,
         'pin' => \App\Http\Middleware\RequirePin::class,
+        'reseller.api' => \App\Http\Middleware\EnsureResellerApiAccess::class,
     ];
 }

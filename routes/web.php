@@ -75,6 +75,7 @@ Route::prefix('install')->name('install.')->group(function () {
 Route::get('/', [\App\Http\Controllers\HomeController::class, 'index'])->name('home');
 Route::post('/human-check', [\App\Http\Controllers\HomeController::class, 'verifyCaptcha'])->middleware('throttle:10,1')->name('home.captcha.verify');
 Route::get('/home', [\App\Http\Controllers\HomeController::class, 'secondary']);
+Route::get('/features', [\App\Http\Controllers\PlatformFeaturesController::class, 'index'])->name('platform.features');
 Route::get('/faqs', fn() => view('faqs'))->name('faqs');
 Route::get('/resources', [\App\Http\Controllers\ResourcesController::class, 'index'])->name('resources.index');
 Route::get('/about', fn() => view('about'))->name('about');
@@ -239,6 +240,17 @@ Route::middleware('auth')->prefix('portfolio')->name('portfolio.')->group(functi
 });
 // Admin: reverse a transfer
 Route::middleware(['auth', 'admin'])->post('admin/p2p/{transfer}/reverse', [\App\Http\Controllers\P2pTransferController::class, 'reverse'])->name('admin.p2p.reverse');
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('page-studio', [\App\Http\Controllers\Admin\PageStudioController::class, 'index'])->name('pages.index');
+    Route::put('page-studio/{pageKey}', [\App\Http\Controllers\Admin\PageStudioController::class, 'update'])->where('pageKey', '[A-Za-z0-9._-]+')->name('pages.update');
+});
+
+Route::middleware('auth')->prefix('reseller')->name('reseller.')->group(function () {
+    Route::get('/', [\App\Http\Controllers\ResellerPortalController::class, 'index'])->name('index');
+    Route::post('/apply', [\App\Http\Controllers\ResellerPortalController::class, 'apply'])->middleware('throttle:3,60')->name('apply');
+    Route::post('/api-keys', [\App\Http\Controllers\ResellerPortalController::class, 'issueToken'])->middleware('throttle:3,60')->name('tokens.issue');
+    Route::delete('/api-keys/{token}', [\App\Http\Controllers\ResellerPortalController::class, 'revokeToken'])->whereNumber('token')->name('tokens.revoke');
+});
 
 use App\Http\Controllers\Admin\SiteContentController;
 use App\Http\Controllers\Admin\EmailSettingsController;
@@ -282,6 +294,10 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::get('features', [\App\Http\Controllers\Admin\AdminFeatureSettingsController::class, 'index'])->name('admin.features.index');
     Route::put('features', [\App\Http\Controllers\Admin\AdminFeatureSettingsController::class, 'update'])->name('admin.features.update');
     Route::post('features/presence', [\App\Http\Controllers\Admin\AdminFeatureSettingsController::class, 'togglePresence'])->name('admin.features.presence');
+    Route::post('features/sync', [\App\Http\Controllers\Admin\AdminFeatureSettingsController::class, 'syncFeatures'])->middleware('throttle:10,1')->name('admin.features.sync');
+    Route::get('resellers', [\App\Http\Controllers\Admin\AdminResellerController::class, 'index'])->name('admin.resellers.index');
+    Route::put('resellers/{resellerProfile}', [\App\Http\Controllers\Admin\AdminResellerController::class, 'updateProfile'])->whereNumber('resellerProfile')->middleware('throttle:20,1')->name('admin.resellers.update');
+    Route::put('reseller-orders/{resellerOrder}', [\App\Http\Controllers\Admin\AdminResellerController::class, 'updateOrder'])->whereNumber('resellerOrder')->middleware('throttle:20,1')->name('admin.reseller-orders.update');
     Route::post('bill-providers/test', [BillProviderSettingsController::class, 'test'])->middleware('throttle:5,1')->name('admin.bill-providers.test');
     Route::get('crypto-deposit-settings', [\App\Http\Controllers\Admin\CryptoDepositSettingsController::class, 'index'])->name('admin.crypto-deposit-settings.index');
     Route::get('crypto-deposit-settings/provider-minimums', [\App\Http\Controllers\Admin\CryptoDepositSettingsController::class, 'providerMinimums'])->middleware('throttle:3,1')->name('admin.crypto-deposit-settings.provider-minimums');

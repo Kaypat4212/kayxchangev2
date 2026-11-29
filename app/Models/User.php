@@ -63,6 +63,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(PortfolioHolding::class);
     }
 
+    public function resellerProfile()
+    {
+        return $this->hasOne(ResellerProfile::class);
+    }
+
     /**
      * The attributes that are mass assignable.
      *

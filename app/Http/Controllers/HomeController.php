@@ -42,7 +42,10 @@ class HomeController extends Controller
             ], 200)->header('Cache-Control', 'private, no-store, max-age=0');
         }
 
-        $data = $view === 'home' ? ['blogPosts' => \App\Models\BlogPost::published()->limit(8)->get()] : [];
+        $data = $view === 'home' ? [
+            'blogPosts' => \App\Models\BlogPost::published()->limit(8)->get(),
+            'promotedFeatures' => app(\App\Services\PlatformFeatureSyncService::class)->promoted(),
+        ] : [];
         return response()->view($view, $data)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 

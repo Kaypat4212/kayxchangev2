@@ -3,6 +3,8 @@
 @section('content')
 <style>
 .feature-page{max-width:1040px;margin:0 auto;padding:30px 16px 64px;color:#eaf0f7}.feature-hero,.feature-card{border:1px solid rgba(255,255,255,.09);border-radius:20px;background:#131b25}.feature-hero{padding:25px;margin-bottom:20px;background:radial-gradient(circle at 90% 5%,rgba(0,204,0,.16),transparent 34%),linear-gradient(130deg,#101a27,#121d19)}.feature-hero h1{color:#fff;font-weight:850}.feature-muted{color:#97a6b8}.feature-card{padding:22px;height:100%}.feature-switch{display:flex;align-items:center;gap:12px;margin-top:18px;padding:13px;border-radius:12px;background:#0c141d}.feature-switch input{width:21px;height:21px;accent-color:#00c853}.feature-pill{font-size:.75rem;border:1px solid rgba(255,255,255,.13);border-radius:999px;padding:5px 10px;color:#aebaca}
+.feature-sync-option{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(255,255,255,.025);height:100%}.feature-sync-option input{width:19px;height:19px;accent-color:#00c853;margin-top:2px}.feature-sync-option strong{display:block;color:#f0f6f2}.feature-sync-option small{display:block;color:#98a89d;line-height:1.5;margin-top:4px}.feature-sync-option.is-off{opacity:.62}
+body.light-mode .feature-sync-option{background:#fff;border-color:#dce5de}body.light-mode .feature-sync-option strong{color:#203328}body.light-mode .feature-sync-option small{color:#59685f}
 </style>
 <main class="feature-page">
  <header class="feature-hero d-flex justify-content-between align-items-center gap-3 flex-wrap">
@@ -21,8 +23,28 @@
    <div class="col-md-6"><section class="feature-card"><span class="feature-pill">Crypto deposits</span><h2 class="h5 text-white fw-bold mt-3">NOWPayments deposits</h2><p class="feature-muted mb-0">Allow customers to create automated crypto deposit invoices. This requires valid provider credentials and supported currencies.</p><label class="feature-switch"><input type="checkbox" name="crypto_deposits_enabled" value="1" {{ $cryptoDepositsEnabled ? 'checked' : '' }}><span>Enable NOWPayments deposits</span></label></section></div>
    <div class="col-md-6"><section class="feature-card"><span class="feature-pill">Deposit settlement</span><h2 class="h5 text-white fw-bold mt-3">Review confirmed deposits</h2><p class="feature-muted mb-0">Require an admin to review provider-confirmed deposits before user balances are credited. This only applies to deposits confirmed after this setting is enabled.</p><label class="feature-switch"><input type="checkbox" name="crypto_deposit_review_enabled" value="1" {{ $cryptoDepositReviewEnabled ? 'checked' : '' }}><span>Require admin review before crediting</span></label></section></div>
    <div class="col-12"><section class="feature-card"><span class="feature-pill">Risk review · Crypto withdrawals</span><h2 class="h5 text-white fw-bold mt-3">Withdrawal review thresholds</h2><p class="feature-muted">All crypto withdrawals remain subject to admin review. Requests above either USD threshold are marked for elevated risk review.</p><div class="row g-3"><div class="col-md-6"><label class="form-label text-white" for="crypto_withdrawal_max_usd">Flag a single withdrawal above (USD)</label><input id="crypto_withdrawal_max_usd" name="crypto_withdrawal_max_usd" type="number" min="100" step="100" class="form-control" value="{{ old('crypto_withdrawal_max_usd',$cryptoWithdrawalMaxUsd) }}" required></div><div class="col-md-6"><label class="form-label text-white" for="crypto_withdrawal_daily_usd">Flag daily total above (USD)</label><input id="crypto_withdrawal_daily_usd" name="crypto_withdrawal_daily_usd" type="number" min="100" step="100" class="form-control" value="{{ old('crypto_withdrawal_daily_usd',$cryptoWithdrawalDailyUsd) }}" required></div></div></section></div>
+   <div class="col-12"><section class="feature-card"><span class="feature-pill">Partner API · Admin reviewed</span><h2 class="h5 text-white fw-bold mt-3">Reseller platform</h2><p class="feature-muted mb-0">Enable reseller applications, API credentials, indicative rates, and a partner order request queue. Partner requests remain pending until reviewed; this control does not enable automatic customer debits, crypto custody, or payouts.</p><label class="feature-switch"><input type="checkbox" name="reseller_enabled" value="1" {{ $resellerEnabled ? 'checked' : '' }}><span>Enable reseller panel and API</span></label><div class="mt-3"><a class="btn btn-sm btn-outline-success" href="{{ route('admin.resellers.index') }}"><i class="bi bi-people me-1"></i>Manage reseller accounts and requests</a></div></section></div>
   </div>
   <div class="d-flex align-items-center gap-3 flex-wrap mt-4"><button class="btn btn-success px-4" type="submit"><i class="bi bi-check2-circle me-1"></i>Save feature controls</button><span class="feature-muted small">Provider credentials and VTpass / Monnify selection are managed separately.</span></div>
  </form>
+ <section class="feature-card mt-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+   <div><span class="feature-pill">Live feature sync</span><h2 class="h5 text-white fw-bold mt-3 mb-1">Promote current platform features</h2><p class="feature-muted mb-0">KayX Bot and Telegram menus read the live feature catalog. Select enabled services to publish as shareable homepage cards and on <code>/features</code>.</p></div>
+   <a class="btn btn-sm btn-outline-success" href="{{ route('platform.features') }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Preview share page</a>
+  </div>
+  @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+  <form method="POST" action="{{ route('admin.features.sync') }}">
+   @csrf
+   <div class="row g-2">
+    @foreach($featureCatalog as $key => $feature)
+     <div class="col-md-6"><label class="feature-sync-option {{ $feature['enabled'] ? '' : 'is-off' }}">
+      <input type="checkbox" name="promoted_features[]" value="{{ $key }}" @checked(in_array($key, $selectedPromotions, true)) @disabled(!$feature['enabled'])>
+      <span><strong>{{ $feature['emoji'] }} {{ $feature['title'] }} <small class="d-inline {{ $feature['enabled'] ? 'text-success' : 'text-warning' }}">{{ $feature['enabled'] ? 'Live' : 'Off' }}</small></strong><small>{{ $feature['description'] }}</small></span>
+     </label></div>
+    @endforeach
+   </div>
+   <div class="d-flex align-items-center gap-3 flex-wrap mt-4"><button class="btn btn-success fw-bold" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Sync selected features</button><span class="feature-muted small">{{ $featureSyncAt ? 'Last sync: '.\Illuminate\Support\Carbon::parse($featureSyncAt)->timezone(config('app.timezone'))->format('d M Y, H:i') : 'Not synced yet' }}</span></div>
+  </form>
+ </section>
 </main>
 @endsection

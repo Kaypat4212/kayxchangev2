@@ -4,7 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Transactions - KayXchange</title>
+    <title>@if(!empty($managedPageCopy?->seo_title)){{ $managedPageCopy->seo_title }}@else @yield('title', 'Transactions - KayXchange') @endif</title>
+    @if(!empty($managedPageCopy?->seo_description))<meta name="description" content="{{ $managedPageCopy->seo_description }}">@endif
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <!-- Toastr CSS -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css" rel="stylesheet">
@@ -46,6 +47,7 @@
 <body class="bg-light">
 
     @include('components.navbar')
+    @include('components.managed-page-copy')
 
     <!-- Loader -->
     @include('components.loading-overlay')

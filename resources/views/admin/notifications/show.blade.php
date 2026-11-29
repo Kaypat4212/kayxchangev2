@@ -32,6 +32,20 @@
                 @foreach(['support_case_id' => 'Support case', 'deposit_id' => 'Deposit', 'withdrawal_id' => 'Withdrawal', 'reference' => 'Reference'] as $key => $label)
                     @if(!empty($data[$key]))<div class="an-fact"><span class="an-label">{{ $label }}</span><span class="an-value">{{ $data[$key] }}</span></div>@endif
                 @endforeach
+                @if(!empty($data['wallet_address']))
+                    @php
+                        $tradeSide = strtolower((string) ($data['trade_type'] ?? ''));
+                        $walletLabel = $tradeSide === 'buy' ? 'Buyer receiving wallet' : ($tradeSide === 'sell' ? 'Platform receiving wallet' : 'Wallet address');
+                    @endphp
+                    <div class="an-fact">
+                        <span class="an-label">{{ $walletLabel }}</span>
+                        <span class="an-value" id="admin-notification-wallet">{{ $data['wallet_address'] }}</span>
+                        <button class="btn btn-sm btn-outline-success mt-2" type="button" onclick="navigator.clipboard.writeText(document.getElementById('admin-notification-wallet').textContent.trim()).then(()=>this.textContent='Copied').catch(()=>{})"><i class="bi bi-copy me-1"></i>Copy wallet</button>
+                    </div>
+                @endif
+                @foreach(['coin' => 'Coin', 'network' => 'Network', 'usd_amount' => 'Amount (USD)', 'naira_amount' => 'Amount (NGN)', 'status' => 'Status', 'user_name' => 'Customer', 'user_email' => 'Customer email'] as $key => $label)
+                    @if(!empty($data[$key]))<div class="an-fact"><span class="an-label">{{ $label }}</span><span class="an-value">{{ $data[$key] }}</span></div>@endif
+                @endforeach
             </div>
             @if($actionUrl)
                 <div class="an-actions"><a class="an-btn primary" href="{{ $actionUrl }}"><i class="bi bi-arrow-up-right-circle"></i>{{ $actionLabel }}</a><a class="an-btn secondary" href="{{ route('admin.notifications.index') }}"><i class="bi bi-bell"></i>Back to notifications</a></div>

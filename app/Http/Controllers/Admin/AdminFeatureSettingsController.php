@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminSetting;
+use App\Services\PlatformFeatureSyncService;
 use Illuminate\Http\Request;
 
 class AdminFeatureSettingsController extends Controller
 {
-    public function index()
+    public function index(PlatformFeatureSyncService $featureSync)
     {
+        $selectedPromotions = json_decode((string) AdminSetting::getSetting('platform_feature_showcase_keys', '[]'), true);
         return view('admin.features.index', [
             'billPaymentsEnabled' => filter_var(AdminSetting::getSetting('bill_payments_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
             'utilityPaymentsEnabled' => filter_var(AdminSetting::getSetting('utility_payments_enabled', '0'), FILTER_VALIDATE_BOOLEAN),
@@ -20,7 +22,22 @@ class AdminFeatureSettingsController extends Controller
             'cryptoDepositReviewEnabled' => filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
             'cryptoWithdrawalMaxUsd' => AdminSetting::getSetting('crypto_withdrawal_max_usd', '5000'),
             'cryptoWithdrawalDailyUsd' => AdminSetting::getSetting('crypto_withdrawal_daily_usd', '10000'),
+            'resellerEnabled' => AdminSetting::getSetting('reseller_enabled', '0') === '1',
+            'featureCatalog' => $featureSync->catalog(),
+            'selectedPromotions' => is_array($selectedPromotions) ? $selectedPromotions : [],
+            'featureSyncAt' => $featureSync->syncedAt(),
         ]);
+    }
+
+    public function syncFeatures(Request $request, PlatformFeatureSyncService $featureSync)
+    {
+        $data = $request->validate([
+            'promoted_features' => ['sometimes', 'array', 'max:16'],
+            'promoted_features.*' => ['string', 'distinct', 'max:40'],
+        ]);
+        $selected = $featureSync->syncPromotions($data['promoted_features'] ?? []);
+
+        return back()->with('success', count($selected) . ' enabled feature(s) synced to the homepage and shareable features page. Telegram feature menus and guidance read current platform availability automatically.');
     }
 
     public function update(Request $request)
@@ -38,6 +55,7 @@ class AdminFeatureSettingsController extends Controller
         AdminSetting::set('crypto_deposit_admin_review_enabled', $request->boolean('crypto_deposit_review_enabled') ? '1' : '0');
         AdminSetting::set('crypto_withdrawal_max_usd', (string) $limits['crypto_withdrawal_max_usd']);
         AdminSetting::set('crypto_withdrawal_daily_usd', (string) $limits['crypto_withdrawal_daily_usd']);
+        AdminSetting::set('reseller_enabled', $request->boolean('reseller_enabled') ? '1' : '0');
 
         return back()->with('success', 'Platform feature controls and admin availability saved.');
     }

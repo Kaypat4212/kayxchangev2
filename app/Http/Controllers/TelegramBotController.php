@@ -430,37 +430,28 @@ class TelegramBotController extends Controller
      */
     private function handleHelpCommand($chatId)
     {
-        $message = "📚 *KayXchange Bot Help*\n\n";
-        $message .= "*Available Commands:*\n";
-        $message .= "/start - Welcome message and setup\n";
-        $message .= "/verify - Link your KayXchange account\n";
-        $message .= "/status - Check your account status\n";
-        $message .= "/help - Show this help message\n";
-        $message .= "/unlink - Disconnect your account\n\n";
-        $message .= "Platform access: Crypto deposits, USD crypto portfolio, wallet history, swaps, bills, gift cards, portfolio tracking, transactions, notifications and support are available on the secure KayXchange website. Use /start or /features for quick links.\n\n";
-        $message .= "*What I can do:*\n";
-        $message .= "• Send trade confirmations\n";
-        $message .= "• Notify about rate changes\n";
-        $message .= "• Send security alerts\n";
-        $message .= "• Keep you updated on account activity\n\n";
-        $message .= "*Need more help?*\n";
-        $message .= "Contact KayXchange support at support@kayxchange.com";
+        $user = User::where('telegram_chat_id', $chatId)->first();
+        $message = "✨ *KayXchange Bot · Quick guide*\n\n";
+        $message .= $user
+            ? "Your Telegram is linked to *{$user->name}*. Use the commands below for account links and status."
+            : "Link an existing account or create one to receive account updates here.";
+        $message .= "\n\n*Commands*\n/start · Welcome and account setup\n/verify · Link or verify your account\n/status · Check link and notification status\n/features · Open currently enabled platform services\n/help · Show this guide\n/unlink · Disconnect Telegram notifications\n\n";
+        $message .= "Trade orders and wallet actions use the secure KayXchange website. Follow the live quote and instructions shown there; order review and settlement are not guaranteed to be instant.\n\n";
+        $message .= "Rates and feature availability can change. Send /features for the current service list, or contact support from the website.";
+        $keyboard = ['inline_keyboard' => [[['text' => '✨ Current features', 'url' => url('/features')]]]];
 
-        $this->sendMessage($chatId, $message);
+        $this->sendMessage($chatId, $message, $keyboard);
     }
 
     private function handleFeaturesCommand($chatId): void
     {
-        $message = "✨ *KayXchange services*\nChoose a service. Sign in on the secure site when asked; sensitive wallet actions are completed there.";
-        $keyboard = ['inline_keyboard' => [
-            [['text' => '₿ Crypto deposit', 'url' => url('/wallet/deposit')], ['text' => '💵 USD crypto wallet', 'url' => url('/wallet/usd')]],
-            [['text' => '👛 Wallets', 'url' => url('/wallet')], ['text' => '📜 Wallet history', 'url' => url('/wallet/history')]],
-            [['text' => '🔁 Swap crypto', 'url' => url('/swap')], ['text' => '💸 Withdraw', 'url' => url('/wallet/withdraw')]],
-            [['text' => '🎁 Gift cards', 'url' => url('/gift-cards')], ['text' => '🧾 Bills', 'url' => url('/bills')]],
-            [['text' => '📈 Portfolio', 'url' => url('/portfolio')], ['text' => '🧾 Transactions', 'url' => url('/transactions/history')]],
-            [['text' => '🔔 Notifications', 'url' => url('/notifications')], ['text' => '🛟 Support', 'url' => url('/support/cases')]],
-            [['text' => '📊 Rates', 'url' => url('/rate-calculator')], ['text' => '🏠 Dashboard', 'url' => url('/dashboard')]],
-        ]];
+        $features = app(\App\Services\PlatformFeatureSyncService::class)->enabled();
+        $message = "✨ *KayXchange services*\n\nChoose from services currently enabled on the platform. Sign in when asked; some transactions require admin review before settlement.";
+        $buttons = [];
+        foreach ($features as $feature) {
+            $buttons[] = ['text' => $feature['emoji'] . ' ' . $feature['title'], 'url' => url($feature['url'])];
+        }
+        $keyboard = ['inline_keyboard' => array_chunk($buttons, 2)];
         $this->sendMessage($chatId, $message, $keyboard);
     }
 

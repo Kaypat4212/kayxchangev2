@@ -25,6 +25,12 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\CryptomusWebhookController;
 use App\Http\Controllers\Api\NowPaymentsWebhookController;
 
+Route::middleware(['auth:sanctum', 'reseller.api', 'throttle:60,1'])->prefix('reseller/v1')->name('api.reseller.v1.')->group(function () {
+    Route::get('/rates', [\App\Http\Controllers\Api\ResellerApiController::class, 'rates'])->name('rates');
+    Route::post('/orders', [\App\Http\Controllers\Api\ResellerApiController::class, 'createOrder'])->name('orders.create');
+    Route::get('/orders/{order}', [\App\Http\Controllers\Api\ResellerApiController::class, 'showOrder'])->whereNumber('order')->name('orders.show');
+});
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/transactions', [TransactionController::class, 'index']);
     Route::middleware('admin')->group(function () {

@@ -113,5 +113,17 @@ class AppServiceProvider extends ServiceProvider
 
         // Share homepage editable content with home/index views
         View::composer(['home', 'index'], SiteContentComposer::class);
+        View::composer([
+            'layout', 'layouts.app', 'buylayout', 'selllayout', 'usertransactionlayout',
+            'kyclayout', 'buytradenavlayout', 'layouts.header', 'layouts.guest',
+        ], function ($view): void {
+            try {
+                $pageKey = request()->route()?->getName();
+                $copy = $pageKey ? \App\Models\SitePageCopy::where('page_key', $pageKey)->first() : null;
+                $view->with('managedPageCopy', $copy);
+            } catch (\Throwable $e) {
+                $view->with('managedPageCopy', null);
+            }
+        });
     }
 }

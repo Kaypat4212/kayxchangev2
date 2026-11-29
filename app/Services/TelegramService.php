@@ -1028,6 +1028,10 @@ class TelegramService
                     $this->handleAdminRejectDeposit($chatId, (int) substr($data, 15), $messageId);
                     return true;
                 }
+                if (str_starts_with($data, 'feature_link_')) {
+                    $this->handleSyncedFeatureLink($chatId, substr($data, 13));
+                    return true;
+                }
 
                 // ── Legacy command callbacks ───────────────────────────────────────
                 match ($data) {
@@ -1188,6 +1192,43 @@ class TelegramService
         ];
 
         $this->sendMessage($chatId, $message, 'Markdown', $keyboard);
+    }
+
+    /** Build compact Telegram rows from the platform's currently configured coins. */
+    private function tradeCoinKeyboard(array $coins, string $callbackPrefix): array
+    {
+        $buttons = [];
+        foreach ($coins as $coin) {
+            $coin = strtoupper((string) $coin);
+            if (!preg_match('/^[A-Z0-9]{2,10}$/', $coin)) continue;
+            $buttons[] = ['text' => $coin, 'callback_data' => $callbackPrefix . $coin];
+        }
+        $rows = array_chunk($buttons, 3);
+        $rows[] = [['text' => '✖ Cancel', 'callback_data' => 'cancel']];
+        return ['inline_keyboard' => $rows];
+    }
+
+    /** Coins with a live admin-configured receiving address for the bot's manual sell flow. */
+    private function telegramSellCoins(): array
+    {
+        $configured = app(CryptoTradeRateService::class)->configuredCoins();
+        $assets = app(CryptoDepositConfiguration::class)->sellAssets();
+        $available = [];
+        foreach ($configured as $coin) {
+            foreach (($assets[$coin]['networks'] ?? []) as $network) {
+                $address = app(CryptoDepositConfiguration::class)->fallbackAddress($coin, (string) $network);
+                if ($address === '' && $coin === 'USDT') {
+                    $address = (string) config('wallets.USDT_' . $network, config('wallets.USDT', ''));
+                } elseif ($address === '') {
+                    $address = (string) config('wallets.' . $coin, '');
+                }
+                if ($address !== '' && strtoupper($address) !== 'N/A') {
+                    $available[] = $coin;
+                    break;
+                }
+            }
+        }
+        return $available;
     }
 
     /**
@@ -1397,23 +1438,21 @@ class TelegramService
         $this->setState($chatId, 'sell_coin');
         $this->setData($chatId, ['user_id' => $user->id]);
 
-        $rates = CryptoRate::whereIn('coin', ['BTC', 'ETH', 'USDT', 'SOL'])->get()->keyBy('coin');
+        $coins = $this->telegramSellCoins();
+        if ($coins === []) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'Crypto selling is temporarily unavailable in Telegram while receiving addresses are being configured. Please try the secure sell page or contact support.');
+            return;
+        }
+        $rates = CryptoRate::whereIn('coin', $coins)->get()->keyBy('coin');
         $msg = "✅ *PIN verified!*\n\n💵 *Sell Cryptocurrency*\n\n*Live Sell Rates:*\n";
-        foreach (['BTC', 'ETH', 'USDT', 'SOL'] as $c) {
+        foreach ($coins as $c) {
             $r = isset($rates[$c]) ? number_format($rates[$c]->sell_rate, 2) : 'N/A';
             $msg .= "• *{$c}*: ₦{$r}/USD\n";
         }
         $msg .= "\nChoose the coin you want to sell:";
 
-        $keyboard = ['inline_keyboard' => [
-            [
-                ['text' => '₿ BTC',   'callback_data' => 'sell_coin:BTC'],
-                ['text' => 'Ξ ETH',   'callback_data' => 'sell_coin:ETH'],
-                ['text' => '💲 USDT', 'callback_data' => 'sell_coin:USDT'],
-                ['text' => '◎ SOL',   'callback_data' => 'sell_coin:SOL'],
-            ],
-            [['text' => '❌ Cancel', 'callback_data' => 'cancel']],
-        ]];
+        $keyboard = $this->tradeCoinKeyboard($coins, 'sell_coin:');
 
         $this->sendMessage($chatId, $msg, 'Markdown', $keyboard);
     }
@@ -1452,23 +1491,21 @@ class TelegramService
         $this->setState($chatId, 'buy_coin');
         $this->setData($chatId, ['user_id' => $user->id]);
 
-        $rates = CryptoRate::whereIn('coin', ['BTC', 'ETH', 'USDT', 'SOL'])->get()->keyBy('coin');
+        $coins = app(CryptoTradeRateService::class)->configuredCoins();
+        if ($coins === []) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'Crypto buying is temporarily unavailable because no coins are configured. Please try again later.');
+            return;
+        }
+        $rates = CryptoRate::whereIn('coin', $coins)->get()->keyBy('coin');
         $msg = "✅ *PIN verified!*\n\n💸 *Buy Cryptocurrency*\n\n*Live Buy Rates:*\n";
-        foreach (['BTC', 'ETH', 'USDT', 'SOL'] as $c) {
+        foreach ($coins as $c) {
             $r = isset($rates[$c]) ? number_format($rates[$c]->buy_rate, 2) : 'N/A';
             $msg .= "• *{$c}*: ₦{$r}/USD\n";
         }
         $msg .= "\nChoose the coin you want to buy:";
 
-        $keyboard = ['inline_keyboard' => [
-            [
-                ['text' => '₿ BTC',   'callback_data' => 'buy_coin:BTC'],
-                ['text' => 'Ξ ETH',   'callback_data' => 'buy_coin:ETH'],
-                ['text' => '💲 USDT', 'callback_data' => 'buy_coin:USDT'],
-                ['text' => '◎ SOL',   'callback_data' => 'buy_coin:SOL'],
-            ],
-            [['text' => '❌ Cancel', 'callback_data' => 'cancel']],
-        ]];
+        $keyboard = $this->tradeCoinKeyboard($coins, 'buy_coin:');
 
         $this->sendMessage($chatId, $msg, 'Markdown', $keyboard);
     }
@@ -1686,60 +1723,22 @@ class TelegramService
     /** Present current platform tools through secure, authenticated web destinations. */
     private function handleFeaturesCommand(int $chatId): void
     {
-        $giftPurchaseEnabled = filter_var(\App\Models\AdminSetting::getSetting('gift_cards_enabled', '0'), FILTER_VALIDATE_BOOLEAN);
-        $giftSalesEnabled = filter_var(\App\Models\AdminSetting::getSetting('gift_card_sales_enabled', '0'), FILTER_VALIDATE_BOOLEAN);
-        $giftRows = [];
-        if ($giftPurchaseEnabled || $giftSalesEnabled) {
-            $giftButtons = [];
-            if ($giftPurchaseEnabled) $giftButtons[] = $this->linkButton('🎁 Buy gift cards', '/gift-cards', 'cmd_giftcard_buy');
-            if ($giftSalesEnabled) $giftButtons[] = $this->linkButton('💳 Sell gift cards', '/gift-cards', 'cmd_giftcard_sell');
-            $giftRows[] = $giftButtons;
-        }
-
+        $features = app(\App\Services\PlatformFeatureSyncService::class)->enabled();
         $user = User::where('telegram_chat_id', $chatId)->first();
         $message = $user
-            ? "✨ *KayXchange features*\nChoose a service below. Wallet actions open the secure website so your account session and payment review rules remain active."
-            : "✨ *Explore KayXchange*\nLink or create your account to use wallet and trading services. Crypto deposit invoices and payment tracking use the platform’s current configuration.";
+            ? "✨ *KayXchange services*\nChoose a service below. These links reflect what is enabled right now; sign in when asked. Some requests need review before settlement."
+            : "✨ *Explore KayXchange*\nThese services are currently enabled. Sign in or create an account to use customer features. Some requests need review before settlement.";
 
-        $keyboard = ['inline_keyboard' => [
-            [
-                $this->linkButton('₿ Crypto deposit', '/wallet/deposit', 'cmd_crypto_deposit'),
-                $this->linkButton('💵 USD wallet', '/wallet/usd', 'cmd_usd_wallet'),
-            ],
-            [
-                $this->linkButton('👛 Wallet overview', '/wallet', 'cmd_wallet_page'),
-                $this->linkButton('💸 Withdraw', '/wallet/withdraw', 'cmd_withdraw'),
-            ],
-            [
-                $this->linkButton('🔁 Swap', '/swap', 'cmd_swap'),
-                $this->linkButton('🧾 Bills', '/bills', 'cmd_bills'),
-            ],
-            ...$giftRows,
-            [
-                $this->linkButton('📈 Portfolio', '/portfolio', 'cmd_portfolio'),
-                $this->linkButton('🔔 Price alerts', '/price-alerts', 'cmd_price_alerts'),
-            ],
-            [
-                $this->linkButton('📜 Wallet history', '/wallet/history', 'cmd_history'),
-                $this->linkButton('🛟 Support', '/support/cases', 'cmd_support'),
-            ],
-            [
-                $this->linkButton('🧾 Transactions', '/transactions/history', 'cmd_transactions'),
-                $this->linkButton('🔔 Notifications', '/notifications', 'cmd_notifications'),
-            ],
-            [
-                $this->linkButton('🕘 Account activity', '/account/activity', 'cmd_activity'),
-                $this->linkButton('💬 Community forum', '/forum', 'cmd_forum'),
-            ],
-            [
-                $this->linkButton('🧰 Digital tools', '/tools', 'cmd_tools'),
-                $this->linkButton('📋 All transactions', '/transactions/history', 'cmd_transactions'),
-            ],
-            [
-                ['text' => '📊 Live rates', 'callback_data' => 'cmd_rates'],
-                ['text' => '🤖 Ask KayX AI', 'callback_data' => 'cmd_ai'],
-            ],
-        ]];
+        $buttons = [];
+        foreach ($features as $key => $feature) {
+            $buttons[] = $this->linkButton($feature['emoji'] . ' ' . $feature['title'], $feature['url'], 'feature_link_' . $key);
+        }
+        $rows = array_chunk($buttons, 2);
+        $rows[] = [
+            ['text' => '📊 Live rates', 'callback_data' => 'cmd_rates'],
+            ['text' => '🤖 Ask KayX AI', 'callback_data' => 'cmd_ai'],
+        ];
+        $keyboard = ['inline_keyboard' => $rows];
 
         $this->sendMessage($chatId, $message, 'Markdown', $keyboard);
     }
@@ -1753,6 +1752,16 @@ class TelegramService
             $keyboard = ['inline_keyboard' => [[['text' => 'Open ' . $label, 'url' => $destination]], [['text' => '✨ All features', 'callback_data' => 'cmd_features']]]];
         }
         $this->sendMessage($chatId, $message, 'Markdown', $keyboard);
+    }
+
+    private function handleSyncedFeatureLink(int $chatId, string $key): void
+    {
+        $feature = app(\App\Services\PlatformFeatureSyncService::class)->catalog()[$key] ?? null;
+        if (!$feature || !$feature['enabled']) {
+            $this->sendMessage($chatId, 'That service is currently unavailable. Send /features to see what is live.');
+            return;
+        }
+        $this->handleFeatureLink($chatId, $feature['title'], $feature['url']);
     }
 
     private function handleCryptoDepositCommand(int $chatId): void
@@ -2256,55 +2265,31 @@ class TelegramService
         $isLinked = $user !== null;
         $hasPin   = $user && $user->transaction_pin;
 
-        $message = "🆘 *KayXchange Bot — Help*\n\n";
+        $message = "✨ KayXchange on Telegram\n\n";
 
         if (!$isLinked) {
-            $message .= "⚠️ *Your Telegram is not linked to any account yet.*\n" .
-                        "Use /register to create one or send your email to link an existing account.\n\n";
+            $message .= "🔐 Link your account first\nUse /register to create an account, or send the email on your existing account to link it.\n\n";
         }
 
-        $message .= "🔄 *Getting Started*\n" .
-                    "`/register` — Create a new KayXchange account right here\n" .
-                    "  └ 5-step setup: name → email → password → PIN → done!\n" .
-                    "`Email address` — Send your email to link an existing account\n" .
-                    "  └ If your account has a PIN, you\'ll be asked to verify it\n\n" .
-                    "💱 *Trading Commands*\n" .
-                    "`/sell` — Sell a supported cryptocurrency (choose from the live list)\n" .
-                    "  └ PIN required if set → choose coin → amount → proof (photo or txid) → payout\n" .
-                    "`/buy` — Buy cryptocurrency\n" .
-                    "  └ PIN required if set → choose coin → amount → wallet → proof (photo or txid)\n" .
-                    "`/deposit` — Deposit NGN into your wallet balance\n" .
-                    "  └ Pick account → enter amount → upload proof photo\n" .
-                    "`/crypto_deposit` — Create a crypto deposit invoice and check its payment status\n" .
-                    "`/usd_wallet` — Open your read-only crypto portfolio valuation\n" .
-                    "`/deposit_status` — Refresh your latest crypto deposit status\n" .
-                    "`/giftcards` — Choose to buy or sell a USA/UK gift card\n" .
-                    "`/giftcard_status` — Check recent gift-card purchase status\n" .
-                    "`/buygiftcard` — Buy with rate review and transaction PIN confirmation\n" .
-                    "`/sellgiftcard` — Submit a card for admin verification (NGN credit only after approval)\n" .
-                    "`/features` — Wallets, withdrawals, swaps, bills, gift cards, portfolio and support\n" .
-                    "`/tools` — Open the digital tools workspace\n" .
-                    "`/withdraw` — Open the secure wallet withdrawal page\n" .
-                    "`/rates` — View current KayXchange NGN buy & sell rates\n" .
-                    "`/balance` — Check your account balance\n" .
-                    "`/transactions` or `/trades` — View recent deposits, withdrawals, trades, swaps, bills and gift cards\n\n" .
-                    "You can message KAI in English or Nigerian Pidgin.\n\n" .
-                    "🔒 *Security*\n" .
-                    "Transaction PIN is required before every buy or sell trade.\n" .
-                    "Wrong PIN 5× = 15-minute lockout. Set/change your PIN on the website.\n\n" .
-                    "👤 *Account Commands*\n" .
-                    "`/start` — Main menu (personalised when linked)\n" .
-                    "`/verify` or `/status` — Show your account & verification status\n" .
-                    "`/cancel` — Cancel any active flow at any time\n" .
-                    "`/help` — Show this message\n\n";
+        $message .= "💱 TRADING\n" .
+                    "/buy — Start the guided crypto purchase flow. Choose from the current coin list, review the quote and follow the payment steps.\n" .
+                    "/sell — Start the guided crypto sale flow. Choose a configured coin, enter the amount and follow the transfer and payout steps.\n\n" .
+                    "📋 ACCOUNT & HELP\n" .
+                    "/rates — View available platform rates\n" .
+                    "/balance — Check your account balance\n" .
+                    "/transactions — Review recent account activity\n" .
+                    "/features — See services currently enabled on KayXchange\n" .
+                    "/status — Check account and verification status\n" .
+                    "/cancel — Stop an active bot flow\n" .
+                    "/help — Show this guide\n\n" .
+                    "Rates and availability can change. Submitted orders may need admin review; check the order status before assuming payment or settlement is complete. The bot shows the current steps for your order.\n\n" .
+                    "Message KAI in English or Nigerian Pidgin. Use /features for the live service list.";
 
         if ($hasPin) {
-            $message .= "✅ *Your account has a transaction PIN set.*\n\n";
+            $message .= "\n\n✅ Transaction PIN is set on your account.";
         } elseif ($isLinked) {
-            $message .= "⚠️ *No transaction PIN set.* Visit the website to set one — it\'s required for trades here.\n\n";
+            $message .= "\n\n⚠️ No transaction PIN is set. Visit the website to set one before trading here.";
         }
-
-        $message .= "📧 Support: admin@kayxchange.net";
 
         $keyboard = [
             'inline_keyboard' => [
@@ -2319,7 +2304,7 @@ class TelegramService
             ],
         ];
 
-        $this->sendMessage($chatId, $message, 'Markdown', $keyboard);
+        $this->sendMessage($chatId, $message, null, $keyboard);
     }
 
     /**
@@ -2447,29 +2432,33 @@ class TelegramService
         $this->setState($chatId, 'sell_coin');
         $this->setData($chatId, ['user_id' => $user->id]);
 
-        $rates = CryptoRate::whereIn('coin', ['BTC', 'ETH', 'USDT', 'SOL'])->get()->keyBy('coin');
+        $coins = $this->telegramSellCoins();
+        if ($coins === []) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'Crypto selling is temporarily unavailable in Telegram while receiving addresses are being configured. Please try the secure sell page or contact support.');
+            return;
+        }
+        $rates = CryptoRate::whereIn('coin', $coins)->get()->keyBy('coin');
         $msg = "💵 *Sell Cryptocurrency*\n\n*Live Sell Rates:*\n";
-        foreach (['BTC', 'ETH', 'USDT', 'SOL'] as $c) {
+        foreach ($coins as $c) {
             $r = isset($rates[$c]) ? number_format($rates[$c]->sell_rate, 2) : 'N/A';
             $msg .= "• *{$c}*: ₦{$r}/USD\n";
         }
         $msg .= "\nChoose the coin you want to sell:";
 
-        $keyboard = ['inline_keyboard' => [
-            [
-                ['text' => '₿ BTC',  'callback_data' => 'sell_coin:BTC'],
-                ['text' => 'Ξ ETH',  'callback_data' => 'sell_coin:ETH'],
-                ['text' => '💲 USDT','callback_data' => 'sell_coin:USDT'],
-                ['text' => '◎ SOL',  'callback_data' => 'sell_coin:SOL'],
-            ],
-            [['text' => '❌ Cancel', 'callback_data' => 'cancel']],
-        ]];
+        $keyboard = $this->tradeCoinKeyboard($coins, 'sell_coin:');
 
         $this->sendMessage($chatId, $msg, 'Markdown', $keyboard);
     }
 
     private function handleSellCoinSelected(int $chatId, string $coin): void
     {
+        $coin = strtoupper(trim($coin));
+        if (!in_array($coin, $this->telegramSellCoins(), true)) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'That coin is not currently available for Telegram sales. Type /sell to refresh the available list.');
+            return;
+        }
         $this->mergeData($chatId, ['coin' => $coin]);
 
         if ($coin === 'USDT') {
@@ -2486,14 +2475,26 @@ class TelegramService
             return;
         }
 
-        $network = match($coin) { 'BTC' => 'BTC', 'ETH' => 'ERC20', 'SOL' => 'SOL', default => null };
+        $coinConfig = app(CryptoDepositConfiguration::class)->sellAssets()[$coin] ?? null;
+        if (!$coinConfig) {
+            $this->sendMessage($chatId, "That coin is no longer configured for selling. Start again with /sell to refresh the list.");
+            $this->clearState($chatId);
+            return;
+        }
+        $network = $coinConfig['networks'][0] ?? $coin;
         $this->mergeData($chatId, ['network' => $network]);
         $this->setState($chatId, 'sell_amount');
 
         $rate = CryptoRate::where('coin', $coin)->value('sell_rate') ?? 0;
         $this->mergeData($chatId, ['rate' => $rate]);
         $walletKey = $coin;
-        $walletAddr = config("wallets.{$walletKey}", 'N/A');
+        $walletAddr = app(CryptoDepositConfiguration::class)->fallbackAddress($coin, (string) $network);
+        if ($walletAddr === '') $walletAddr = config("wallets.{$walletKey}", config("wallets.{$coin}", 'N/A'));
+        if ($walletAddr === '' || strtoupper($walletAddr) === 'N/A') {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'The receiving address for this coin is not configured yet. No transfer has been requested. Please try again later.');
+            return;
+        }
         $this->sendMessage($chatId,
             "✅ *{$coin} selected*\n\n" .
             "📤 *Send your {$coin} to this address:*\n`{$walletAddr}`\n\n" .
@@ -2514,13 +2515,26 @@ class TelegramService
     {
         $data = $this->getData($chatId);
         $coin = $data['coin'] ?? 'USDT';
+        $network = strtoupper(trim($network));
+        $supportedNetworks = app(CryptoDepositConfiguration::class)->sellAssets()['USDT']['networks'] ?? [];
+        if ($coin !== 'USDT' || !in_array($network, $supportedNetworks, true)) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'That network is not configured for this sale. Type /sell to start again.');
+            return;
+        }
         $this->mergeData($chatId, ['network' => $network]);
         $this->setState($chatId, 'sell_amount');
 
         $rate = CryptoRate::where('coin', $coin)->value('sell_rate') ?? 0;
         $this->mergeData($chatId, ['rate' => $rate]);
         $walletKey = "USDT_{$network}";
-        $walletAddr = config("wallets.{$walletKey}", config('wallets.USDT', 'N/A'));
+        $walletAddr = app(CryptoDepositConfiguration::class)->fallbackAddress('USDT', $network);
+        if ($walletAddr === '') $walletAddr = config("wallets.{$walletKey}", config('wallets.USDT', 'N/A'));
+        if ($walletAddr === '' || strtoupper($walletAddr) === 'N/A') {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'The receiving address for this USDT network is not configured yet. No transfer has been requested.');
+            return;
+        }
         $this->sendMessage($chatId,
             "✅ *USDT ({$network}) selected*\n\n" .
             "📤 *Send your USDT to this address:*\n`{$walletAddr}`\n\n" .
@@ -3056,23 +3070,16 @@ class TelegramService
         $this->setState($chatId, 'buy_coin');
         $this->setData($chatId, ['user_id' => $user->id]);
 
-        $rates = CryptoRate::whereIn('coin', ['BTC', 'ETH', 'USDT', 'SOL'])->get()->keyBy('coin');
+        $coins = app(CryptoTradeRateService::class)->configuredCoins();
+        $rates = CryptoRate::whereIn('coin', $coins)->get()->keyBy('coin');
         $msg = "💸 *Buy Cryptocurrency*\n\n*Live Buy Rates:*\n";
-        foreach (['BTC', 'ETH', 'USDT', 'SOL'] as $c) {
+        foreach ($coins as $c) {
             $r = isset($rates[$c]) ? number_format($rates[$c]->buy_rate, 2) : 'N/A';
             $msg .= "• *{$c}*: ₦{$r}/USD\n";
         }
         $msg .= "\nChoose the coin you want to buy:";
 
-        $keyboard = ['inline_keyboard' => [
-            [
-                ['text' => '₿ BTC',  'callback_data' => 'buy_coin:BTC'],
-                ['text' => 'Ξ ETH',  'callback_data' => 'buy_coin:ETH'],
-                ['text' => '💲 USDT','callback_data' => 'buy_coin:USDT'],
-                ['text' => '◎ SOL',  'callback_data' => 'buy_coin:SOL'],
-            ],
-            [['text' => '❌ Cancel', 'callback_data' => 'cancel']],
-        ]];
+        $keyboard = $this->tradeCoinKeyboard($coins, 'buy_coin:');
 
         $this->sendMessage($chatId, $msg, 'Markdown', $keyboard);
     }
@@ -3095,7 +3102,13 @@ class TelegramService
             return;
         }
 
-        $network = match($coin) { 'BTC' => 'BTC', 'ETH' => 'ERC20', 'SOL' => 'SOL', default => null };
+        $coinConfig = app(CryptoDepositConfiguration::class)->assets()[$coin] ?? null;
+        if (!$coinConfig) {
+            $this->sendMessage($chatId, "That coin is no longer configured for buying. Start again with /buy to refresh the list.");
+            $this->clearState($chatId);
+            return;
+        }
+        $network = $coinConfig['networks'][0] ?? $coin;
         $this->mergeData($chatId, ['network' => $network]);
         $this->askBuyAmount($chatId, $coin, $network);
     }
@@ -3415,6 +3428,7 @@ class TelegramService
         $user = User::where('telegram_chat_id', $chatId)->first();
 
         if ($user) {
+            $features = app(\App\Services\PlatformFeatureSyncService::class)->enabled();
             $keyboard = [
                 'inline_keyboard' => [
                     [
@@ -3428,26 +3442,27 @@ class TelegramService
                 ],
             ];
             $this->sendMessage($chatId,
-                "🤔 I couldn't quite understand that.\n\n" .
-                "Want to ask KAI, the AI assistant? Tap 🤖 Ask AI below. You can chat in English or Nigerian Pidgin, for example: “Abeg, show my balance.”\n\n" .
-                "• /buy — Buy cryptocurrency\n" .
-                "• /sell — Sell cryptocurrency\n" .
-                "• /rates — View platform rates\n" .
-                "• /balance — Check your balances\n" .
-                "• /transactions — View deposits, withdrawals, trades, swaps, bills and gift cards\n" .
-                "• /help — See all commands",
-                'Markdown',
+                "🤔 I didn’t catch that.\n\n" .
+                "Ask KAI for help in English or Nigerian Pidgin. Or choose an action below:\n\n" .
+                "💱 /buy · Start a guided crypto purchase\n" .
+                "📤 /sell · Start a guided crypto sale\n" .
+                "📊 /rates · View current platform rates\n" .
+                "💰 /balance · Check your balance\n" .
+                "📜 /transactions · View your recent activity\n" .
+                "✨ /features · Browse " . count($features) . " currently enabled services\n" .
+                "❔ /help · See the full bot guide",
+                null,
                 $keyboard
             );
         } else {
-            $message = "🤔 I couldn't quite understand that.\n\n" .
-                      "Try one of these:\n" .
-                      "• Send me your email address to link your account\n" .
-                      "• Type /help for available commands\n" .
-                      "• You can use English or Nigerian Pidgin\n" .
-                      "• Type /start to begin setup\n\n" .
-                      "How can I help you today? 😊";
-            $this->sendMessage($chatId, $message);
+            $this->sendMessage($chatId,
+                "🤔 I didn’t catch that.\n\n" .
+                "To get started:\n" .
+                "🔗 /verify · Link your KayXchange account\n" .
+                "✨ /features · Browse enabled platform services\n" .
+                "❔ /help · See what this bot can do\n\n" .
+                "You can also write in English or Nigerian Pidgin."
+            );
         }
     }
 

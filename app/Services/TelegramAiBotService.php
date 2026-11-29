@@ -205,9 +205,13 @@ class TelegramAiBotService
         $giftSellRateLines = GiftCardRate::where('is_active', true)->whereIn('country', ['US', 'UK'])->where('buy_rate', '>', 0)->orderBy('name')->limit(20)->get()
             ->map(fn($rate) => $rate->name . ' (' . $rate->country . '/' . $rate->currency . '): ₦' . number_format((float)$rate->buy_rate, 2) . ' per ' . $rate->currency)->implode("\n");
         if ($giftSellRateLines === '') $giftSellRateLines = 'No active USA/UK card sale rates currently available.';
-        $featureFacts = "Wallet guidance: KayXchange provides NGN, USD, and supported crypto wallet pages with history and balance views. Deposit networks currently include BTC/Bitcoin, ETH/ERC20, USDT/TRC20-ERC20-BEP20, USDC/ERC20-BEP20, BNB/BEP20, and SOL/Solana. Crypto deposits are network-specific and users should follow the address and amount shown on their deposit page. During provider downtime, a configured manual wallet may be used; users submit the transaction hash and an admin verifies the transfer before credit. Never say a deposit is credited until the account reflects it.\n"
-            . 'USD wallet: read-only market valuation of supported crypto holdings; it does not include NGN or legacy cash USD. Users can convert selected crypto holdings into their NGN wallet. External crypto sends are currently unavailable.' . "\n"
-            . 'Gift cards: ' . ($giftCardsEnabled ? 'USA and UK purchases are enabled without KYC documents, subject to a ₦' . number_format($giftCardPerOrderLimit, 2) . ' per-order and ₦' . number_format($giftCardDailyLimit, 2) . ' daily cap' : 'purchases are paused') . '; purchase rates use the sell rate set by admin, payment is reserved from NGN wallet, and admin manually fulfills pending orders. Gift card selling is ' . ($giftCardSalesEnabled ? 'enabled for USA and UK cards with an active buy rate; card submissions stay pending until admin verification and approval, then the approved NGN value is credited' : 'paused by default'). '. Purchase and sale page: ' . url('/gift-cards') . ".\n"
+        $liveFeatures = app(\App\Services\PlatformFeatureSyncService::class)->enabled();
+        $liveFeatureLines = collect($liveFeatures)->map(fn (array $feature) => '• ' . $feature['title'] . ': ' . $feature['description'] . ' ' . url($feature['url']))->implode("\n");
+        if ($liveFeatureLines === '') $liveFeatureLines = 'No customer services are currently listed as enabled.';
+
+        $featureFacts = "Live feature availability (source of truth; do not advertise anything omitted from this list):\n{$liveFeatureLines}\n"
+            . "Rates, balances, and feature switches can change. Use the live context below and direct users to the service page for the current quote and requirements. Never claim an order, deposit, delivery, or payout is complete until its status confirms completion.\n"
+            . 'Gift card purchases: ' . ($giftCardsEnabled ? 'enabled' : 'currently paused') . '; the current order limits are ₦' . number_format($giftCardPerOrderLimit, 2) . ' per order and ₦' . number_format($giftCardDailyLimit, 2) . ' per day. Admin reviews fulfillment. Gift card sales: ' . ($giftCardSalesEnabled ? 'enabled; admin review is required before credit' : 'currently paused') . ".\n"
             . "Active USA/UK purchase rates:\n{$giftRateLines}\n"
             . "Active USA/UK sale rates:\n{$giftSellRateLines}\n"
             . 'Airtime/data service availability: ' . ($billAvailable ? 'enabled subject to live provider configuration' : 'currently unavailable or switched off') . ".\n"
@@ -226,7 +230,7 @@ class TelegramAiBotService
             "USDT, Ethereum (ETH) and other cryptocurrencies for Naira (NGN). " .
             "Your job is to help users with trade advice, rate queries, platform guidance, and answering questions. " .
             "Be friendly, concise, and helpful. Use emojis sparingly for warmth. " .
-            "Always remind users to use /buy or /sell to place actual trades. " .
+            "Use the guided /buy or /sell flow for actual trades; do not invent syntax such as /buy BTC 0.01. " .
             "Never invent rates — use only the rates provided below. " .
             "If you don't know something, say so clearly. " .
             "Understand Nigerian Pidgin (Naija) and English, and reply naturally in the language the user uses. " .
@@ -243,6 +247,7 @@ class TelegramAiBotService
             . "\n\nCurrent platform rates:\n{$ratesText}"
             . "\n\nCurrent user context: {$userContext}"
             . "\n\nLanguage guidance: Understand Nigerian Pidgin (Naija) and English. Mirror the user's language naturally and keep financial and security details exact."
+            . "\n\nTelegram response style and accuracy: Use a short, friendly heading, compact bullets, and at most a few relevant emojis. Never claim users must fund an NGN wallet unless the live order flow says so. Never promise instant deduction, credit, delivery, or payout; explain review/status steps. Never invent commands, supported coins, networks, fees, rates, or service availability. If current context does not answer a question, say so and direct the user to /features or the relevant secure page."
             . $tradeSuggestionNote
             . "\n\nToday: " . now()->format('d M Y, H:i') . " WAT";
     }
@@ -257,11 +262,11 @@ class TelegramAiBotService
             $lines = [];
             foreach ($rates as $rate) {
                 $line = "{$rate->coin}";
-                if ($rate->sell_rate) {
-                    $line .= " | Buy from us: ₦" . number_format($rate->sell_rate, 2);
-                }
                 if ($rate->buy_rate) {
-                    $line .= " | Sell to us: ₦" . number_format($rate->buy_rate, 2);
+                    $line .= " | Buy: ₦" . number_format($rate->buy_rate, 2);
+                }
+                if ($rate->sell_rate) {
+                    $line .= " | Sell: ₦" . number_format($rate->sell_rate, 2);
                 }
                 $lines[] = $line;
             }

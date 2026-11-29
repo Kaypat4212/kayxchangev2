@@ -232,6 +232,8 @@
           </a>
           <ul class="dropdown-menu dropdown-menu-dark">
             <li><a class="dropdown-item @if(request()->is('admin/operations*')) active @endif" href="{{ route('admin.operations') }}"><i class="bi bi-heart-pulse me-2"></i>Operations Health</a></li>
+            <li><a class="dropdown-item @if(request()->is('admin/page-studio*')) active @endif" href="{{ route('admin.pages.index') }}"><i class="bi bi-layout-text-window-reverse me-2"></i>Site Page Studio</a></li>
+            <li><a class="dropdown-item @if(request()->is('admin/resellers*') || request()->is('admin/reseller-orders*')) active @endif" href="{{ route('admin.resellers.index') }}"><i class="bi bi-diagram-3 me-2"></i>Reseller Operations</a></li>
             <li><a class="dropdown-item @if(request()->is('admin/logs*')) active @endif" href="{{ route('admin.logs.index') }}"><i class="bi bi-file-earmark-medical me-2"></i>Laravel Logs &amp; AI</a></li>
             <li><a class="dropdown-item @if(request()->is('admin/audit-log*')) active @endif" href="{{ route('admin.audit-log') }}"><i class="bi bi-shield-check me-2"></i>Admin Audit Log</a></li>
             <li><hr class="dropdown-divider"></li>

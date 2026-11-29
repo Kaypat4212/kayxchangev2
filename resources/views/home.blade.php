@@ -1098,6 +1098,8 @@
         </div>
     </section><!-- End Hero -->
 
+    @include('components.platform-feature-cards', ['promotedFeatures' => $promotedFeatures ?? []])
+
 
     <!-- ======= Live Crypto Ticker Ribbon ======= -->
     <style>

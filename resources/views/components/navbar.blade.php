@@ -363,6 +363,9 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
             <li><a class="dropdown-item" href="{{ route('support.chat') }}"><i class="bi bi-headset"></i>Support</a></li>
             <li><a class="dropdown-item" href="{{ route('service.status') }}"><i class="bi bi-activity"></i>Service status</a></li>
             <li><a class="dropdown-item" href="{{ url('/referrals') }}"><i class="bi bi-people-fill"></i>Referrals</a></li>
+            @if(\App\Models\AdminSetting::getSetting('reseller_enabled', '0') === '1')
+                <li><a class="dropdown-item" href="{{ route('reseller.index') }}"><i class="bi bi-diagram-3"></i>Reseller portal</a></li>
+            @endif
         @if($kaybotVisible)
             <li><hr class="dropdown-divider"></li>
             <li class="kx-wallet-menu-head">KayBot launcher</li>
