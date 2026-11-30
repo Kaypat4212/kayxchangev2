@@ -315,19 +315,33 @@ class AdminSettingsController extends Controller
             return back()->with('error', 'Choose Production, Local diagnostics, or Off.');
         }
         $request->validate([
-            'blocked_countries' => ['sometimes', 'array'],
-            'blocked_countries.*' => ['string', 'regex:/^[A-Za-z]{2}$/'],
             'blocked_country_codes' => ['nullable', 'string', 'max:500'],
             'clear_settings' => ['sometimes', 'array'],
             'clear_settings.*' => ['string', 'max:100'],
         ]);
+
+        // Multi-selects are omitted by browsers when nothing is selected.
+        // Also tolerate a scalar/CSV value from older clients and admin forms.
         if (array_key_exists('blocked_country_codes', $data) || array_key_exists('blocked_countries', $data)) {
-            $selected = (array) ($data['blocked_countries'] ?? []);
+            $rawSelected = $request->input('blocked_countries', []);
+            if (is_string($rawSelected)) {
+                $rawSelected = preg_split('/[，,\s]+/u', strtoupper($rawSelected), -1, PREG_SPLIT_NO_EMPTY);
+            }
+            if (!is_array($rawSelected)) {
+                return back()->with('error', 'Choose blocked countries from the list or enter two-letter country codes.');
+            }
+            $selected = [];
+            foreach ($rawSelected as $code) {
+                if (!is_string($code) || !preg_match('/^[A-Za-z]{2}$/', $code)) {
+                    return back()->with('error', 'Blocked country entries must be two-letter ISO codes such as NG or US.');
+                }
+                $selected[] = strtoupper($code);
+            }
             $customCodes = preg_split('/[,\s]+/', strtoupper((string) ($data['blocked_country_codes'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
             foreach ($customCodes as $code) {
                 if (!preg_match('/^[A-Z]{2}$/', $code)) return back()->with('error', 'Use two-letter ISO country codes such as US, NG, or GB.');
             }
-            $codes = array_values(array_unique(array_map('strtoupper', array_merge($selected, $customCodes))));
+            $codes = array_values(array_unique(array_merge($selected, $customCodes)));
             $data['blocked_countries'] = json_encode($codes);
             unset($data['blocked_country_codes']);
         }
