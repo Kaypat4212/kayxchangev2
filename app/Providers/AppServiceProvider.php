@@ -111,8 +111,9 @@ class AppServiceProvider extends ServiceProvider
             View::share('homepageScrollFxEnabled', false);
         }
 
-        // Share homepage editable content with home/index views
-        View::composer(['home', 'index'], SiteContentComposer::class);
+        // The public footer is included across layouts; make its editable
+        // content available everywhere as well as on the homepage.
+        View::composer('*', SiteContentComposer::class);
         View::composer([
             'layout', 'layouts.app', 'buylayout', 'selllayout', 'usertransactionlayout',
             'kyclayout', 'buytradenavlayout', 'layouts.header', 'layouts.guest',

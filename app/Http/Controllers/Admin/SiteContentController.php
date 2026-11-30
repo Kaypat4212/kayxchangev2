@@ -4,12 +4,21 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\SiteContent;
+use App\Support\FooterContentDefaults;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SiteContentController extends Controller
 {
     public function index()
     {
+        $now = now();
+        $defaults = [];
+        foreach (FooterContentDefaults::items() as $key => [$label, $value]) {
+            $defaults[] = ['key' => $key, 'group' => 'footer', 'label' => $label, 'value' => $value, 'created_at' => $now, 'updated_at' => $now];
+        }
+        DB::table('site_contents')->insertOrIgnore($defaults);
+
         $sections = SiteContent::orderBy('group')->orderBy('id')->get()->groupBy('group');
         return view('admin.site-content.index', compact('sections'));
     }

@@ -285,6 +285,11 @@
               </a>
             </li>
             <li>
+              <a class="dropdown-item" href="{{ url('/admin/site-content#content-group-footer') }}">
+                <i class="bi bi-layout-text-window me-2"></i>Footer Links &amp; Contact
+              </a>
+            </li>
+            <li>
               <a class="dropdown-item @if(request()->is('admin/onboarding-content*')) active @endif" href="{{ route('admin.onboarding-content.index') }}">
                 <i class="bi bi-person-badge me-2"></i>User Onboarding
               </a>

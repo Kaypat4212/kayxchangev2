@@ -585,8 +585,28 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         {{-- ─── GENERAL ─────────────────────────────────────────────────── --}}
         <div id="group-general" class="kx-card group-section" style="display:none;">
             <h5 class="mb-3 fw-bold">⚙️ General</h5>
-            <div class="alert alert-info py-2 small mb-3"><i class="bi bi-camera-video me-1"></i>Set platform identity here: upload the shared logo above, rename the three themes, and manage footer social links. You can also save YouTube or Vimeo guide links for <code>/resources</code>.</div>
-            @foreach($grouped['general'] ?? [] as $row)
+            <div class="alert alert-info py-2 small mb-3"><i class="bi bi-camera-video me-1"></i>Set platform identity here: upload the shared logo above and rename the three themes. Guide video links for <code>/resources</code> are also managed here.</div>
+            @php
+                $generalRows = collect($grouped['general'] ?? []);
+                $footerSocialRows = $generalRows->filter(fn ($row) => str_starts_with((string) $row->key, 'social_'));
+                $generalRows = $generalRows->reject(fn ($row) => str_starts_with((string) $row->key, 'social_'));
+            @endphp
+
+            <section class="border rounded-3 p-3 mb-4" style="border-color:rgba(0,204,0,.28)!important;background:rgba(0,204,0,.035)" aria-labelledby="footer-social-settings-title">
+                <h6 id="footer-social-settings-title" class="fw-bold mb-1"><i class="bi bi-share-fill me-2 text-success"></i>Footer Social Links</h6>
+                <p class="small text-secondary mb-3">These addresses control the social icons shown in the public footer. Enter the full https link, then save settings.</p>
+                @foreach($footerSocialRows as $row)
+                <div class="field-row">
+                    <div>
+                        <div class="field-label">{{ $row->label ?? $row->key }}</div>
+                        @if($row->description)<div class="field-desc">{{ $row->description }}</div>@endif
+                    </div>
+                    <div class="field-input"><input type="url" inputmode="url" name="{{ $row->key }}" value="{{ $row->value ?? '' }}" placeholder="https://"></div>
+                </div>
+                @endforeach
+            </section>
+
+            @foreach($generalRows as $row)
             <div class="field-row">
                 <div>
                     <div class="field-label">{{ $row->label ?? $row->key }}

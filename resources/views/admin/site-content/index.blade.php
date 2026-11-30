@@ -46,7 +46,7 @@ textarea.kx-sc-input { resize: vertical; min-height: 80px; }
 <div class="kx-sc-wrap">
     <div class="container-xl">
         <h1 class="kx-sc-page-title"><i class="bi bi-pencil-square me-2" style="color:#00cc00"></i>Site Content Editor</h1>
-        <p class="kx-sc-page-sub">Edit homepage, about page, and footer content. Save changes to publish them on the site.</p>
+            <p class="kx-sc-page-sub">Edit homepage and About content. Footer links and contact details are in <a href="#content-group-footer" style="color:#72e979">Footer &amp; Contact</a>; footer social URLs are in <a href="{{ route('admin.settings.index') }}#general" style="color:#72e979">App Settings → General → Footer Social Links</a>.</p>
 
         @if(session('success'))
         <div class="kx-sc-alert"><i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}</div>
@@ -74,7 +74,7 @@ textarea.kx-sc-input { resize: vertical; min-height: 80px; }
 
             @foreach($sections as $group => $items)
             @php $g = $groupLabels[$group] ?? ['label' => ucfirst($group), 'icon' => 'bi-folder', 'cls' => '']; @endphp
-            <div class="kx-sc-card">
+            <div class="kx-sc-card" id="content-group-{{ Str::slug($group) }}">
                 <div class="kx-sc-group {{ $g['cls'] }}"><i class="bi {{ $g['icon'] }}"></i>{{ $g['label'] }}</div>
                 <div class="row g-3">
                     @foreach($items as $item)

@@ -1,4 +1,4 @@
-<footer class="kx-footer">
+<footer class="kx-footer" id="footer">
 @php
     $dbEmail = \App\Models\EmailSetting::current()->support_email;
     $supportEmail = $dbEmail ?: config('app.support_email');
@@ -16,12 +16,13 @@
         ? [
             ['dashboard', 'bi-grid-1x2-fill'], ['rates', 'bi-graph-up-arrow'],
             ['buy', 'bi-arrow-down-circle-fill'], ['sell', 'bi-arrow-up-circle-fill'],
-            ['transactions', 'bi-clock-history'],
+            ['transactions', 'bi-clock-history'], ['android', 'bi-google-play'],
         ]
-        : [['home', 'bi-house-fill'], ['rates', 'bi-graph-up-arrow'], ['login', 'bi-box-arrow-in-right'], ['register', 'bi-person-plus-fill']];
+        : [['home', 'bi-house-fill'], ['rates', 'bi-graph-up-arrow'], ['login', 'bi-box-arrow-in-right'], ['register', 'bi-person-plus-fill'], ['android', 'bi-google-play']];
     $footerAccountLinks = Auth::check()
         ? [['settings', 'bi-gear-fill'], ['referrals', 'bi-people-fill'], ['deposit', 'bi-wallet-fill'], ['withdraw', 'bi-cash-stack']]
         : [['guest', 'bi-person-fill']];
+    $footerCompanyLinks = [['about', 'bi-info-circle'], ['faqs', 'bi-question-circle'], ['blog', 'bi-journal-text'], ['privacy', 'bi-shield-lock'], ['terms', 'bi-file-earmark-text'], ['status', 'bi-activity']];
 @endphp
 <div class="kx-footer-inner container-xl">
     <div class="kx-footer-grid">
@@ -51,7 +52,7 @@
             <ul class="kx-footer-links">
                 @foreach($footerQuickLinks as [$key, $icon])
                     @if($footerEnabled('footer_quick_'.$key.'_enabled'))
-                    <li><a href="{{ $footerHref('footer_quick_'.$key.'_url', '/'.$key) }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_quick_'.$key.'_label', ucfirst($key)) }}</a></li>
+                    <li><a href="{{ $footerHref('footer_quick_'.$key.'_url', $key === 'android' ? '/app/android.apk' : '/'.$key) }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_quick_'.$key.'_label', ucfirst($key)) }}</a></li>
                     @endif
                 @endforeach
             </ul>
@@ -64,6 +65,17 @@
                 @foreach($footerAccountLinks as [$key, $icon])
                     @if($footerEnabled('footer_account_'.$key.'_enabled'))
                     <li><a href="{{ $footerHref('footer_account_'.$key.'_url', '/login') }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_account_'.$key.'_label', ucfirst($key)) }}</a></li>
+                    @endif
+                @endforeach
+            </ul>
+        </div>
+
+        <div class="kx-footer-col">
+            <h6 class="kx-footer-heading">{{ $footerValue('footer_company_heading', 'Company') }}</h6>
+            <ul class="kx-footer-links">
+                @foreach($footerCompanyLinks as [$key, $icon])
+                    @if($footerEnabled('footer_company_'.$key.'_enabled'))
+                    <li><a href="{{ $footerHref('footer_company_'.$key.'_url', '/'.$key) }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_company_'.$key.'_label', ucfirst($key)) }}</a></li>
                     @endif
                 @endforeach
             </ul>
@@ -111,7 +123,7 @@ body.light-mode .kx-footer { background: #0f1a0f; border-top-color: rgba(0,153,0
 .kx-footer-inner { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
 .kx-footer-grid {
     display: grid;
-    grid-template-columns: 1.8fr 1fr 1fr 1.2fr;
+    grid-template-columns: 1.6fr repeat(4, 1fr);
     gap: 40px;
     margin-bottom: 36px;
 }
