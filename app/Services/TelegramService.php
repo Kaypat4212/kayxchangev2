@@ -966,11 +966,11 @@ class TelegramService
                     if ($this->getState($chatId) !== 'sell_auto_proof'
                         || ($sellData['sell_mode'] ?? 'manual') !== 'auto'
                         || empty($sellData['provider_payment_id'])) {
-                        $this->sendMessage($chatId, 'Proof can only be skipped for a valid automated NOWPayments payment.');
+                        $this->sendMessage($chatId, 'Proof can only be skipped for a valid automated payment.');
                         return true;
                     }
                     $this->mergeData($chatId, ['proof' => null, 'txid' => null]);
-                    $this->showSellPayoutMethods($chatId, 'Automated payment address is ready. Proof is optional; NOWPayments will report payment status.');
+                    $this->showSellPayoutMethods($chatId, 'Automated payment address is ready. Proof is optional; payment status will update automatically.');
                     return true;
                 }
                 if ($data === 'sell_sender_wallet_skip') {
@@ -1282,7 +1282,7 @@ class TelegramService
         $manualAvailable = $this->sellReceiveAddress($coin, $network) !== '';
         $autoAvailable = $this->telegramAutoSellEnabled();
         $rows = [];
-        if ($autoAvailable) $rows[] = [['text' => '⚡ Automated · NOWPayments', 'callback_data' => 'sell_mode:auto']];
+        if ($autoAvailable) $rows[] = [['text' => '⚡ Automated', 'callback_data' => 'sell_mode:auto']];
         if ($manualAvailable) $rows[] = [['text' => '👤 Manual · admin review', 'callback_data' => 'sell_mode:manual']];
         $rows[] = [['text' => '✖ Cancel', 'callback_data' => 'cancel']];
         if (!$autoAvailable && !$manualAvailable) {
@@ -1293,7 +1293,7 @@ class TelegramService
         $this->setState($chatId, 'sell_mode');
         $this->sendMessage($chatId,
             "Choose how you want to send {$coin} ({$network}):\n\n" .
-            ($autoAvailable ? "⚡ *Automated:* NOWPayments creates the address and QR code and reports payment status. Proof is optional.\n" : '') .
+            ($autoAvailable ? "⚡ *Automated:* We create the address and QR code and update payment status automatically. Proof is optional.\n" : '') .
             ($manualAvailable ? "👤 *Manual:* send to our configured wallet and provide a transaction hash or proof photo for admin review." : ''),
             'Markdown', ['inline_keyboard' => $rows]);
     }
@@ -1334,9 +1334,9 @@ class TelegramService
         $this->setState($chatId, 'sell_amount');
         $instructions = $mode === 'manual'
             ? "Send only after checking the coin and network.\n📤 Manual receiving address: `{$address}`\nYour proof or transaction hash will be required for admin review."
-            : "NOWPayments will generate a fresh address and QR code after you confirm the amount. Proof will be optional.";
+            : "A fresh address and QR code will be generated after you confirm the amount. Proof will be optional.";
         $this->sendMessage($chatId,
-            "✅ *" . ($mode === 'auto' ? 'Automated NOWPayments' : 'Manual admin review') . " selected*\n\n" .
+            "✅ *" . ($mode === 'auto' ? 'Automated payment' : 'Manual admin review') . " selected*\n\n" .
             "{$instructions}\n\n💱 Sell rate: ₦" . number_format($rate, 2) . "/USD\n\n" .
             "Enter the USD amount you want to sell (minimum \$1):", 'Markdown');
 
@@ -1961,7 +1961,7 @@ class TelegramService
         $this->mergeData($chatId, ['crypto_deposit_settlement' => $preference]);
         $this->setState($chatId, 'crypto_deposit_amount');
         $settlementLabel = $preference === 'usd' ? 'USD crypto portfolio' : 'Naira wallet';
-        $this->sendMessage($chatId, "Enter the invoice value in USD (minimum is set by the active provider).\n\nAsset: *{$data['crypto_deposit_coin']} · {$data['crypto_deposit_network']}*\nSettlement: *{$settlementLabel}*\n\n_No funds are debited when a deposit invoice is created._", 'Markdown');
+        $this->sendMessage($chatId, "Enter the invoice value in USD (the minimum depends on the selected asset and network).\n\nAsset: *{$data['crypto_deposit_coin']} · {$data['crypto_deposit_network']}*\nSettlement: *{$settlementLabel}*\n\n_No funds are debited when a deposit invoice is created._", 'Markdown');
     }
 
     private function handleCryptoDepositAmountInput(int $chatId, string $text): void
@@ -2053,7 +2053,7 @@ class TelegramService
             "Status: *" . str_replace('_', ' ', ucfirst($providerStatus)) . "*\n" .
             ($received > 0 ? "Received: *" . number_format($received, 8, '.', '') . ' ' . strtoupper($deposit->currency) . "*\n" : '') .
             ($remaining !== null && (float) $remaining > 0 ? "Still due: *" . number_format((float) $remaining, 8, '.', '') . ' ' . strtoupper($deposit->currency) . "*\n" : '') .
-            ($status === 'awaiting_admin_review' ? "\nPayment confirmed; waiting for admin review before wallet credit." : ($status === 'completed' ? "\nYour wallet credit is complete." : "\nThe page will update after provider confirmation."));
+            ($status === 'awaiting_admin_review' ? "\nPayment confirmed; waiting for admin review before wallet credit." : ($status === 'completed' ? "\nYour wallet credit is complete." : "\nThe page will update after payment confirmation."));
         $this->sendMessage($chatId, $message, 'Markdown', ['inline_keyboard' => [[['text' => 'Refresh status', 'callback_data' => 'cmd_crypto_status']], [['text' => 'Open deposit page', 'url' => $this->telegramAppUrl() . '/wallet/deposit/' . $deposit->id . '/success']]]]);
     }
 
@@ -2712,7 +2712,7 @@ class TelegramService
             return;
         }
         if (!$this->telegramAutoSellEnabled()) {
-            $this->sendMessage($chatId, 'Automated NOWPayments receiving was switched off or is unavailable. Your order was not created. Please restart and choose Manual.');
+            $this->sendMessage($chatId, 'Automated receiving is switched off or temporarily unavailable. Your order was not created. Please restart and choose Manual.');
             $this->clearState($chatId);
             return;
         }
@@ -2724,7 +2724,7 @@ class TelegramService
             $payCurrency = $provider->paymentCurrencyCode($coin, $network);
             $minimum = $provider->minimumUsd($payCurrency);
             if ($minimum > 0 && $usdAmount < $minimum) {
-                $this->sendMessage($chatId, 'NOWPayments minimum for ' . $coin . ' (' . $network . ') is $' . number_format($minimum, 2) . '. Please enter a larger amount or restart and choose Manual.');
+                $this->sendMessage($chatId, 'The current minimum for ' . $coin . ' (' . $network . ') is $' . number_format($minimum, 2) . '. Please enter a larger amount or restart and choose Manual.');
                 $this->setState($chatId, 'sell_amount');
                 return;
             }
@@ -2751,7 +2751,7 @@ class TelegramService
             $this->showTelegramAutoSellPayment($chatId, $data);
         } catch (\Throwable $e) {
             Log::warning('Telegram NOWPayments sell address creation failed', ['chat_id' => $chatId, 'coin' => $coin, 'network' => $network, 'error' => $e->getMessage()]);
-            $this->sendMessage($chatId, 'NOWPayments could not create an address right now. No automated payment was issued. You can restart /sell and choose Manual, or try again later.');
+            $this->sendMessage($chatId, 'We could not create a payment address right now. No automated payment was issued. You can restart /sell and choose Manual, or try again later.');
             $this->clearState($chatId);
         }
     }
@@ -2764,25 +2764,25 @@ class TelegramService
         $amount = (string) ($data['provider_pay_amount'] ?? '');
         $currency = strtoupper((string) ($data['provider_pay_currency'] ?? $coin));
         if ($address === '' || $amount === '') {
-            $this->sendMessage($chatId, 'NOWPayments did not return complete payment instructions. No transfer has been requested. Please restart /sell.');
+            $this->sendMessage($chatId, 'Complete payment instructions were not available. No transfer has been requested. Please restart /sell.');
             $this->clearState($chatId);
             return;
         }
         $this->setState($chatId, 'sell_auto_proof');
         $this->sendMessage($chatId,
-            "⚡ *NOWPayments address ready*\n\n" .
+            "⚡ *Payment address ready*\n\n" .
             "🪙 Asset/network: *{$coin} ({$network})*\n" .
             "📤 Send exactly: *{$amount} {$currency}*\n" .
             "📬 Address: `{$address}`\n" .
             "💵 Sell quote: $" . number_format((float) ($data['usd_amount'] ?? 0), 2) . " → ₦" . number_format((float) ($data['naira_amount'] ?? 0), 2) . "\n\n" .
-            "NOWPayments will report the payment status. To attach optional proof, send a screenshot/photo here before continuing. Your NGN payout remains subject to platform review.",
+            "Payment status will update automatically. To attach optional proof, send a screenshot/photo here before continuing. Your NGN payout remains subject to platform review.",
             'Markdown', ['inline_keyboard' => [
                 [['text' => 'Continue without proof', 'callback_data' => 'sell_proof_skip']],
                 [['text' => 'Cancel', 'callback_data' => 'cancel']],
             ]]);
         $barcodePath = $this->getBarcodePathForWallet($address);
         if ($barcodePath) {
-            $this->sendPhoto($chatId, $barcodePath, "NOWPayments QR code · {$coin} ({$network})");
+            $this->sendPhoto($chatId, $barcodePath, "Payment QR code · {$coin} ({$network})");
             @unlink($barcodePath);
         }
     }
@@ -3178,7 +3178,7 @@ class TelegramService
                 "🔖 Ref: `{$trade->transaction_ref}`\n" .
                 "🪙 {$coin}: \$" . number_format($usd, 2) . "\n" .
                 "💴 Payout: ₦" . number_format($naira, 2) . "\n" .
-                "⏳ Status: *Pending Review*\n" . ($autoPaymentReady ? "⚡ NOWPayments payment status: *" . strtoupper((string) ($trade->provider_payment_status ?? 'waiting')) . "*\n\n" : "\n") .
+                "⏳ Status: *Pending Review*\n" . ($autoPaymentReady ? "⚡ Payment status: *" . strtoupper((string) ($trade->provider_payment_status ?? 'waiting')) . "*\n\n" : "\n") .
                 "We'll notify you once your trade is approved. Usually within 15–30 minutes.",
                 'Markdown');
 

@@ -335,7 +335,7 @@ class WalletController extends Controller
         $user = Auth::user();
         $wallet = $user->wallets()->whereKey($data['wallet_id'])->where('is_active', true)->firstOrFail();
         $coin = strtoupper((string) $wallet->currency);
-        if (!in_array($coin, $selling->supportedCoins(), true)) return back()->withErrors(['wallet_id' => 'That asset is not currently enabled for NOWPayments wallet sales.'])->withInput();
+        if (!in_array($coin, $selling->supportedCoins(), true)) return back()->withErrors(['wallet_id' => 'That asset is not currently enabled for automated wallet sales.'])->withInput();
 
         $pinResult = DB::transaction(function () use ($user, $data): ?string {
             $lockedUser = \App\Models\User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
@@ -385,13 +385,14 @@ class WalletController extends Controller
             ], $data['request_key']);
             return redirect()->route('wallet.crypto.sell.show', $conversion)->with('success', $conversion->status === 'completed'
                 ? 'Crypto sale completed and your Naira wallet was credited.'
-                : 'Crypto sale submitted. Your crypto is reserved while NOWPayments confirms the conversion.');
+                : 'Crypto sale submitted. Your crypto is reserved while the conversion is confirmed.');
         } catch (\Throwable $exception) {
             Log::warning('NOWPayments crypto wallet sell submission failed.', [
                 'user_id' => $user->id, 'coin' => $coin, 'exception_class' => $exception::class,
                 'message' => mb_substr($exception->getMessage(), 0, 240),
             ]);
-            return back()->withErrors(['amount' => $exception->getMessage()])->withInput($request->except('pin'));
+            $customerMessage = str_ireplace(['NOWPayments Custody', 'NOWPayments', 'Custody'], 'automated payment service', $exception->getMessage());
+            return back()->withErrors(['amount' => $customerMessage])->withInput($request->except('pin'));
         }
     }
 
@@ -489,7 +490,7 @@ class WalletController extends Controller
             $settlementPreference = $request->input('settlement_preference');
             if ($settlementPreference === 'ngn' && $this->cryptoWalletService->depositProviderLabel() !== 'NOWPayments') {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'settlement_preference' => 'Naira crypto deposits require the NOWPayments deposit service to be active. Choose a crypto wallet destination or try again later.',
+                    'settlement_preference' => 'Naira settlement is temporarily unavailable. Choose a crypto wallet destination or try again later.',
                 ]);
             }
             $currency = strtoupper($request->input('currency'));
@@ -756,7 +757,7 @@ class WalletController extends Controller
         }
         $amount = round((float) $data['amount'], 8);
         if (abs($amount - round($amount, 6)) > 0.00000001) {
-            return back()->withInput()->withErrors(['amount' => 'NOWPayments payouts support up to 6 decimal places for this request.']);
+            return back()->withInput()->withErrors(['amount' => 'Crypto withdrawals support up to 6 decimal places for this request.']);
         }
         try {
             [$withdrawal, $created] = DB::transaction(function () use ($user, $wallet, $amount, $network, $data, $currency) {

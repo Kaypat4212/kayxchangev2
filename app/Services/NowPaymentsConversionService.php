@@ -190,7 +190,7 @@ class NowPaymentsConversionService
                         ]);
                     } else {
                         $this->refundSource($conversion, 'Provider rejected the swap request.');
-                        throw new RuntimeException('NOWPayments could not start this swap. Your source balance has been restored.');
+                        throw new RuntimeException('We could not start this swap. Your source balance has been restored.');
                     }
                 } catch (\Throwable $e) {
                     if ($conversion->provider_conversion_id) {
@@ -214,11 +214,11 @@ class NowPaymentsConversionService
     public function submitWalletSell(User $user, Wallet $wallet, float $amount, array $quote, string $requestKey): Conversion
     {
         if (!$this->provider->isWalletSellReady()) {
-            throw new RuntimeException('NOWPayments wallet selling is currently disabled or not fully configured.');
+            throw new RuntimeException('Automated wallet selling is currently unavailable.');
         }
         $this->provider->prepareCustodyAccess();
         $coin = strtoupper((string) $wallet->currency);
-        if (!$this->supportsCoin($coin)) throw new RuntimeException('This asset is not enabled for NOWPayments wallet sales.');
+        if (!$this->supportsCoin($coin)) throw new RuntimeException('This asset is not enabled for automated wallet sales.');
         $amount = round($amount, 8);
         if ($amount <= 0) throw new RuntimeException('Enter a valid amount to sell.');
 
@@ -256,7 +256,7 @@ class NowPaymentsConversionService
                         'user_id' => $user->id, 'asset' => $coin, 'network' => $network,
                         'requested_amount' => $amount, 'provider_available' => $providerAvailable, 'wallet_liabilities' => $liabilities,
                     ]);
-                    throw new RuntimeException('NOWPayments Custody reserves do not currently cover ' . $coin . ' wallet balances. Your crypto is unchanged; please try later or contact support.');
+                    throw new RuntimeException('Available reserves do not currently cover ' . $coin . ' wallet balances. Your crypto is unchanged; please try later or contact support.');
                 }
 
                 $conversion = DB::transaction(function () use ($user, $source, $coin, $network, $amount, $quote, $requestKey, $fromProviderCode, $toProviderCode): Conversion {
@@ -310,7 +310,7 @@ class NowPaymentsConversionService
                     if ($externalId === '') {
                         $conversion->update([
                             'status' => 'processing', 'provider_status' => $status,
-                            'failure_reason' => 'NOWPayments may have accepted the sale but returned no conversion ID. The crypto remains reserved until it is reconciled.',
+                            'failure_reason' => 'The sale may have started, but its confirmation is delayed. The crypto remains reserved until the request is reconciled.',
                             'cryptomus_response' => array_merge($conversion->cryptomus_response ?? [], ['provider_response' => $response]),
                         ]);
                     } else {
@@ -322,10 +322,10 @@ class NowPaymentsConversionService
                     }
                 } catch (NowPaymentsApiException $exception) {
                     if ($exception->httpStatus === 0 || $exception->httpStatus >= 500) {
-                        $conversion->update(['status' => 'processing', 'failure_reason' => 'NOWPayments response is uncertain. The reserved amount will be reconciled before any refund or Naira credit.']);
+                        $conversion->update(['status' => 'processing', 'failure_reason' => 'The sale status is still being confirmed. The reserved amount will be reconciled before any refund or Naira credit.']);
                     } else {
-                        $this->refundSource($conversion, 'NOWPayments rejected the wallet sale.');
-                        throw new RuntimeException('NOWPayments could not start the wallet sale. Your crypto balance has been restored.');
+                        $this->refundSource($conversion, 'The wallet sale could not be completed.');
+                        throw new RuntimeException('We could not start the wallet sale. Your crypto balance has been restored.');
                     }
                 } catch (\Throwable $exception) {
                     if ($conversion->provider_conversion_id) {
@@ -368,7 +368,7 @@ class NowPaymentsConversionService
             $providerAmount = $payload['amount_to'] ?? $payload['to_amount'] ?? $payload['received_amount'] ?? null;
             if (!is_numeric($providerAmount) || (float) $providerAmount <= 0) {
                 $conversion->status = 'processing';
-                $conversion->failure_reason = 'NOWPayments marked the conversion successful without a usable destination amount. Funds remain reserved pending review.';
+                $conversion->failure_reason = 'The conversion completed without a usable destination amount. Funds remain reserved pending review.';
                 $conversion->save();
                 return;
             }
@@ -432,7 +432,7 @@ class NowPaymentsConversionService
 
         if (in_array($status, ['failed', 'rejected', 'cancelled', 'canceled'], true)) {
             $conversion->save();
-            $this->refundSource($conversion, 'NOWPayments reported the conversion as ' . $status . '.');
+            $this->refundSource($conversion, 'The conversion could not be completed (' . $status . ').');
             return;
         }
 
@@ -452,7 +452,7 @@ class NowPaymentsConversionService
             $naira = round($netUsdt * $ngnRate, 2);
             if ($netUsdt <= 0 || $ngnRate <= 0 || $naira <= 0) {
                 $locked->status = 'processing';
-                $locked->failure_reason = 'NOWPayments completed the crypto conversion, but a valid Naira settlement amount could not be calculated. Admin review is required.';
+                $locked->failure_reason = 'The crypto conversion completed, but a valid Naira settlement amount could not be calculated. Admin review is required.';
                 $locked->cryptomus_response = array_merge($locked->cryptomus_response ?? [], [
                     'actual_provider_output_usdt' => round($providerUsdtOutput, 8),
                     'settlement_status' => 'needs_admin_review',
@@ -546,7 +546,7 @@ class NowPaymentsConversionService
         if (!$code && in_array(strtoupper($coin), ['BTC','XRP','DOGE','LTC','ADA','TON'], true) && strtoupper($network) === strtoupper($coin)) {
             $code = strtolower($coin);
         }
-        if (!$code) throw new RuntimeException('The selected coin wallet has no supported NOWPayments network.');
+        if (!$code) throw new RuntimeException('The selected coin wallet has no supported network.');
         return $code;
     }
 

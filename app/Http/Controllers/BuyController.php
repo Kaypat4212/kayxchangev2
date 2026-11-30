@@ -267,37 +267,27 @@ class BuyController extends Controller
             'disable_web_page_preview' => false,
         ];
 
-        // Log payload for debugging
-        Log::debug('Telegram payload', [
-            'trade_id' => $trade->id,
-            'url' => $url,
-            'payload' => $payload
-        ]);
-
         // Primary method: HTTP client
         try {
-            $response = Http::withOptions([
-                'verify' => 'C:\xampp\php\extras\ssl\cacert.pem',
-                'timeout' => 15,
-            ])->retry(5, 2000)->post($url, $payload);
-            if ($response->successful()) {
+            // Use the host's default CA store; never hard-code a developer machine path.
+            $response = Http::withOptions(['verify' => true])->timeout(15)->retry(2, 500)->post($url, $payload);
+            if ($response->successful() && $response->json('ok')) {
                 Log::info('Telegram notification sent successfully via Http', [
                     'trade_id' => $trade->id,
                     'chat_id' => $chatId,
-                    'response' => $response->json()
                 ]);
                 return true;
             } else {
                 Log::error('Telegram notification failed via Http', [
                     'trade_id' => $trade->id,
                     'status' => $response->status(),
-                    'response' => $response->body()
+                    'telegram_error' => $response->json('description'),
                 ]);
             }
         } catch (\Exception $e) {
             Log::error('Telegram notification failed via Http: ' . $e->getMessage(), [
                 'trade_id' => $trade->id,
-                'exception' => $e->getTraceAsString()
+                'exception' => get_class($e),
             ]);
         }
 
@@ -305,10 +295,9 @@ class BuyController extends Controller
         try {
             Log::info('Attempting Telegram notification via HTTP', [
                 'trade_id' => $trade->id,
-                'url' => $url
             ]);
 
-            $response = Http::timeout(15)
+            $response = Http::withOptions(['verify' => true])->timeout(15)
                 ->withHeaders(['Content-Type' => 'application/json'])
                 ->post($url, $payload);
 
@@ -329,7 +318,7 @@ class BuyController extends Controller
         } catch (\Exception $e) {
             Log::error('Telegram notification failed via HTTP: ' . $e->getMessage(), [
                 'trade_id' => $trade->id,
-                'exception' => $e->getTraceAsString()
+                'exception' => get_class($e),
             ]);
         }
 

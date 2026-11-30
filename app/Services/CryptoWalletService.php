@@ -448,12 +448,11 @@ class CryptoWalletService
     private function notifyUserDepositAwaitingReview(CryptoDeposit $deposit, float $receivedAmount, string $provider, string $providerStatus): void
     {
         try {
-            $providerName = $provider === 'nowpayments' ? 'NOWPayments' : ucfirst($provider ?: 'Payment provider');
             \App\Models\Notification::createForUser(
                 (int)$deposit->user_id,
                 'success',
                 'Crypto payment confirmed',
-                $providerName . ' confirmed ' . number_format($receivedAmount, 8, '.', '') . ' ' . strtoupper($deposit->currency)
+                'We confirmed receipt of ' . number_format($receivedAmount, 8, '.', '') . ' ' . strtoupper($deposit->currency)
                     . ' for your deposit. You do not need to send more for this invoice. Your wallet will be updated after admin review.',
                 ['type'=>'crypto_deposit_review','deposit_id'=>$deposit->id,'provider'=>$provider,'provider_status'=>$providerStatus,'received_amount'=>$receivedAmount,'currency'=>strtoupper($deposit->currency)]
             );
@@ -756,7 +755,7 @@ class CryptoWalletService
             'BNB'=>['BEP20'=>'bnbbsc'], 'SOL'=>['SOL'=>'sol'], 'LTC'=>['LTC'=>'ltc'],
         ];
         $code = $map[strtoupper($currency)][strtoupper($network)] ?? null;
-        if (!$code) throw new \RuntimeException('That asset and network combination is not supported by NOWPayments.');
+        if (!$code) throw new \RuntimeException('That asset and network combination is not currently supported.');
         return $code;
     }
 }

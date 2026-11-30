@@ -12,19 +12,19 @@
 <main class="cws-page">
     <a class="text-success text-decoration-none small" href="{{ route('wallet.crypto') }}"><i class="bi bi-arrow-left me-1"></i>Crypto portfolio</a>
     <section class="cws-panel mt-3">
-        <div class="cws-kicker">NOWPayments Custody</div>
+        <div class="cws-kicker">Automated crypto sale</div>
         <h1 class="h2 fw-bold mt-2 mb-2">Sell crypto from your wallet</h1>
-        <p class="cws-muted mb-4">Choose an asset already in your KayXchange wallet. We convert it through NOWPayments Custody and credit your Naira wallet after the provider confirms the conversion.</p>
+        <p class="cws-muted mb-4">Choose an asset already in your KayXchange wallet. We process the sale and credit your Naira wallet after the conversion is confirmed.</p>
 
         @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
         @if($errors->any())<div class="alert alert-danger">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
         @if(!$providerReady)
-            <div class="cws-warning"><strong>Temporarily unavailable.</strong> NOWPayments wallet selling is switched on, but Custody credentials or conversion access are not ready. Your wallet balance has not changed. Contact support.</div>
+            <div class="cws-warning"><strong>Temporarily unavailable.</strong> Automated wallet selling is enabled but is not ready right now. Your wallet balance has not changed. Contact support.</div>
         @elseif(!$marketFresh)
             <div class="cws-warning"><strong>Live prices are temporarily unavailable.</strong> You can review your balance, but selling will be enabled when fresh market quotes return.</div>
         @elseif($wallets->isEmpty())
-            <div class="cws-warning">No NOWPayments-supported crypto wallets are currently available on your account.</div>
+            <div class="cws-warning">No supported crypto wallets are currently available on your account.</div>
         @endif
 
         <form method="POST" action="{{ route('wallet.crypto.sell.submit') }}" id="cryptoSellForm">
@@ -58,7 +58,7 @@
                 <div class="cws-row"><span>Sell limits</span><strong>${{ number_format($minimumUsd, 2) }} – ${{ number_format($maximumUsd, 2) }} USD equivalent</strong></div>
             </div>
 
-            <div class="cws-help mt-3"><i class="bi bi-shield-check me-1"></i>Your crypto is reserved while NOWPayments processes the conversion. We credit NGN only after provider success. If NOWPayments rejects the request, your crypto is restored. Quotes can change before confirmation.</div>
+            <div class="cws-help mt-3"><i class="bi bi-shield-check me-1"></i>Your crypto is reserved while the conversion is processing. We credit NGN after the sale is confirmed. If the conversion fails, your crypto is restored. Quotes can change before confirmation.</div>
 
             <label class="cws-label" for="pin">Transaction PIN</label>
             <input class="cws-field" type="password" id="pin" name="pin" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4" placeholder="Enter your 4-digit PIN" required>
@@ -88,7 +88,7 @@
         const usd = value * price;
         const ngn = usd * ngnRate * Math.max(0, 1 - fee / 100);
         estimateNgn.textContent = `₦${fmt.format(ngn || 0)}`;
-        estimateUsd.textContent = value > 0 && price > 0 ? `${value.toFixed(8)} ${coin} ≈ $${usd.toFixed(2)} before estimated fees · final amount uses NOWPayments settlement` : 'Enter an amount to see the estimate.';
+    estimateUsd.textContent = value > 0 && price > 0 ? `${value.toFixed(8)} ${coin} ≈ $${usd.toFixed(2)} before estimated fees · final amount uses the confirmed settlement` : 'Enter an amount to see the estimate.';
     }
     select?.addEventListener('change', refreshQuote);
     amount?.addEventListener('input', refreshQuote);

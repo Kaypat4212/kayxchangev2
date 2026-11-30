@@ -113,7 +113,7 @@
     <div class="sell-hero">
         <div class="sell-hero-icon"><i class="bi bi-send-fill"></i></div>
         <h1>{{ $automaticAddress ? 'Send Crypto Securely' : 'Send Crypto &amp; Upload Proof' }}</h1>
-        <p>{{ $automaticAddress ? 'A unique NOWPayments address was generated for this sell request.' : 'Send the exact amount to the wallet below, then upload your transaction receipt.' }}</p>
+        <p>{{ $automaticAddress ? 'A unique payment address was generated for this sell request.' : 'Send the exact amount to the wallet below, then upload your transaction receipt.' }}</p>
     </div>
 
     {{-- Progress --}}
@@ -167,16 +167,16 @@
                 <div class="kx-timer-text">Rate locked — expires in:</div>
                 <div class="kx-timer-count" id="timerDisplay">15:00</div>
             </div>@else
-            <div class="kx-alert" style="background:rgba(0,204,0,.08);border:1px solid rgba(0,204,0,.2);color:#bde8c5"><i class="bi bi-shield-check"></i><span>NOWPayments will confirm the transfer. Do not send a different coin or network. Your Naira payout is still reviewed by an admin.</span></div>
+            <div class="kx-alert" style="background:rgba(0,204,0,.08);border:1px solid rgba(0,204,0,.2);color:#bde8c5"><i class="bi bi-shield-check"></i><span>Your transfer will be confirmed automatically. Send only the selected coin on the selected network. Your Naira payout is still reviewed by an admin.</span></div>
             @endif
         </div>
     </div>
 
     {{-- Wallet Address --}}
     <div class="kx-card">
-        <div class="kx-card-hd">
-            <div class="hico"><i class="bi bi-wallet2"></i></div>
-            <div><h5>{{ $automaticAddress ? 'NOWPayments Receive Address' : 'Wallet Address' }}</h5><p>Send <strong style="color:#00cc00">{{ $automaticAddress ? number_format((float)$providerPayAmount,8).' '.strtoupper((string)$providerPayCurrency) : '$'.number_format($amountInUsd,2).' of '.$coin }}</strong> to this address</p></div>
+            <div class="kx-card-hd">
+                <div class="hico"><i class="bi bi-wallet2"></i></div>
+                <div><h5>{{ $automaticAddress ? 'Payment Address' : 'Wallet Address' }}</h5><p>Send <strong style="color:#00cc00">{{ $automaticAddress ? number_format((float)$providerPayAmount,8).' '.strtoupper((string)$providerPayCurrency) : '$'.number_format($amountInUsd,2).' of '.$coin }}</strong> to this address</p></div>
         </div>
         <div class="kx-card-bd">
             <div class="kx-wallet-box">
@@ -198,8 +198,8 @@
 
     @if($automaticAddress)
     <div class="kx-card">
-        <div class="kx-card-hd"><div class="hico"><i class="bi bi-activity"></i></div><div><h5>Provider payment instructions</h5><p>Pay the exact quoted amount on the selected network</p></div></div>
-        <div class="kx-card-bd"><div class="kx-alert" style="background:rgba(0,204,0,.08);border:1px solid rgba(0,204,0,.2);color:#bde8c5"><i class="bi bi-info-circle-fill"></i><span>After continuing, you can finish the payout details. NOWPayments will update this payment status automatically. Admin approval is still required before your Naira payout.</span></div>
+        <div class="kx-card-hd"><div class="hico"><i class="bi bi-activity"></i></div><div><h5>Automated payment instructions</h5><p>Pay the exact quoted amount on the selected network</p></div></div>
+        <div class="kx-card-bd"><div class="kx-alert" style="background:rgba(0,204,0,.08);border:1px solid rgba(0,204,0,.2);color:#bde8c5"><i class="bi bi-info-circle-fill"></i><span>After continuing, you can finish the payout details. Your payment status will update automatically. Admin approval is still required before your Naira payout.</span></div>
         <form method="POST" action="{{ route('sell.postStep2') }}">@csrf<button type="submit" class="kx-btn"><i class="bi bi-arrow-right-circle-fill"></i><span>Continue to Payout Details</span></button></form></div>
     </div>
     @else

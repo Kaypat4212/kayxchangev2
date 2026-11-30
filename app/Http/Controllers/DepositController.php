@@ -489,7 +489,7 @@ class DepositController extends Controller
     {
         if ($request->input('payment_method') === 'crypto_transfer') {
             return redirect()->route('wallet.deposit')
-                ->with('info', 'Crypto deposits now use the secure crypto deposit flow, with NOWPayments or the configured manual wallet option.');
+                ->with('info', 'Crypto deposits now use the secure crypto deposit flow with automated or manual payment options.');
         }
         $walletLookup = collect($this->getConfiguredCryptoWallets())->keyBy('key');
 
@@ -677,36 +677,27 @@ class DepositController extends Controller
             'disable_web_page_preview' => false,
         ];
 
-        Log::debug('Telegram payload', [
-            'deposit_id' => $deposit->id,
-            'url' => $url,
-            'payload' => $payload
-        ]);
-
         // Primary method: HTTP client
         try {
-            $response = Http::withOptions([
-                'verify' => 'C:\xampp\php\extras\ssl\cacert.pem',
-                'timeout' => 15,
-            ])->retry(3, 1000)->post($url, $payload);
-            if ($response->successful()) {
+            // Use the host's trusted CA store; do not pin a Windows development path.
+            $response = Http::withOptions(['verify' => true])->timeout(15)->retry(2, 500)->post($url, $payload);
+            if ($response->successful() && $response->json('ok')) {
                 Log::info('Telegram notification sent successfully via Http', [
                     'deposit_id' => $deposit->id,
                     'chat_id' => $chatId,
-                    'response' => $response->json()
                 ]);
                 return true;
             } else {
                 Log::error('Telegram notification failed via Http', [
                     'deposit_id' => $deposit->id,
                     'status' => $response->status(),
-                    'response' => $response->body()
+                    'telegram_error' => $response->json('description'),
                 ]);
             }
         } catch (\Exception $e) {
             Log::error('Telegram notification failed via Http: ' . $e->getMessage(), [
                 'deposit_id' => $deposit->id,
-                'exception' => $e->getTraceAsString()
+                'exception' => get_class($e),
             ]);
         }
 
@@ -714,7 +705,6 @@ class DepositController extends Controller
         try {
             Log::info('Attempting Telegram notification via cURL', [
                 'deposit_id' => $deposit->id,
-                'url' => $url
             ]);
             $ch = curl_init($url);
             curl_setopt($ch, CURLOPT_POST, true);
@@ -723,13 +713,14 @@ class DepositController extends Controller
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
             curl_setopt($ch, CURLOPT_TIMEOUT, 15);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
-            curl_setopt($ch, CURLOPT_CAINFO, 'C:\xampp\php\extras\ssl\cacert.pem');
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
             $result = curl_exec($ch);
             $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $curlError = curl_error($ch);
             curl_close($ch);
 
-            if ($httpCode === 200 && json_decode($result, true)['ok']) {
+            $telegramResponse = json_decode((string) $result, true);
+            if ($httpCode === 200 && ($telegramResponse['ok'] ?? false)) {
                 Log::info('Telegram notification sent successfully via cURL', [
                     'deposit_id' => $deposit->id,
                     'chat_id' => $chatId,

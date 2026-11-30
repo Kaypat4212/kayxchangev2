@@ -15,7 +15,7 @@ class BuyCryptoRequest extends FormRequest
     public function rules()
     {
         $coin = strtoupper(trim((string) $this->input('coin')));
-        $network = $this->input('network');
+        $network = strtoupper(trim((string) $this->input('network')));
         $configuredCoins = app(\App\Services\CryptoTradeRateService::class)->configuredCoins();
         $networks = app(\App\Services\CryptoDepositConfiguration::class)->assets()[$coin]['networks'] ?? [];
 
@@ -41,10 +41,15 @@ class BuyCryptoRequest extends FormRequest
     protected function isValidWalletAddress($address, $coin, $network)
     {
         $address = trim($address);
+        $network = strtoupper(trim((string) $network));
+        if ($coin === 'BTC' && in_array($network, ['BTC', 'BITCOIN'], true)) {
+            // Bitcoin legacy/P2SH Base58 addresses and native SegWit/Taproot bech32 addresses.
+            return (bool) preg_match('/^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/', $address)
+                || (bool) preg_match('/^bc1[ac-hj-np-z02-9]{39,59}$/i', $address);
+        }
         $patterns = [
-            'BTC' => ['Bitcoin' => '/^(1|3|bc1)[A-Za-z0-9]{25,74}$/'],
-            'ETH' => ['Ethereum' => '/^0x[a-fA-F0-9]{40}$/', 'ERC20' => '/^0x[a-fA-F0-9]{40}$/'],
-            'USDT' => ['Tron' => '/^T[A-Za-z0-9]{33}$/', 'TRC20' => '/^T[A-Za-z0-9]{33}$/', 'ERC20' => '/^0x[a-fA-F0-9]{40}$/', 'BEP20' => '/^0x[a-fA-F0-9]{40}$/'],
+            'ETH' => ['ETHEREUM' => '/^0x[a-fA-F0-9]{40}$/', 'ERC20' => '/^0x[a-fA-F0-9]{40}$/'],
+            'USDT' => ['TRON' => '/^T[A-Za-z0-9]{33}$/', 'TRC20' => '/^T[A-Za-z0-9]{33}$/', 'ERC20' => '/^0x[a-fA-F0-9]{40}$/', 'BEP20' => '/^0x[a-fA-F0-9]{40}$/'],
             'USDC' => ['ERC20' => '/^0x[a-fA-F0-9]{40}$/', 'BEP20' => '/^0x[a-fA-F0-9]{40}$/'],
             'LTC' => ['LTC' => '/^(L|M|3)[1-9A-HJ-NP-Za-km-z]{25,34}$|^ltc1[0-9ac-hj-np-z]{20,60}$/i'],
         ];

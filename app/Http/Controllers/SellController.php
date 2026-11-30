@@ -350,7 +350,7 @@ class SellController extends Controller
                 $providerCurrency = $provider->paymentCurrencyCode($coin, $network);
                 $minimumUsd = $provider->minimumUsd($providerCurrency);
                 if ($minimumUsd > 0 && $usdAmount < $minimumUsd) {
-                    return back()->withErrors(['amount' => 'NOWPayments requires at least $' . number_format($minimumUsd, 2) . ' for this coin and network.'])->withInput();
+                    return back()->withErrors(['amount' => 'The minimum for this coin and network is $' . number_format($minimumUsd, 2) . '.'])->withInput();
                 }
                 $providerOrderId = 'sell_' . Str::lower(Str::random(24));
                 $payment = $provider->createPayment(

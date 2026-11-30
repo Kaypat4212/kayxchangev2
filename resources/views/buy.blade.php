@@ -400,28 +400,14 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         setTimeout(() => { t.style.display = 'none'; }, 3500);
     }
 
-    // Log errors silently
-    async function logErr(msg, details) {
-        try {
-            await fetch('/log-error', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                },
-                body: JSON.stringify({ message: msg, details: details })
-            });
-        } catch(e) {}
-    }
-
     // Wallet validation
     async function validateWallet(address, coin, network) {
         if (!address) return { valid: false };
         address = address.trim();
-        if (coin === 'BTC') return { valid: /^(1|3)[1-9A-HJ-NP-Za-km-z]{25,34}$|^bc1[ac-hj-np-z02-9]{11,71}$/i.test(address) };
+        if (coin === 'BTC' && ['BTC', 'BITCOIN'].includes(String(network).toUpperCase())) return { valid: /^[13][1-9A-HJ-NP-Za-km-z]{25,34}$/.test(address) || /^bc1[ac-hj-np-z02-9]{39,59}$/i.test(address), message: 'Use a valid Bitcoin address starting with 1, 3, or bc1.' };
         if (coin === 'LTC') return { valid: /^(L|M|3)[1-9A-HJ-NP-Za-km-z]{25,34}$|^ltc1[0-9ac-hj-np-z]{20,60}$/i.test(address) };
-        if (['ETH','USDC'].includes(coin) || (['USDT'].includes(coin) && ['ERC20','BEP20'].includes(network))) return { valid: /^0x[a-fA-F0-9]{40}$/.test(address) };
-        if (coin === 'USDT' && ['Tron','TRC20'].includes(network)) return { valid: /^T[A-Za-z0-9]{33}$/.test(address) };
+        if (['ETH','USDC'].includes(coin) || (['USDT'].includes(coin) && ['ERC20','BEP20'].includes(String(network).toUpperCase()))) return { valid: /^0x[a-fA-F0-9]{40}$/.test(address), message: 'Use a valid 42-character EVM address starting with 0x for this network.' };
+        if (coin === 'USDT' && ['TRON','TRC20'].includes(String(network).toUpperCase())) return { valid: /^T[A-Za-z0-9]{33}$/.test(address), message: 'Use a valid TRON address starting with T for the TRC20 network.' };
         return { valid: /^[A-Za-z0-9:_-]{20,128}$/.test(address) };
     }
 
@@ -626,10 +612,14 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         walletInput.classList.remove('border-danger');
         networkSelect.classList.remove('border-danger');
 
-        // Async validate (silent — server will catch invalid)
-        validateWallet(wallet, selectedCoin, network).then(function(v) {
-            if (!v.valid) logErr('Client wallet validation failed', { coin: selectedCoin, network, address: wallet });
-        });
+        // Check locally before submitting; the server repeats this validation as the authority.
+        const validation = await validateWallet(wallet, selectedCoin, network);
+        if (!validation.valid) {
+            showToast(validation.message || `Enter a valid ${selectedCoin} wallet address for ${network}.`, 'error');
+            walletInput.classList.add('border-danger');
+            walletInput.focus();
+            return;
+        }
 
         submitButton.disabled = true;
         submitButtonText.textContent = 'Processing...';
