@@ -38,7 +38,7 @@ body.light-mode .kwd-page{--kwd-text:#14231a;--kwd-muted:#687b71;color:#17261e}b
             </div>
         </div>
         <div class="kwd-trust-row position-relative" style="z-index:1">
-                    <span class="kwd-trust"><i class="bi bi-shield-check"></i>Admin approval and provider verification before payout</span>
+                    <span class="kwd-trust"><i class="bi bi-shield-check"></i>Admin approval and transfer checks before payout</span>
             <span class="kwd-trust"><i class="bi bi-diagram-3"></i>Network matched to your wallet</span>
             <span class="kwd-trust"><i class="bi bi-hourglass-split"></i>Pending requests reduce available balance</span>
         </div>

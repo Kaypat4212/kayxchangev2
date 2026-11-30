@@ -58,16 +58,16 @@
     </section>
 
     <section class="dc-card" id="crypto-deposits">
-        <div class="dc-section-head"><div><h2><i class="bi bi-currency-bitcoin me-2 text-info"></i>Crypto deposits</h2><div class="dc-sub">Live provider invoices and manually reviewed transfers</div></div><a class="dc-view" href="{{ route('wallet.deposit') }}">New crypto deposit <i class="bi bi-arrow-up-right"></i></a></div>
+        <div class="dc-section-head"><div><h2><i class="bi bi-currency-bitcoin me-2 text-info"></i>Crypto deposits</h2><div class="dc-sub">Track crypto transfers and wallet credits</div></div><a class="dc-view" href="{{ route('wallet.deposit') }}">New crypto deposit <i class="bi bi-arrow-up-right"></i></a></div>
         @if($cryptoDeposits->isEmpty())<div class="dc-empty"><i class="bi bi-wallet2"></i><strong>No crypto deposits match this view</strong><div class="dc-sub">Create an invoice to track pending confirmations and wallet credits here.</div></div>
         @else
         <div class="dc-table-wrap"><table class="dc-table"><thead><tr><th>Asset / Network</th><th>Invoice value</th><th>Received</th><th>Status</th><th>Reference / TxID</th><th>Created</th><th></th></tr></thead><tbody>
-        @foreach($cryptoDeposits as $deposit)@php($network=data_get($deposit->payment_data,'deposit_input.network') ?: $deposit->wallet?->network ?: '—')@php($provider=data_get($deposit->payment_data,'provider') ?: data_get($deposit->payment_data,'_provider'))<tr>
-            <td><span class="dc-amount">{{ strtoupper($deposit->currency) }}</span><div class="dc-sub">{{ $network }}{{ $provider?' · '.strtoupper($provider):'' }}</div></td>
+        @foreach($cryptoDeposits as $deposit)@php($network=data_get($deposit->payment_data,'deposit_input.network') ?: $deposit->wallet?->network ?: '—')<tr>
+            <td><span class="dc-amount">{{ strtoupper($deposit->currency) }}</span><div class="dc-sub">{{ $network }}</div></td>
             <td>${{ number_format((float)$deposit->expected_amount,2) }}<div class="dc-sub">Invoice USD value</div></td>
             <td>{{ $deposit->received_amount ? rtrim(rtrim(number_format((float)$deposit->received_amount,8),'0'),'.').' '.strtoupper($deposit->currency) : '—' }}@if($deposit->ngn_credited_amount)<div class="dc-sub">₦{{ number_format((float)$deposit->ngn_credited_amount,2) }} credited</div>@endif</td>
             <td><span class="dc-pill {{ strtolower($deposit->status) }}">{{ ucwords(str_replace('_',' ',$deposit->status)) }}</span></td>
-            <td class="dc-ref">{{ data_get($deposit->payment_data,'provider_payment_id') ? 'Provider '.data_get($deposit->payment_data,'provider_payment_id') : 'DEP-'.$deposit->id }}@if($deposit->transaction_hash)<div class="dc-sub">Tx {{ \Illuminate\Support\Str::limit($deposit->transaction_hash,22) }}</div>@endif</td>
+            <td class="dc-ref">DEP-{{ $deposit->id }}@if($deposit->transaction_hash)<div class="dc-sub">Tx {{ \Illuminate\Support\Str::limit($deposit->transaction_hash,22) }}</div>@endif</td>
             <td>{{ $deposit->created_at?->format('M d, Y') }}<div class="dc-sub">{{ $deposit->created_at?->format('H:i') }}</div></td>
             <td><a class="dc-view" href="{{ route('wallet.deposit.success',$deposit->id) }}">Details <i class="bi bi-arrow-up-right"></i></a></td>
         </tr>@endforeach

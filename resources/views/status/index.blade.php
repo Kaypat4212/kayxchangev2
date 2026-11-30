@@ -13,7 +13,7 @@
     <header class="kx-status-hero">
         <div class="kx-status-kicker"><i class="bi bi-activity me-1"></i> KayXchange status</div>
         <h1 class="kx-status-title">Service availability</h1>
-        <p class="kx-status-copy">Check which platform services are currently enabled. A service marked enabled may still take time to complete when a payment provider or blockchain is confirming a transaction.</p>
+        <p class="kx-status-copy">See which services are available. Crypto transfers can take longer while the network confirms a transaction.</p>
         <div class="kx-status-summary"><i class="bi {{ $maintenance ? 'bi-tools' : 'bi-check-circle-fill' }}"></i>{{ $maintenance ? 'Platform maintenance is active' : 'Platform is available' }}</div>
     </header>
     <section class="kx-status-grid" aria-label="Platform service availability">

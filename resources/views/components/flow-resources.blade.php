@@ -12,7 +12,7 @@
         ],
         'deposit' => [
             'title' => 'Depositing crypto', 'intro' => 'Create a fresh payment request for the coin and network you plan to use.',
-            'steps' => ['Choose the asset, network, and invoice value.', 'Copy the address and exact crypto amount from the deposit status page.', 'Wait for provider confirmation; the wallet is updated after confirmation and any required review.'],
+            'steps' => ['Choose the asset, network, and invoice value.', 'Copy the address and exact crypto amount from the deposit status page.', 'Wait for the transfer to be confirmed. Any required review happens before your wallet is credited.'],
             'note' => 'Your saved settlement preference determines whether a confirmed deposit stays in its crypto wallet or converts to Naira. Always match the network exactly.',
         ],
         default => [

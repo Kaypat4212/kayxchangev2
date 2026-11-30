@@ -169,14 +169,13 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         </ol>
     </div>
 
-    {{-- Cryptomus Partnership --}}
     <div class="crypto-partner">
         <div class="crypto-partner-logo">
-            <img src="{{ asset('assets/img/cryptomus-logo.svg') }}" alt="Cryptomus" style="width:100%;height:100%;object-fit:contain;">
+            <i class="bi bi-shield-check" aria-hidden="true"></i>
         </div>
         <div class="crypto-partner-text">
-            <h6>Powered by Cryptomus</h6>
-            <p>Trusted cryptocurrency payment gateway with 99.9% uptime</p>
+            <h6>Secure crypto payment</h6>
+            <p>Check the amount and network before sending funds.</p>
         </div>
     </div>
 

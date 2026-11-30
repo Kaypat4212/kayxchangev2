@@ -101,7 +101,7 @@ body { background:var(--kx-dark); color:var(--kx-text); font-family:'Poppins',sa
             <li>With your explicit consent</li>
             <li>To comply with legal obligations</li>
             <li>To prevent fraud or illegal activities</li>
-            <li>With trusted service providers who assist our operations (under strict confidentiality agreements)</li>
+            <li>With trusted partners who help us operate the platform (under confidentiality agreements)</li>
         </ul>
     </div>
 

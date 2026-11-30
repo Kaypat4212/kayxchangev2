@@ -14,7 +14,7 @@
             @if($includeCode)
                 <div style="margin-top:16px"><strong>Gift-card code / delivery details</strong></div>
                 <div style="margin-top:7px;padding:13px;background:#fff;border:1px dashed #a8b9ad;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-family:monospace">{{ $order->delivery_code }}</div>
-                <p style="font-size:13px;color:#65736a;margin-bottom:0">Keep this code private and redeem it only with the official card provider.</p>
+                <p style="font-size:13px;color:#65736a;margin-bottom:0">Keep this code private and redeem it only through the official card issuer.</p>
             @else
                 <p style="margin:14px 0 0">The card was sent to the recipient email supplied with your order. Your purchase record is available in your account.</p>
             @endif

@@ -165,8 +165,8 @@ body{ background:var(--kx-dark); color:var(--kx-text); }
 {{-- Hero --}}
 <div class="dep-hero">
     <div class="dep-hero-icon"><i class="bi bi-bank"></i></div>
-    <h1>Make a Deposit</h1>
-    <p>Fund your KayXchange wallet securely</p>
+    <h1>Add money to your wallet</h1>
+    <p>Choose how you want to fund your KayXchange account.</p>
 </div>
 
 <div class="dep-wrap">
@@ -180,14 +180,14 @@ body{ background:var(--kx-dark); color:var(--kx-text); }
             <div style="flex:1;min-width:190px;">
                 <div style="font-weight:800;color:var(--kx-text);margin-bottom:.25rem;">Deposit crypto</div>
                 <div style="font-size:.82rem;color:var(--kx-muted);line-height:1.55;">
-                    @if($cryptoDepositProvider)
-                        Create a crypto invoice with {{ $cryptoDepositProvider }}, then choose whether the confirmed value should go to your Naira wallet or crypto wallet. Naira credits use the platform sell rate and require admin approval after payment confirmation.
+                    @if($cryptoDepositsAvailable)
+                        Choose a coin and network to get a deposit address. You can receive the confirmed amount in your crypto wallet or convert it to Naira at the platform sell rate. Naira deposits are credited after admin review.
                     @else
                         Crypto deposit processing is not configured yet. Contact support or choose a Naira payment method below.
                     @endif
                 </div>
             </div>
-            @if($cryptoDepositProvider)
+            @if($cryptoDepositsAvailable)
                 <a href="{{ route('wallet.deposit') }}" class="btn btn-success" style="font-weight:700;white-space:nowrap;">Continue to crypto deposit <i class="bi bi-arrow-right ms-1"></i></a>
             @else
                 <span class="badge text-bg-secondary">Temporarily unavailable</span>

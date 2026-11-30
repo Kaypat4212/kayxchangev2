@@ -101,10 +101,9 @@ class DepositController extends Controller
                               && (bool) ($sc['pm_enabled_flutterwave'] ?? true),
         ];
 
-        $cryptoDepositProvider = (bool) ($sc['pm_enabled_crypto_transfer'] ?? true)
-            ? app(\App\Services\CryptoWalletService::class)->depositProviderLabel()
-            : null;
-        return view('deposits.create', compact('companyAccounts', 'enabledMethods', 'cryptoWallets', 'cryptoRates', 'cryptoDepositProvider'));
+        $cryptoDepositsAvailable = (bool) ($sc['pm_enabled_crypto_transfer'] ?? true)
+            && app(\App\Services\CryptoWalletService::class)->depositProviderLabel() !== null;
+        return view('deposits.create', compact('companyAccounts', 'enabledMethods', 'cryptoWallets', 'cryptoRates', 'cryptoDepositsAvailable'));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
