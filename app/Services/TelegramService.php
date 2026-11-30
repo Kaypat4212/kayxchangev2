@@ -1271,8 +1271,14 @@ class TelegramService
     private function promptSellMode(int $chatId): void
     {
         $data = $this->getData($chatId);
-        $coin = (string) ($data['coin'] ?? '');
-        $network = (string) ($data['network'] ?? '');
+        $coin = strtoupper(trim((string) ($data['coin'] ?? '')));
+        $network = strtoupper(trim((string) ($data['network'] ?? '')));
+        $assets = app(CryptoDepositConfiguration::class)->sellAssets();
+        if (empty($data['user_id']) || $coin === '' || $network === '' || !in_array($network, $assets[$coin]['networks'] ?? [], true)) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'Your sell session expired before the coin and network were saved. No order was started. Please type /sell and choose the coin and network again.');
+            return;
+        }
         $manualAvailable = $this->sellReceiveAddress($coin, $network) !== '';
         $autoAvailable = $this->telegramAutoSellEnabled();
         $rows = [];
@@ -2601,7 +2607,15 @@ class TelegramService
     private function handleSellNetworkSelected(int $chatId, string $network): void
     {
         $data = $this->getData($chatId);
-        $coin = $data['coin'] ?? 'USDT';
+        if ($this->getState($chatId) !== 'sell_network' || empty($data['user_id'])) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'That network selection belongs to an expired sell session. No order was started. Type /sell to begin again.');
+            return;
+        }
+        // The network picker is only shown after the user selects USDT. Restore
+        // that known context if an older Telegram cache entry lost the coin key.
+        $coin = strtoupper(trim((string) ($data['coin'] ?? '')));
+        if ($coin === '') $coin = 'USDT';
         $network = strtoupper(trim($network));
         $supportedNetworks = app(CryptoDepositConfiguration::class)->sellAssets()['USDT']['networks'] ?? [];
         if ($coin !== 'USDT' || !in_array($network, $supportedNetworks, true)) {
@@ -2609,7 +2623,7 @@ class TelegramService
             $this->sendMessage($chatId, 'That network is not configured for this sale. Type /sell to start again.');
             return;
         }
-        $this->mergeData($chatId, ['network' => $network]);
+        $this->mergeData($chatId, ['coin' => 'USDT', 'network' => $network]);
         $this->promptSellMode($chatId);
     }
 
