@@ -52,6 +52,9 @@ body.light-mode {
 }
 .send-balance-label { font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); margin-bottom: .25rem; }
 .send-balance-val   { font-size: 2.2rem; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+body:is(.light-mode, .kx-theme-campaign) :is(.send-balance-label, .send-balance-val) {
+    color: #0a1a0a;
+}
 .send-kxtag         { font-size: .8rem; color: var(--kx-green); background: rgba(0,204,0,.1); padding: .2rem .65rem; border-radius: 20px; display: inline-block; margin-top: .4rem; font-weight: 600; }
 
 /* Card */
