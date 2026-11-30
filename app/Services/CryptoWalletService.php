@@ -175,6 +175,10 @@ class CryptoWalletService
                 'provider_response' => $payment,
                 'deposit_input' => $inputDetails,
             ]);
+            $expectedCrypto = (float) ($payment['pay_amount'] ?? 0);
+            if (strtolower((string) data_get($inputDetails, 'settlement_preference')) === 'ngn' && $expectedCrypto > 0) {
+                $paymentData['deposit_input']['invoice_crypto_usd_rate'] = round($amount / $expectedCrypto, 12);
+            }
             $deposit->update([
                 'payment_address' => $payment['pay_address'],
                 'payment_url' => $payment['invoice_url'] ?? null,
@@ -323,7 +327,8 @@ class CryptoWalletService
             $deposit->save();
         }
 
-        if (($isLateLocalPayment || data_get($deposit->payment_data, 'late_payment_after_window')
+        $nairaSettlement = strtolower((string) data_get($deposit->payment_data, 'deposit_input.settlement_preference', 'usd')) === 'ngn';
+        if (($nairaSettlement || $isLateLocalPayment || data_get($deposit->payment_data, 'late_payment_after_window')
             || filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '1'), FILTER_VALIDATE_BOOLEAN))
             && empty($webhookData['manual_review'])
             && empty(data_get($deposit->payment_data, 'admin_review_approved'))) {
@@ -381,7 +386,11 @@ class CryptoWalletService
             $livePrice = !($marketRates['_stale'] ?? false) && in_array($currency, $liveCoins, true) && is_numeric($marketRates[$currency] ?? null)
                 ? (float) $marketRates[$currency] : null;
             $quotedPrice = (float) data_get($locked->payment_data, 'deposit_input.quoted_market_price_usd', 0);
-            $marketPrice = $livePrice ?: ($quotedPrice > 0 ? $quotedPrice : null);
+            $invoicePrice = (float) data_get($locked->payment_data, 'deposit_input.invoice_crypto_usd_rate', 0);
+            $preference = strtolower((string) data_get($locked->payment_data, 'deposit_input.settlement_preference', 'usd'));
+            $marketPrice = $preference === 'ngn' && $invoicePrice > 0
+                ? $invoicePrice
+                : ($livePrice ?: ($quotedPrice > 0 ? $quotedPrice : null));
             $usdValue = $marketPrice !== null ? round($paidCrypto * $marketPrice, 8) : 0.0;
             if ($usdValue <= 0) {
                 $expectedCrypto = (float) data_get($locked->payment_data, 'expected_crypto_amount', 0);
@@ -391,7 +400,6 @@ class CryptoWalletService
             }
             if ($usdValue <= 0) throw new \RuntimeException('A deposit USD valuation is unavailable; no wallet was credited.');
 
-            $preference = strtolower((string) data_get($locked->payment_data, 'deposit_input.settlement_preference', 'usd'));
             if ($preference === 'ngn') {
                 $rate = (float) data_get($locked->payment_data, 'deposit_input.quoted_ngn_per_usd', 0);
                 if ($rate <= 0) $rate = (float) (app(\App\Services\CryptoTradeRateService::class)->rate($currency, 'sell') ?? 0);
@@ -410,8 +418,8 @@ class CryptoWalletService
             $paymentData['deposit_valuation'] = [
                 'market_price_usd' => $marketPrice,
                 'market_value_usd' => $usdValue,
-                'source' => $livePrice !== null ? ($marketRates['_source'] ?? 'live') : ($quotedPrice > 0 ? 'invoice_quote' : 'provider_quote'),
-                'priced_at' => $livePrice !== null ? ($marketRates['_updated_at'] ?? now()->toIso8601String()) : data_get($locked->payment_data, 'deposit_input.quoted_at'),
+                'source' => $preference === 'ngn' && $invoicePrice > 0 ? 'nowpayments_invoice_quote' : ($livePrice !== null ? ($marketRates['_source'] ?? 'live') : ($quotedPrice > 0 ? 'invoice_quote' : 'provider_quote')),
+                'priced_at' => $preference === 'ngn' && $invoicePrice > 0 ? data_get($locked->payment_data, 'deposit_input.quoted_at', $locked->created_at?->toIso8601String()) : ($livePrice !== null ? ($marketRates['_updated_at'] ?? now()->toIso8601String()) : data_get($locked->payment_data, 'deposit_input.quoted_at')),
                 'settlement_preference' => $preference === 'ngn' ? 'ngn' : 'usd',
             ];
             $locked->payment_data = $paymentData;
@@ -682,6 +690,13 @@ class CryptoWalletService
     private function createManualFallbackDeposit(CryptoDeposit $deposit, array $context, array $inputDetails): array
     {
         $reason = $context['reason'] ?? 'Provider temporarily unavailable during payment setup.';
+        if (strtolower((string) data_get($inputDetails, 'settlement_preference')) === 'ngn'
+            && (float) ($context['expected_crypto_amount'] ?? 0) > 0) {
+            $inputDetails['invoice_crypto_usd_rate'] = round(
+                (float) data_get($inputDetails, 'input_usd_amount', 0) / (float) $context['expected_crypto_amount'],
+                12
+            );
+        }
         $paymentData = array_merge($deposit->payment_data ?? [], [
             'provider'=>'manual', 'provider_status'=>'waiting_for_transfer',
             'provider_pay_currency'=>$context['provider_pay_currency'],

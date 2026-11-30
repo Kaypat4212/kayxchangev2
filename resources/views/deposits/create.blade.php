@@ -181,7 +181,7 @@ body{ background:var(--kx-dark); color:var(--kx-text); }
                 <div style="font-weight:800;color:var(--kx-text);margin-bottom:.25rem;">Deposit crypto</div>
                 <div style="font-size:.82rem;color:var(--kx-muted);line-height:1.55;">
                     @if($cryptoDepositProvider)
-                        Create a crypto deposit using {{ $cryptoDepositProvider }}. If manual receiving is enabled, the page will show the configured asset/network address and QR code for admin review.
+                        Create a crypto invoice with {{ $cryptoDepositProvider }}, then choose whether the confirmed value should go to your Naira wallet or crypto wallet. Naira credits use the platform sell rate and require admin approval after payment confirmation.
                     @else
                         Crypto deposit processing is not configured yet. Contact support or choose a Naira payment method below.
                     @endif

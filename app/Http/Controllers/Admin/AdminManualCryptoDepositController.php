@@ -54,8 +54,9 @@ class AdminManualCryptoDepositController extends Controller
             $record->payment_data = $paymentData;
             $record->save();
             $wallets->processDepositSuccess((array)data_get($paymentData, 'latest_webhook', []));
+            $settledToNgn = strtolower((string)data_get($paymentData, 'deposit_input.settlement_preference', 'usd')) === 'ngn';
             return $record->fresh()->status === 'completed'
-                ? back()->with('success', 'Confirmed crypto deposit approved and wallet balance credited.')
+                ? back()->with('success', $settledToNgn ? 'Confirmed crypto deposit approved and the user’s Naira wallet was credited.' : 'Confirmed crypto deposit approved and the user’s crypto wallet was credited.')
                 : back()->with('error', 'Deposit could not be credited. Check the provider record and try again.');
         }
         if (empty($data['received_amount']) || empty($data['transaction_hash'])) {

@@ -424,8 +424,11 @@ class WalletController extends Controller
         }
 
         $depositProvider = $this->cryptoWalletService->depositProviderLabel();
-        $settlementPreference = Auth::user()->crypto_deposit_settlement_preference === 'ngn' ? 'ngn' : 'usd';
-        return view('wallet.deposit', compact('wallets', 'supportedCryptos', 'depositProvider', 'selectedCurrency', 'selectedNetwork', 'settlementPreference'));
+        $ngnSettlementAvailable = $depositProvider === 'NOWPayments';
+        $settlementPreference = old('settlement_preference', Auth::user()->crypto_deposit_settlement_preference === 'ngn' ? 'ngn' : 'usd');
+        if (!$ngnSettlementAvailable) $settlementPreference = 'usd';
+        $sellRates = app(CryptoTradeRateService::class)->rates(array_keys($supportedCryptos));
+        return view('wallet.deposit', compact('wallets', 'supportedCryptos', 'depositProvider', 'selectedCurrency', 'selectedNetwork', 'settlementPreference', 'sellRates', 'ngnSettlementAvailable'));
     }
 
     public function depositMinimum(Request $request, \App\Services\CryptoDepositConfiguration $configuration, \App\Services\NowPaymentsService $nowPayments)
@@ -478,10 +481,17 @@ class WalletController extends Controller
             'amount' => 'required|numeric|min:0.00000001',
             'input_type' => 'required|in:usd,crypto',
             'network' => 'required|string|max:20',
+            'settlement_preference' => 'required|in:ngn,usd',
         ]);
 
         try {
             $user = Auth::user();
+            $settlementPreference = $request->input('settlement_preference');
+            if ($settlementPreference === 'ngn' && $this->cryptoWalletService->depositProviderLabel() !== 'NOWPayments') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'settlement_preference' => 'Naira crypto deposits require the NOWPayments deposit service to be active. Choose a crypto wallet destination or try again later.',
+                ]);
+            }
             $currency = strtoupper($request->input('currency'));
             $network = strtoupper($request->input('network'));
             $supported = $this->cryptoWalletService->getSupportedCryptos();
@@ -494,6 +504,10 @@ class WalletController extends Controller
             $marketPrice = in_array($currency, $liveCoins, true) ? (float) ($market[$currency] ?? 0) : 0.0;
             if ($request->input('input_type') === 'crypto' && ($marketPrice <= 0 || ($market['_stale'] ?? false))) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['amount' => 'A live market price is unavailable for this asset. Select USD input or try again shortly.']);
+            }
+            $platformSellRate = (float) (app(CryptoTradeRateService::class)->rate($currency, 'sell') ?? 0);
+            if ($settlementPreference === 'ngn' && $platformSellRate <= 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['settlement_preference' => 'A platform sell rate is not configured for this asset. Choose another coin or a crypto wallet destination.']);
             }
             $usdAmount = $request->input('input_type') === 'crypto' ? $inputAmount * $marketPrice : $inputAmount;
             if ($usdAmount < 0.01) {
@@ -508,8 +522,8 @@ class WalletController extends Controller
                 'quoted_market_price_usd' => $marketPrice > 0 ? $marketPrice : null,
                 'market_source' => $market['_source'] ?? null,
                 'quoted_at' => $market['_updated_at'] ?? null,
-                'settlement_preference' => $user->crypto_deposit_settlement_preference === 'ngn' ? 'ngn' : 'usd',
-                'quoted_ngn_per_usd' => app(CryptoTradeRateService::class)->rate($currency, 'sell'),
+                'settlement_preference' => $settlementPreference,
+                'quoted_ngn_per_usd' => $platformSellRate > 0 ? $platformSellRate : null,
             ];
             $result = $this->cryptoWalletService->createCryptoDeposit(
                 $user,
@@ -655,6 +669,14 @@ class WalletController extends Controller
             ? min($required, max(0, (int) data_get($paymentData, 'bitcoin_confirmations', 0)))
             : 0;
         $confirmations = $paymentConfirmed ? $required : $networkConfirmations;
+        $ngnEstimate = null;
+        if (strtolower((string) data_get($paymentData, 'deposit_input.settlement_preference', 'usd')) === 'ngn') {
+            $rate = (float) ($deposit->ngn_rate_used ?: data_get($paymentData, 'deposit_input.quoted_ngn_per_usd', 0));
+            $usdPerCrypto = (float) data_get($paymentData, 'deposit_valuation.market_price_usd', data_get($paymentData, 'deposit_input.invoice_crypto_usd_rate', data_get($paymentData, 'deposit_input.quoted_market_price_usd', 0)));
+            $cryptoAmount = (float) ($deposit->received_amount ?: data_get($paymentData, 'expected_crypto_amount', 0));
+            if ($deposit->ngn_credited_amount !== null) $ngnEstimate = (float) $deposit->ngn_credited_amount;
+            elseif ($rate > 0 && $usdPerCrypto > 0 && $cryptoAmount > 0) $ngnEstimate = round($cryptoAmount * $usdPerCrypto * $rate, 2);
+        }
 
         return response()->json([
             'status' => $deposit->status,
@@ -663,6 +685,7 @@ class WalletController extends Controller
             'local_window_expired' => (bool)data_get($paymentData, 'local_window_expired', false),
             'provider_status' => $providerStatus,
             'partial_payment' => ($paymentData['provider_status'] ?? '') === 'partially_paid',
+            'ngn_estimated_amount' => $ngnEstimate,
             'remaining_crypto_amount' => data_get($paymentData, 'partial_remaining_crypto'),
             'transaction_hash' => $deposit->transaction_hash,
             'explorer_url' => $deposit->transaction_hash && strtoupper($deposit->currency) === 'BTC'
