@@ -7,6 +7,7 @@ use App\Models\SiteContent;
 use App\Support\FooterContentDefaults;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SiteContentController extends Controller
 {
@@ -31,9 +32,7 @@ class SiteContentController extends Controller
         ]);
 
         foreach ($data['content'] as $key => $value) {
-            if ($value === null || $value === '') {
-                continue;
-            }
+            if ($value === null || $value === '') continue;
 
             if (str_ends_with($key, '_url') && !preg_match('/^(https:\/\/[^\s]+|\/(?!\/)[^\s]*|mailto:[^\s]+|tel:\+?[0-9().\-\s]+)$/i', $value)) {
                 return back()->withErrors(["content.{$key}" => 'Use an https link, a site path beginning with /, an email link, or a phone link.'])->withInput();
@@ -44,10 +43,22 @@ class SiteContentController extends Controller
             }
         }
 
-        foreach ($data['content'] as $key => $value) {
-            SiteContent::where('key', $key)->update(['value' => $value]);
+        $keys = array_keys($data['content']);
+        $existingKeys = SiteContent::whereIn('key', $keys)->pluck('key')->all();
+        $unknownKeys = array_values(array_diff($keys, $existingKeys));
+        if ($unknownKeys) {
+            throw ValidationException::withMessages([
+                'content' => 'These fields were not registered and were not saved: '.implode(', ', $unknownKeys).'. Reload the editor and try again.',
+            ]);
         }
 
-        return back()->with('success', 'Site content updated successfully.');
+        DB::transaction(function () use ($data): void {
+            foreach ($data['content'] as $key => $value) {
+                SiteContent::where('key', $key)->update(['value' => $value ?? '']);
+            }
+        });
+        SiteContent::clearCache();
+
+        return back()->with('success', count($data['content']).' site content fields saved successfully.');
     }
 }

@@ -377,6 +377,13 @@ class AdminSettingsController extends Controller
             'social_x_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
             'social_tiktok_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
             'social_snapchat_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
+            'social_telegram_enabled' => ['nullable', 'in:0,1'],
+            'social_whatsapp_enabled' => ['nullable', 'in:0,1'],
+            'social_instagram_enabled' => ['nullable', 'in:0,1'],
+            'social_facebook_enabled' => ['nullable', 'in:0,1'],
+            'social_x_enabled' => ['nullable', 'in:0,1'],
+            'social_tiktok_enabled' => ['nullable', 'in:0,1'],
+            'social_snapchat_enabled' => ['nullable', 'in:0,1'],
         ]);
 
         // Do not silently discard a form field when its AdminSetting row was

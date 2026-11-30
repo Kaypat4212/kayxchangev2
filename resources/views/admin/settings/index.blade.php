@@ -85,6 +85,12 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
     @endif
+    @if($errors->any())
+    <div class="alert alert-danger rounded-3 mb-3" role="alert">
+        <strong>Settings were not saved. Fix these fields and try again:</strong>
+        <ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+    </div>
+    @endif
 
     @php
         $themePaletteDefaults = [
@@ -601,7 +607,17 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                         <div class="field-label">{{ $row->label ?? $row->key }}</div>
                         @if($row->description)<div class="field-desc">{{ $row->description }}</div>@endif
                     </div>
-                    <div class="field-input"><input type="url" inputmode="url" name="{{ $row->key }}" value="{{ $row->value ?? '' }}" placeholder="https://"></div>
+                    <div class="field-input">
+                        @if(str_ends_with((string) $row->key, '_enabled'))
+                        <select name="{{ $row->key }}" aria-label="{{ $row->label ?? $row->key }}">
+                            <option value="1" {{ old($row->key, $row->value ?? '1') === '1' ? 'selected' : '' }}>Show</option>
+                            <option value="0" {{ old($row->key, $row->value ?? '1') === '0' ? 'selected' : '' }}>Hide</option>
+                        </select>
+                        @else
+                        <input type="url" inputmode="url" name="{{ $row->key }}" value="{{ old($row->key, $row->value ?? '') }}" placeholder="https://">
+                        @error($row->key)<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        @endif
+                    </div>
                 </div>
                 @endforeach
             </section>

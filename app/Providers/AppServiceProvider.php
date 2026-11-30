@@ -59,6 +59,8 @@ class AppServiceProvider extends ServiceProvider
                 'theme_name_dark', 'theme_name_light', 'theme_name_campaign',
                 'social_telegram_url', 'social_whatsapp_url', 'social_instagram_url',
                 'social_facebook_url', 'social_x_url', 'social_tiktok_url', 'social_snapchat_url',
+                'social_telegram_enabled', 'social_whatsapp_enabled', 'social_instagram_enabled',
+                'social_facebook_enabled', 'social_x_enabled', 'social_tiktok_enabled', 'social_snapchat_enabled',
             ])->pluck('value', 'key');
             View::share('siteThemeLabels', [
                 'dark' => trim((string) $siteSettings->get('theme_name_dark')) ?: 'Dark',
@@ -87,14 +89,20 @@ class AppServiceProvider extends ServiceProvider
                 $parts = parse_url($url);
                 return filter_var($url, FILTER_VALIDATE_URL) && strtolower((string) ($parts['scheme'] ?? '')) === 'https' ? $url : '';
             };
+            $socialUrlFor = static function (string $network, string $fallback = '') use ($siteSettings, $socialUrl): string {
+                $enabled = $siteSettings->get('social_'.$network.'_enabled');
+                return ($enabled === null || (string) $enabled === '1')
+                    ? $socialUrl($siteSettings->get('social_'.$network.'_url'), $fallback)
+                    : '';
+            };
             View::share('siteSocialLinks', [
-                'telegram' => $socialUrl($siteSettings->get('social_telegram_url'), 'https://t.me/TradewithkayxchangeBOT'),
-                'whatsapp' => $socialUrl($siteSettings->get('social_whatsapp_url'), 'https://wa.me/2349016740523'),
-                'instagram' => $socialUrl($siteSettings->get('social_instagram_url'), 'https://www.instagram.com/kay__xchange'),
-                'facebook' => $socialUrl($siteSettings->get('social_facebook_url')),
-                'x' => $socialUrl($siteSettings->get('social_x_url'), 'https://www.twitter.com/kay__xchange'),
-                'tiktok' => $socialUrl($siteSettings->get('social_tiktok_url')),
-                'snapchat' => $socialUrl($siteSettings->get('social_snapchat_url'), 'https://t.snapchat.com/nIuJb4u1'),
+                'telegram' => $socialUrlFor('telegram', 'https://t.me/TradewithkayxchangeBOT'),
+                'whatsapp' => $socialUrlFor('whatsapp', 'https://wa.me/2349016740523'),
+                'instagram' => $socialUrlFor('instagram', 'https://www.instagram.com/kay__xchange'),
+                'facebook' => $socialUrlFor('facebook'),
+                'x' => $socialUrlFor('x', 'https://www.twitter.com/kay__xchange'),
+                'tiktok' => $socialUrlFor('tiktok'),
+                'snapchat' => $socialUrlFor('snapchat', 'https://t.snapchat.com/nIuJb4u1'),
             ]);
             View::share('homepageScrollFxEnabled', AdminSetting::getSetting('homepage_scroll_fx_enabled', '0') === '1');
         } catch (\Throwable $e) {
