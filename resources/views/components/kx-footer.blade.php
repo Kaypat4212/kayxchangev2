@@ -2,6 +2,26 @@
 @php
     $dbEmail = \App\Models\EmailSetting::current()->support_email;
     $supportEmail = $dbEmail ?: config('app.support_email');
+    $footerValue = fn (string $key, string $default = '') => trim((string) ($siteContent[$key] ?? $default));
+    $footerEnabled = fn (string $key) => $footerValue($key, '1') === '1';
+    $footerHref = function (string $key, string $default) use ($footerValue): string {
+        $value = $footerValue($key, $default);
+        return preg_match('/^(https:\/\/|\/|mailto:|tel:)/i', $value) ? $value : $default;
+    };
+    $footerBrand = $footerValue('footer_brand_name', 'KayXchange');
+    $footerEmail = $footerValue('contact_email', $supportEmail);
+    $footerPhone = $footerValue('contact_phone', '+234 901 674 0523');
+    $footerLocation = $footerValue('contact_location');
+    $footerQuickLinks = Auth::check()
+        ? [
+            ['dashboard', 'bi-grid-1x2-fill'], ['rates', 'bi-graph-up-arrow'],
+            ['buy', 'bi-arrow-down-circle-fill'], ['sell', 'bi-arrow-up-circle-fill'],
+            ['transactions', 'bi-clock-history'],
+        ]
+        : [['home', 'bi-house-fill'], ['rates', 'bi-graph-up-arrow'], ['login', 'bi-box-arrow-in-right'], ['register', 'bi-person-plus-fill']];
+    $footerAccountLinks = Auth::check()
+        ? [['settings', 'bi-gear-fill'], ['referrals', 'bi-people-fill'], ['deposit', 'bi-wallet-fill'], ['withdraw', 'bi-cash-stack']]
+        : [['guest', 'bi-person-fill']];
 @endphp
 <div class="kx-footer-inner container-xl">
     <div class="kx-footer-grid">
@@ -10,9 +30,9 @@
         <div class="kx-footer-brand-col">
             <a href="{{ url('/') }}" class="kx-footer-brand">
                 <img src="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}" alt="KayXchange">
-                <span>Kay<span class="kx-green">Xchange</span></span>
+                <span>@if($footerBrand === 'KayXchange')Kay<span class="kx-green">Xchange</span>@else{{ $footerBrand }}@endif</span>
             </a>
-            <p class="kx-footer-tagline">Nigeria's trusted crypto exchange platform. Fast, secure, and reliable.</p>
+            <p class="kx-footer-tagline">{{ $footerValue('footer_tagline', "Nigeria's trusted crypto exchange platform. Fast, secure, and reliable.") }}</p>
             <div class="kx-footer-socials">
                 @foreach(['telegram' => ['Telegram', 'bi-telegram'], 'whatsapp' => ['WhatsApp', 'bi-whatsapp'], 'instagram' => ['Instagram', 'bi-instagram'], 'facebook' => ['Facebook', 'bi-facebook'], 'x' => ['X', null], 'tiktok' => ['TikTok', 'bi-tiktok'], 'snapchat' => ['Snapchat', 'bi-snapchat']] as $network => [$label, $icon])
                     @if(!empty($siteSocialLinks[$network] ?? null))
@@ -27,65 +47,54 @@
 
         <!-- Quick Links -->
         <div class="kx-footer-col">
-            <h6 class="kx-footer-heading">Quick Links</h6>
+            <h6 class="kx-footer-heading">{{ $footerValue('footer_quick_heading', 'Quick Links') }}</h6>
             <ul class="kx-footer-links">
-                @auth
-                <li><a href="{{ url('/dashboard') }}"><i class="bi bi-grid-1x2-fill me-2"></i>Dashboard</a></li>
-                <li><a href="{{ url('/rate') }}"><i class="bi bi-graph-up-arrow me-2"></i>Rates</a></li>
-                <li><a href="{{ Auth::user()->kyc_verified ? url('/buy') : url('/kyc') }}"><i class="bi bi-arrow-down-circle-fill me-2"></i>Buy Crypto</a></li>
-                <li><a href="{{ url('/sell') }}"><i class="bi bi-arrow-up-circle-fill me-2"></i>Sell Crypto</a></li>
-                <li><a href="{{ url('/transactions/history') }}"><i class="bi bi-clock-history me-2"></i>Transactions</a></li>
-                @else
-                <li><a href="{{ url('/') }}"><i class="bi bi-house-fill me-2"></i>Home</a></li>
-                <li><a href="{{ url('/rate') }}"><i class="bi bi-graph-up-arrow me-2"></i>Rates</a></li>
-                <li><a href="{{ route('login') }}"><i class="bi bi-box-arrow-in-right me-2"></i>Login</a></li>
-                <li><a href="{{ route('register') }}"><i class="bi bi-person-plus-fill me-2"></i>Register</a></li>
-                @endauth
+                @foreach($footerQuickLinks as [$key, $icon])
+                    @if($footerEnabled('footer_quick_'.$key.'_enabled'))
+                    <li><a href="{{ $footerHref('footer_quick_'.$key.'_url', '/'.$key) }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_quick_'.$key.'_label', ucfirst($key)) }}</a></li>
+                    @endif
+                @endforeach
             </ul>
         </div>
 
         <!-- Account -->
         <div class="kx-footer-col">
-            <h6 class="kx-footer-heading">Account</h6>
+            <h6 class="kx-footer-heading">{{ $footerValue('footer_account_heading', 'Account') }}</h6>
             <ul class="kx-footer-links">
-                @auth
-                <li><a href="{{ url('/settings') }}"><i class="bi bi-gear-fill me-2"></i>Settings</a></li>
-                <li><a href="{{ url('/referrals') }}"><i class="bi bi-people-fill me-2"></i>Referrals</a></li>
-                <li><a href="{{ url('/deposits/create') }}"><i class="bi bi-wallet-fill me-2"></i>Deposit</a></li>
-                <li><a href="{{ url('/withdraw') }}"><i class="bi bi-cash-stack me-2"></i>Withdraw</a></li>
-                @else
-                <li><a href="{{ route('login') }}"><i class="bi bi-person-fill me-2"></i>My Account</a></li>
-                @endauth
+                @foreach($footerAccountLinks as [$key, $icon])
+                    @if($footerEnabled('footer_account_'.$key.'_enabled'))
+                    <li><a href="{{ $footerHref('footer_account_'.$key.'_url', '/login') }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_account_'.$key.'_label', ucfirst($key)) }}</a></li>
+                    @endif
+                @endforeach
             </ul>
         </div>
 
         <!-- Contact -->
         <div class="kx-footer-col">
-            <h6 class="kx-footer-heading">Contact Us</h6>
+            <h6 class="kx-footer-heading">{{ $footerValue('footer_contact_heading', 'Contact Us') }}</h6>
             <ul class="kx-footer-links">
-                <li>
-                    <a href="mailto:{{ $supportEmail }}">
-                        <i class="bi bi-envelope-fill me-2"></i>{{ $supportEmail }}
-                    </a>
-                </li>
-                <li>
-                    <a href="tel:+2349016740523">
-                        <i class="bi bi-telephone-fill me-2"></i>+234 901 674 0523
-                    </a>
-                </li>
-                <li>
-                    <a href="https://t.me/TradewithkayxchangeBOT" target="_blank">
-                        <i class="bi bi-telegram me-2"></i>Telegram Support
-                    </a>
-                </li>
+                @if(filter_var($footerEmail, FILTER_VALIDATE_EMAIL))
+                <li><a href="mailto:{{ $footerEmail }}"><i class="bi bi-envelope-fill me-2"></i>{{ $footerEmail }}</a></li>
+                @endif
+                @if($footerPhone !== '')
+                <li><a href="{{ $footerHref('contact_phone_url', 'tel:+2349016740523') }}"><i class="bi bi-telephone-fill me-2"></i>{{ $footerPhone }}</a></li>
+                @endif
+                @if($footerLocation !== '')
+                <li><span><i class="bi bi-geo-alt-fill me-2"></i>{{ $footerLocation }}</span></li>
+                @endif
+                @if($footerEnabled('contact_telegram_enabled'))
+                <li><a href="{{ $footerHref('contact_telegram_url', 'https://t.me/TradewithkayxchangeBOT') }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-telegram me-2"></i>{{ $footerValue('contact_telegram_label', 'Telegram Support') }}</a></li>
+                @endif
             </ul>
         </div>
 
     </div>
 
     <div class="kx-footer-bottom">
-        <span>© {{ date('Y') }} KayXchange. All rights reserved.</span>
-        <span class="kx-footer-badge"><i class="bi bi-shield-check-fill me-1"></i>Secured &amp; Trusted</span>
+        <span>© {{ date('Y') }} {{ $footerBrand }}. {{ $footerValue('footer_copyright', 'All rights reserved.') }}</span>
+        @if($footerValue('footer_trust_badge', 'Secured & Trusted') !== '')
+        <span class="kx-footer-badge"><i class="bi bi-shield-check-fill me-1"></i>{{ $footerValue('footer_trust_badge', 'Secured & Trusted') }}</span>
+        @endif
     </div>
 </div>
 </footer>
@@ -121,6 +130,7 @@ body.light-mode .kx-footer { background: #0f1a0f; border-top-color: rgba(0,153,0
 .kx-footer-heading { color: #e8f5e8; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 14px; }
 .kx-footer-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .kx-footer-links li a { color: rgba(255,255,255,0.48); font-size: 0.82rem; text-decoration: none !important; transition: color 0.2s ease; display: flex; align-items: center; }
+.kx-footer-links li > span { color: rgba(255,255,255,0.48); font-size: 0.82rem; display: flex; align-items: center; }
 .kx-footer-links li a:hover { color: #00cc00; }
 .kx-footer-bottom {
     border-top: 1px solid rgba(255,255,255,0.07);
@@ -135,7 +145,7 @@ body.light-mode .kx-footer { background: #0f1a0f; border-top-color: rgba(0,153,0
 }
 .kx-footer-badge { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,204,0,0.1); border: 1px solid rgba(0,204,0,0.2); color: rgba(0,204,0,0.75); padding: 4px 12px; border-radius: 20px; font-size: 0.73rem; font-weight: 500; }
 body.kx-theme-campaign .kx-footer{background:linear-gradient(180deg,#e8f6fa,#e8f3e3)!important;border-top-color:#bfd9c1!important;color:#24382a!important}
-body.kx-theme-campaign .kx-footer :where(.kx-footer-brand,.kx-footer-heading,.kx-footer-tagline,.kx-footer-links a,.kx-footer-bottom){color:#24382a!important}
+body.kx-theme-campaign .kx-footer :where(.kx-footer-brand,.kx-footer-heading,.kx-footer-tagline,.kx-footer-links a,.kx-footer-links li > span,.kx-footer-bottom){color:#24382a!important}
 body.kx-theme-campaign .kx-footer-socials a{background:#fff!important;border-color:#b8cfbd!important;color:#176b32!important}
 body.kx-theme-campaign .kx-footer-badge{background:#fff!important;color:#176b32!important;border-color:#b8d9be!important}
 </style>

@@ -17,6 +17,8 @@ body{background:var(--kx-dark)!important;color:var(--kx-text)!important;}
 .kx-sc-label { font-size: 0.78rem; font-weight: 600; color: var(--kx-muted); margin-bottom: 6px; }
 .kx-sc-input { width: 100%; background: var(--kx-card2); border: 1px solid var(--kx-border); border-radius: 10px; color: var(--kx-text); font-size: 0.88rem; padding: 10px 14px; outline: none; font-family: 'Poppins', sans-serif; transition: border-color 0.2s, box-shadow 0.2s; }
 .kx-sc-input:focus { border-color: rgba(0,204,0,0.5); box-shadow: 0 0 0 3px rgba(0,204,0,0.08); }
+.kx-sc-toggle { display:flex; align-items:center; gap:10px; min-height:42px; color:var(--kx-text); font-size:.88rem; }
+.kx-sc-toggle input { width:19px; height:19px; accent-color:#00cc00; }
 textarea.kx-sc-input { resize: vertical; min-height: 80px; }
 .kx-sc-save { background: linear-gradient(135deg,#00cc00,#007a0c); color:#fff; border:none; border-radius:12px; padding:13px 32px; font-weight:700; font-size:0.92rem; cursor:pointer; transition:all 0.22s; box-shadow:0 4px 18px rgba(0,204,0,0.3); }
 .kx-sc-save:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(0,204,0,0.42); }
@@ -43,11 +45,17 @@ textarea.kx-sc-input { resize: vertical; min-height: 80px; }
 @section('content')
 <div class="kx-sc-wrap">
     <div class="container-xl">
-        <h1 class="kx-sc-page-title"><i class="bi bi-pencil-square me-2" style="color:#00cc00"></i>Homepage Content Editor</h1>
-        <p class="kx-sc-page-sub">Edit text displayed on the public homepage. Changes are saved instantly.</p>
+        <h1 class="kx-sc-page-title"><i class="bi bi-pencil-square me-2" style="color:#00cc00"></i>Site Content Editor</h1>
+        <p class="kx-sc-page-sub">Edit homepage, about page, and footer content. Save changes to publish them on the site.</p>
 
         @if(session('success'))
         <div class="kx-sc-alert"><i class="bi bi-check-circle-fill me-2"></i>{{ session('success') }}</div>
+        @endif
+        @if($errors->any())
+        <div class="alert alert-danger" role="alert">
+            <strong>Some footer settings need attention.</strong>
+            <ul class="mb-0 mt-2">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        </div>
         @endif
 
         <form method="POST" action="{{ route('admin.site-content.update') }}">
@@ -73,7 +81,13 @@ textarea.kx-sc-input { resize: vertical; min-height: 80px; }
                     <div class="{{ Str::contains($item->key, 'desc') || Str::contains($item->key, 'description') || Str::contains($item->key, 'subtitle') || Str::contains($item->key, 'tagline') ? 'col-12' : 'col-md-6' }}">
                         <div class="kx-sc-field">
                             <div class="kx-sc-label">{{ $item->label }}</div>
-                            @if(Str::contains($item->key, ['desc', 'description', 'subtitle', 'tagline']))
+                            @if(Str::endsWith($item->key, '_enabled'))
+                            <label class="kx-sc-toggle">
+                                <input type="hidden" name="content[{{ $item->key }}]" value="0">
+                                <input type="checkbox" name="content[{{ $item->key }}]" value="1" @checked(old('content.'.$item->key, $item->value) === '1')>
+                                <span>Show this footer item</span>
+                            </label>
+                            @elseif(Str::contains($item->key, ['desc', 'description', 'subtitle', 'tagline']))
                             <textarea name="content[{{ $item->key }}]" class="kx-sc-input">{{ old('content.'.$item->key, $item->value) }}</textarea>
                             @else
                             <input type="text" name="content[{{ $item->key }}]" value="{{ old('content.'.$item->key, $item->value) }}" class="kx-sc-input">

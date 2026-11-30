@@ -22,9 +22,23 @@ class SiteContentController extends Controller
         ]);
 
         foreach ($data['content'] as $key => $value) {
+            if ($value === null || $value === '') {
+                continue;
+            }
+
+            if (str_ends_with($key, '_url') && !preg_match('/^(https:\/\/[^\s]+|\/(?!\/)[^\s]*|mailto:[^\s]+|tel:\+?[0-9().\-\s]+)$/i', $value)) {
+                return back()->withErrors(["content.{$key}" => 'Use an https link, a site path beginning with /, an email link, or a phone link.'])->withInput();
+            }
+
+            if ($key === 'contact_email' && !filter_var($value, FILTER_VALIDATE_EMAIL)) {
+                return back()->withErrors(['content.'.$key => 'Enter a valid support email address.'])->withInput();
+            }
+        }
+
+        foreach ($data['content'] as $key => $value) {
             SiteContent::where('key', $key)->update(['value' => $value]);
         }
 
-        return back()->with('success', 'Homepage content updated successfully.');
+        return back()->with('success', 'Site content updated successfully.');
     }
 }
