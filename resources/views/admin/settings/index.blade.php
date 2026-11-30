@@ -447,6 +447,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                             <option value="auto" {{ $dp === 'auto' ? 'selected' : '' }}>Automatic — use a configured provider</option>
                             <option value="nowpayments" {{ $dp === 'nowpayments' ? 'selected' : '' }}>NOWPayments</option>
                             <option value="cryptomus" {{ $dp === 'cryptomus' ? 'selected' : '' }}>Cryptomus</option>
+                            <option value="manual" {{ $dp === 'manual' ? 'selected' : '' }}>Manual crypto wallets — admin verifies transfers</option>
                         </select>
                     @elseif($row->key === 'convert_mode')
                         @php $cm = $row->value ?? 'cryptomus'; @endphp

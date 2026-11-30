@@ -171,6 +171,30 @@ body{ background:var(--kx-dark); color:var(--kx-text); }
 
 <div class="dep-wrap">
 
+    {{-- Crypto deposits use the current asset wallet workflow. --}}
+    <div class="dep-card" style="border-color:rgba(0,204,0,.28);background:linear-gradient(135deg,rgba(0,204,0,.07),var(--kx-card));">
+        <div style="display:flex;align-items:flex-start;gap:.85rem;flex-wrap:wrap;">
+            <div class="kx-method-icon" style="margin:0;background:rgba(0,204,0,.1);border-color:rgba(0,204,0,.28);flex:0 0 auto;">
+                <i class="bi bi-currency-bitcoin" style="color:var(--kx-green);font-size:1.35rem;"></i>
+            </div>
+            <div style="flex:1;min-width:190px;">
+                <div style="font-weight:800;color:var(--kx-text);margin-bottom:.25rem;">Deposit crypto</div>
+                <div style="font-size:.82rem;color:var(--kx-muted);line-height:1.55;">
+                    @if($cryptoDepositProvider)
+                        Create a crypto deposit using {{ $cryptoDepositProvider }}. If manual receiving is enabled, the page will show the configured asset/network address and QR code for admin review.
+                    @else
+                        Crypto deposit processing is not configured yet. Contact support or choose a Naira payment method below.
+                    @endif
+                </div>
+            </div>
+            @if($cryptoDepositProvider)
+                <a href="{{ route('wallet.deposit') }}" class="btn btn-success" style="font-weight:700;white-space:nowrap;">Continue to crypto deposit <i class="bi bi-arrow-right ms-1"></i></a>
+            @else
+                <span class="badge text-bg-secondary">Temporarily unavailable</span>
+            @endif
+        </div>
+    </div>
+
     {{-- Steps --}}
     <div class="dep-steps">
         <div class="dep-step active" id="step1-indicator">

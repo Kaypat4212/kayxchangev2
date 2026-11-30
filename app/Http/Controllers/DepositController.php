@@ -89,8 +89,9 @@ class DepositController extends Controller
         $enabledMethods = [
             // Bank Transfer never needs API keys
             'bank_transfer' => (bool) ($sc['pm_enabled_bank_transfer'] ?? true) && $companyAccounts->isNotEmpty(),
-            // Manual crypto transfer (wallet addresses come from .env)
-            'crypto_transfer' => (bool) ($sc['pm_enabled_crypto_transfer'] ?? true) && !empty($cryptoWallets),
+            // Crypto deposits use the current wallet invoice flow (NOWPayments
+            // or the admin-configured manual fallback), not the legacy NGN form.
+            'crypto_transfer' => false,
             // Gateways: toggle must be on AND secret key must be non-empty
             'paystack'    => !empty(config('services.paystack.secret_key'))
                               && (bool) ($sc['pm_enabled_paystack'] ?? true),
@@ -100,7 +101,10 @@ class DepositController extends Controller
                               && (bool) ($sc['pm_enabled_flutterwave'] ?? true),
         ];
 
-        return view('deposits.create', compact('companyAccounts', 'enabledMethods', 'cryptoWallets', 'cryptoRates'));
+        $cryptoDepositProvider = (bool) ($sc['pm_enabled_crypto_transfer'] ?? true)
+            ? app(\App\Services\CryptoWalletService::class)->depositProviderLabel()
+            : null;
+        return view('deposits.create', compact('companyAccounts', 'enabledMethods', 'cryptoWallets', 'cryptoRates', 'cryptoDepositProvider'));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -483,6 +487,10 @@ class DepositController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->input('payment_method') === 'crypto_transfer') {
+            return redirect()->route('wallet.deposit')
+                ->with('info', 'Crypto deposits now use the secure crypto deposit flow, with NOWPayments or the configured manual wallet option.');
+        }
         $walletLookup = collect($this->getConfiguredCryptoWallets())->keyBy('key');
 
         $request->validate([

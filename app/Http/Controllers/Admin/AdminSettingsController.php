@@ -332,7 +332,7 @@ class AdminSettingsController extends Controller
             unset($data['blocked_country_codes']);
         }
 
-        if (isset($data['crypto_deposit_provider']) && !in_array($data['crypto_deposit_provider'], ['auto', 'cryptomus', 'nowpayments'], true)) {
+        if (isset($data['crypto_deposit_provider']) && !in_array($data['crypto_deposit_provider'], ['auto', 'cryptomus', 'nowpayments', 'manual'], true)) {
             return back()->with('error', 'Choose a supported crypto deposit provider.');
         }
         if (isset($data['convert_mode']) && !in_array($data['convert_mode'], ['compare', 'cryptomus', 'nowpayments', 'manual'], true)) {

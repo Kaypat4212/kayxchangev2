@@ -677,7 +677,7 @@ class TelegramService
                     $photos = $message['photo'];
                     // Take the largest photo size (last element)
                     $fileId = $logFileId ?? end($photos)['file_id'];
-                    if ($state === 'sell_proof') {
+                    if (in_array($state, ['sell_proof', 'sell_auto_proof'], true)) {
                         $this->handleSellProofUpload($chatId, $fileId);
                     } elseif ($state === 'buy_proof') {
                         $this->handleBuyProofUpload($chatId, $fileId);
@@ -694,7 +694,7 @@ class TelegramService
                 // ── Document sent as file (remind to send as photo) ──────────────
                 if (!empty($message['document'])) {
                     $state = $this->getState($chatId);
-                    if (in_array($state, ['sell_proof', 'buy_proof'])) {
+                    if (in_array($state, ['sell_proof', 'sell_auto_proof', 'buy_proof'])) {
                         $this->sendMessage($chatId,
                             "⚠️ Please send the screenshot as a *photo* (not a file/document).\n\nOn Telegram: tap the paperclip → Photo & Video → choose your screenshot.");
                     }
@@ -931,6 +931,10 @@ class TelegramService
                     $this->handleSellNetworkSelected($chatId, substr($data, 13));
                     return true;
                 }
+                if (str_starts_with($data, 'sell_mode:')) {
+                    $this->handleSellModeSelected($chatId, substr($data, 10));
+                    return true;
+                }
                 if (str_starts_with($data, 'sell_payout:')) {
                     $this->handleSellPayoutSelected($chatId, substr($data, 12));
                     return true;
@@ -955,6 +959,18 @@ class TelegramService
                 }
                 if ($data === 'sell_confirm') {
                     $this->handleSellConfirm($chatId);
+                    return true;
+                }
+                if ($data === 'sell_proof_skip') {
+                    $sellData = $this->getData($chatId);
+                    if ($this->getState($chatId) !== 'sell_auto_proof'
+                        || ($sellData['sell_mode'] ?? 'manual') !== 'auto'
+                        || empty($sellData['provider_payment_id'])) {
+                        $this->sendMessage($chatId, 'Proof can only be skipped for a valid automated NOWPayments payment.');
+                        return true;
+                    }
+                    $this->mergeData($chatId, ['proof' => null, 'txid' => null]);
+                    $this->showSellPayoutMethods($chatId, 'Automated payment address is ready. Proof is optional; NOWPayments will report payment status.');
                     return true;
                 }
                 if ($data === 'sell_sender_wallet_skip') {
@@ -1208,13 +1224,18 @@ class TelegramService
         return ['inline_keyboard' => $rows];
     }
 
-    /** Coins with a live admin-configured receiving address for the bot's manual sell flow. */
+    /** Coins enabled by rates and backed by at least one manual or automated receive route. */
     private function telegramSellCoins(): array
     {
         $configured = app(CryptoTradeRateService::class)->configuredCoins();
         $assets = app(CryptoDepositConfiguration::class)->sellAssets();
+        $autoEnabled = $this->telegramAutoSellEnabled();
         $available = [];
         foreach ($configured as $coin) {
+            if ($autoEnabled && !empty($assets[$coin]['networks'])) {
+                $available[] = $coin;
+                continue;
+            }
             foreach (($assets[$coin]['networks'] ?? []) as $network) {
                 $address = app(CryptoDepositConfiguration::class)->fallbackAddress($coin, (string) $network);
                 if ($address === '' && $coin === 'USDT') {
@@ -1229,6 +1250,97 @@ class TelegramService
             }
         }
         return $available;
+    }
+
+    private function telegramAutoSellEnabled(): bool
+    {
+        return \App\Models\AdminSetting::getSetting('nowpayments_sell_receive_enabled', '0') === '1'
+            && app(\App\Services\NowPaymentsService::class)->isEnabled();
+    }
+
+    private function sellReceiveAddress(string $coin, string $network): string
+    {
+        $address = app(CryptoDepositConfiguration::class)->fallbackAddress($coin, $network);
+        if ($address === '') {
+            $key = $coin === 'USDT' ? "USDT_{$network}" : $coin;
+            $address = (string) config("wallets.{$key}", config("wallets.{$coin}", ''));
+        }
+        return trim($address);
+    }
+
+    private function promptSellMode(int $chatId): void
+    {
+        $data = $this->getData($chatId);
+        $coin = (string) ($data['coin'] ?? '');
+        $network = (string) ($data['network'] ?? '');
+        $manualAvailable = $this->sellReceiveAddress($coin, $network) !== '';
+        $autoAvailable = $this->telegramAutoSellEnabled();
+        $rows = [];
+        if ($autoAvailable) $rows[] = [['text' => '⚡ Automated · NOWPayments', 'callback_data' => 'sell_mode:auto']];
+        if ($manualAvailable) $rows[] = [['text' => '👤 Manual · admin review', 'callback_data' => 'sell_mode:manual']];
+        $rows[] = [['text' => '✖ Cancel', 'callback_data' => 'cancel']];
+        if (!$autoAvailable && !$manualAvailable) {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, "Receiving is not configured for {$coin} on {$network}. No order was started. Please contact support.");
+            return;
+        }
+        $this->setState($chatId, 'sell_mode');
+        $this->sendMessage($chatId,
+            "Choose how you want to send {$coin} ({$network}):\n\n" .
+            ($autoAvailable ? "⚡ *Automated:* NOWPayments creates the address and QR code and reports payment status. Proof is optional.\n" : '') .
+            ($manualAvailable ? "👤 *Manual:* send to our configured wallet and provide a transaction hash or proof photo for admin review." : ''),
+            'Markdown', ['inline_keyboard' => $rows]);
+    }
+
+    private function handleSellModeSelected(int $chatId, string $mode): void
+    {
+        $data = $this->getData($chatId);
+        $coin = strtoupper((string) ($data['coin'] ?? ''));
+        $network = strtoupper((string) ($data['network'] ?? ''));
+        if ($this->getState($chatId) !== 'sell_mode' || !in_array($mode, ['auto', 'manual'], true) || $coin === '' || $network === '') {
+            $this->clearState($chatId);
+            $this->sendMessage($chatId, 'That sell session expired. Start again with /sell.');
+            return;
+        }
+        if ($mode === 'auto' && !$this->telegramAutoSellEnabled()) {
+            $this->sendMessage($chatId, 'Automated receiving is currently unavailable. Choose Manual or try again later.');
+            $this->promptSellMode($chatId);
+            return;
+        }
+        $address = $this->sellReceiveAddress($coin, $network);
+        if ($mode === 'manual' && $address === '') {
+            $this->sendMessage($chatId, 'Manual receiving is not configured for this coin and network. Choose Automated if it is available.');
+            $this->promptSellMode($chatId);
+            return;
+        }
+        $rate = (float) (CryptoRate::where('coin', $coin)->value('sell_rate') ?? 0);
+        $this->mergeData($chatId, [
+            'sell_mode' => $mode,
+            'rate' => $rate,
+            'receive_address' => $mode === 'manual' ? $address : null,
+            'provider_payment_id' => null,
+            'provider_order_id' => null,
+            'provider_pay_currency' => null,
+            'provider_pay_amount' => null,
+            'provider_payment_status' => null,
+            'provider_payment_data' => null,
+        ]);
+        $this->setState($chatId, 'sell_amount');
+        $instructions = $mode === 'manual'
+            ? "Send only after checking the coin and network.\n📤 Manual receiving address: `{$address}`\nYour proof or transaction hash will be required for admin review."
+            : "NOWPayments will generate a fresh address and QR code after you confirm the amount. Proof will be optional.";
+        $this->sendMessage($chatId,
+            "✅ *" . ($mode === 'auto' ? 'Automated NOWPayments' : 'Manual admin review') . " selected*\n\n" .
+            "{$instructions}\n\n💱 Sell rate: ₦" . number_format($rate, 2) . "/USD\n\n" .
+            "Enter the USD amount you want to sell (minimum \$1):", 'Markdown');
+
+        if ($mode === 'manual') {
+            $barcodePath = $this->getBarcodePathForWallet($address);
+            if ($barcodePath) {
+                $this->sendPhoto($chatId, $barcodePath, "Scan to copy the {$coin} ({$network}) receiving address");
+                @unlink($barcodePath);
+            }
+        }
     }
 
     /**
@@ -2483,32 +2595,7 @@ class TelegramService
         }
         $network = $coinConfig['networks'][0] ?? $coin;
         $this->mergeData($chatId, ['network' => $network]);
-        $this->setState($chatId, 'sell_amount');
-
-        $rate = CryptoRate::where('coin', $coin)->value('sell_rate') ?? 0;
-        $this->mergeData($chatId, ['rate' => $rate]);
-        $walletKey = $coin;
-        $walletAddr = app(CryptoDepositConfiguration::class)->fallbackAddress($coin, (string) $network);
-        if ($walletAddr === '') $walletAddr = config("wallets.{$walletKey}", config("wallets.{$coin}", 'N/A'));
-        if ($walletAddr === '' || strtoupper($walletAddr) === 'N/A') {
-            $this->clearState($chatId);
-            $this->sendMessage($chatId, 'The receiving address for this coin is not configured yet. No transfer has been requested. Please try again later.');
-            return;
-        }
-        $this->sendMessage($chatId,
-            "✅ *{$coin} selected*\n\n" .
-            "📤 *Send your {$coin} to this address:*\n`{$walletAddr}`\n\n" .
-            "💱 Sell rate: ₦" . number_format($rate, 2) . "/USD\n\n" .
-            "💬 *Enter the USD amount you're selling* (e.g. `50`)\n" .
-            "_Minimum: \$1_",
-            'Markdown');
-
-        // Send a QR code generated from the actual wallet address
-        $barcodePath = $this->getBarcodePathForWallet($walletAddr);
-        if ($barcodePath) {
-            $this->sendPhoto($chatId, $barcodePath, "📷 Scan to get the {$coin} wallet address");
-            @unlink($barcodePath);
-        }
+        $this->promptSellMode($chatId);
     }
 
     private function handleSellNetworkSelected(int $chatId, string $network): void
@@ -2523,32 +2610,7 @@ class TelegramService
             return;
         }
         $this->mergeData($chatId, ['network' => $network]);
-        $this->setState($chatId, 'sell_amount');
-
-        $rate = CryptoRate::where('coin', $coin)->value('sell_rate') ?? 0;
-        $this->mergeData($chatId, ['rate' => $rate]);
-        $walletKey = "USDT_{$network}";
-        $walletAddr = app(CryptoDepositConfiguration::class)->fallbackAddress('USDT', $network);
-        if ($walletAddr === '') $walletAddr = config("wallets.{$walletKey}", config('wallets.USDT', 'N/A'));
-        if ($walletAddr === '' || strtoupper($walletAddr) === 'N/A') {
-            $this->clearState($chatId);
-            $this->sendMessage($chatId, 'The receiving address for this USDT network is not configured yet. No transfer has been requested.');
-            return;
-        }
-        $this->sendMessage($chatId,
-            "✅ *USDT ({$network}) selected*\n\n" .
-            "📤 *Send your USDT to this address:*\n`{$walletAddr}`\n\n" .
-            "💱 Sell rate: ₦" . number_format($rate, 2) . "/USD\n\n" .
-            "💬 *Enter the USD amount you're selling* (e.g. `50`)\n" .
-            "_Minimum: \$1_",
-            'Markdown');
-
-        // Send a QR code generated from the actual wallet address
-        $barcodePath = $this->getBarcodePathForWallet($walletAddr);
-        if ($barcodePath) {
-            $this->sendPhoto($chatId, $barcodePath, "📷 Scan to get the USDT ({$network}) wallet address");
-            @unlink($barcodePath);
-        }
+        $this->promptSellMode($chatId);
     }
 
     private function handleSellAmountInput(int $chatId, string $text): void
@@ -2601,12 +2663,17 @@ class TelegramService
             return;
         }
 
-        // Amount is correct — proceed to proof method
+        // Amount is correct. Automated sells first request a provider address;
+        // manual sells continue through the required proof flow.
         $data    = $this->getData($chatId);
         $coin    = $data['coin'] ?? '?';
         $network = $data['network'] ?? '';
         $amount  = $data['usd_amount'] ?? 0;
         $naira   = $data['naira_amount'] ?? 0;
+        if (($data['sell_mode'] ?? 'manual') === 'auto') {
+            $this->createTelegramAutoSellPayment($chatId, (float) $amount, (float) $naira);
+            return;
+        }
         $this->setState($chatId, 'sell_proof_method');
 
         $netLabel = $network && $network !== $coin ? " ({$network})" : '';
@@ -2623,6 +2690,89 @@ class TelegramService
             'Markdown', $keyboard);
     }
 
+    private function createTelegramAutoSellPayment(int $chatId, float $usdAmount, float $nairaAmount): void
+    {
+        $data = $this->getData($chatId);
+        if (!empty($data['provider_payment_id']) && !empty($data['receive_address'])) {
+            $this->showTelegramAutoSellPayment($chatId, $data);
+            return;
+        }
+        if (!$this->telegramAutoSellEnabled()) {
+            $this->sendMessage($chatId, 'Automated NOWPayments receiving was switched off or is unavailable. Your order was not created. Please restart and choose Manual.');
+            $this->clearState($chatId);
+            return;
+        }
+
+        $coin = strtoupper((string) ($data['coin'] ?? ''));
+        $network = strtoupper((string) ($data['network'] ?? ''));
+        try {
+            $provider = app(\App\Services\NowPaymentsService::class);
+            $payCurrency = $provider->paymentCurrencyCode($coin, $network);
+            $minimum = $provider->minimumUsd($payCurrency);
+            if ($minimum > 0 && $usdAmount < $minimum) {
+                $this->sendMessage($chatId, 'NOWPayments minimum for ' . $coin . ' (' . $network . ') is $' . number_format($minimum, 2) . '. Please enter a larger amount or restart and choose Manual.');
+                $this->setState($chatId, 'sell_amount');
+                return;
+            }
+            $orderId = 'sell_' . Str::lower(Str::random(24));
+            $payment = $provider->createPayment(
+                $usdAmount,
+                $payCurrency,
+                $orderId,
+                route('nowpayments.webhook'),
+                "KayXchange Telegram sell {$coin} on {$network}"
+            );
+            $data = array_merge($data, [
+                'provider_payment_id' => (string) $payment['payment_id'],
+                'provider_order_id' => $orderId,
+                'provider_pay_currency' => strtolower($payCurrency),
+                'provider_pay_amount' => (string) $payment['pay_amount'],
+                'provider_payment_status' => strtolower((string) ($payment['payment_status'] ?? 'waiting')),
+                'provider_payment_data' => $payment,
+                'receive_address' => (string) $payment['pay_address'],
+                'naira_amount' => $nairaAmount,
+                'usd_amount' => $usdAmount,
+            ]);
+            $this->setData($chatId, $data);
+            $this->showTelegramAutoSellPayment($chatId, $data);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram NOWPayments sell address creation failed', ['chat_id' => $chatId, 'coin' => $coin, 'network' => $network, 'error' => $e->getMessage()]);
+            $this->sendMessage($chatId, 'NOWPayments could not create an address right now. No automated payment was issued. You can restart /sell and choose Manual, or try again later.');
+            $this->clearState($chatId);
+        }
+    }
+
+    private function showTelegramAutoSellPayment(int $chatId, array $data): void
+    {
+        $coin = (string) ($data['coin'] ?? 'crypto');
+        $network = (string) ($data['network'] ?? '');
+        $address = (string) ($data['receive_address'] ?? '');
+        $amount = (string) ($data['provider_pay_amount'] ?? '');
+        $currency = strtoupper((string) ($data['provider_pay_currency'] ?? $coin));
+        if ($address === '' || $amount === '') {
+            $this->sendMessage($chatId, 'NOWPayments did not return complete payment instructions. No transfer has been requested. Please restart /sell.');
+            $this->clearState($chatId);
+            return;
+        }
+        $this->setState($chatId, 'sell_auto_proof');
+        $this->sendMessage($chatId,
+            "⚡ *NOWPayments address ready*\n\n" .
+            "🪙 Asset/network: *{$coin} ({$network})*\n" .
+            "📤 Send exactly: *{$amount} {$currency}*\n" .
+            "📬 Address: `{$address}`\n" .
+            "💵 Sell quote: $" . number_format((float) ($data['usd_amount'] ?? 0), 2) . " → ₦" . number_format((float) ($data['naira_amount'] ?? 0), 2) . "\n\n" .
+            "NOWPayments will report the payment status. To attach optional proof, send a screenshot/photo here before continuing. Your NGN payout remains subject to platform review.",
+            'Markdown', ['inline_keyboard' => [
+                [['text' => 'Continue without proof', 'callback_data' => 'sell_proof_skip']],
+                [['text' => 'Cancel', 'callback_data' => 'cancel']],
+            ]]);
+        $barcodePath = $this->getBarcodePathForWallet($address);
+        if ($barcodePath) {
+            $this->sendPhoto($chatId, $barcodePath, "NOWPayments QR code · {$coin} ({$network})");
+            @unlink($barcodePath);
+        }
+    }
+
     private function handleSellProofUpload(int $chatId, string $fileId): void
     {
         $localPath = $this->downloadTelegramFile($fileId, 'payment_proofs');
@@ -2632,23 +2782,21 @@ class TelegramService
         }
 
         $this->mergeData($chatId, ['proof' => $localPath]);
+        $this->showSellPayoutMethods($chatId, '✅ Proof received!');
+    }
+
+    private function showSellPayoutMethods(int $chatId, string $intro): void
+    {
         $this->setState($chatId, 'sell_payout');
-
         $user = User::find($this->getData($chatId)['user_id'] ?? 0);
-        $hasSavedBank = $user && !empty($user->bank_name) && $user->bank_name !== 'N/A';
-
         $rows = [];
-        if ($hasSavedBank) {
+        if ($user && !empty($user->bank_name) && $user->bank_name !== 'N/A') {
             $rows[] = [['text' => "🏦 Saved Bank ({$user->bank_name} — {$user->account_number})", 'callback_data' => 'sell_payout:default_bank']];
         }
         $rows[] = [['text' => '🏦 External/Different Bank', 'callback_data' => 'sell_payout:external_bank']];
         $rows[] = [['text' => '💰 Wallet Balance (add to app balance)', 'callback_data' => 'sell_payout:wallet_balance']];
         $rows[] = [['text' => '❌ Cancel', 'callback_data' => 'cancel']];
-
-        $keyboard = ['inline_keyboard' => $rows];
-        $this->sendMessage($chatId,
-            "✅ *Proof received!*\n\nSelect your payout method:",
-            'Markdown', $keyboard);
+        $this->sendMessage($chatId, $intro . "\n\nSelect your payout method:", 'Markdown', ['inline_keyboard' => $rows]);
     }
 
     private function handleSellProofMethodSelected(int $chatId, string $method): void
@@ -2934,15 +3082,21 @@ class TelegramService
         $proof   = $data['proof']        ?? null;
         $txid    = $data['txid']         ?? null;
         $method  = $data['payout_method'] ?? null;
+        $sellMode = (string) ($data['sell_mode'] ?? 'manual');
+        $autoPaymentReady = $sellMode === 'auto'
+            && !empty($data['provider_payment_id'])
+            && !empty($data['provider_order_id'])
+            && !empty($data['receive_address']);
 
-        if (!$coin || !$usd || (!$proof && !$txid) || !$method) {
+        if (!$coin || !$usd || (!$autoPaymentReady && !$proof && !$txid) || !$method) {
             $this->sendMessage($chatId, "❌ Missing trade data. Please start again with /sell");
             $this->clearState($chatId);
             return;
         }
 
-        $walletKey  = ($coin === 'USDT' && $network) ? "USDT_{$network}" : $coin;
-        $walletAddr = config("wallets.{$walletKey}", config("wallets.{$coin}", 'N/A'));
+        $walletAddr = $autoPaymentReady
+            ? (string) $data['receive_address']
+            : (string) ($data['receive_address'] ?? $this->sellReceiveAddress((string) $coin, (string) $network));
 
         // Resolve bank details based on payout method
         $bankName  = match($method) {
@@ -2983,9 +3137,26 @@ class TelegramService
                 'bank_name'       => $bankName,
                 'account_number'  => $acctNumber,
                 'account_name'    => $acctName,
+                'provider_payment_id' => $autoPaymentReady ? $data['provider_payment_id'] : null,
+                'provider_order_id' => $autoPaymentReady ? $data['provider_order_id'] : null,
+                'provider_pay_currency' => $autoPaymentReady ? $data['provider_pay_currency'] : null,
+                'provider_pay_amount' => $autoPaymentReady ? $data['provider_pay_amount'] : null,
+                'provider_payment_status' => $autoPaymentReady ? ($data['provider_payment_status'] ?? 'waiting') : null,
+                'provider_payment_data' => $autoPaymentReady ? ($data['provider_payment_data'] ?? null) : null,
             ]);
 
             DB::commit();
+            if ($autoPaymentReady) {
+                try {
+                    $providerStatus = app(\App\Services\NowPaymentsService::class)->paymentStatus((string) $trade->provider_payment_id);
+                    $trade->provider_payment_status = strtolower((string) ($providerStatus['payment_status'] ?? $trade->provider_payment_status));
+                    $trade->provider_payment_data = $providerStatus;
+                    $trade->save();
+                } catch (\Throwable $e) {
+                    // Keep the payment-created status; the signed IPN can still update it later.
+                    Log::info('Telegram NOWPayments sell status refresh deferred', ['sell_trade_id' => $trade->id, 'error' => $e->getMessage()]);
+                }
+            }
             $this->clearState($chatId);
 
             $this->sendMessage($chatId,
@@ -2993,7 +3164,7 @@ class TelegramService
                 "🔖 Ref: `{$trade->transaction_ref}`\n" .
                 "🪙 {$coin}: \$" . number_format($usd, 2) . "\n" .
                 "💴 Payout: ₦" . number_format($naira, 2) . "\n" .
-                "⏳ Status: *Pending Review*\n\n" .
+                "⏳ Status: *Pending Review*\n" . ($autoPaymentReady ? "⚡ NOWPayments payment status: *" . strtoupper((string) ($trade->provider_payment_status ?? 'waiting')) . "*\n\n" : "\n") .
                 "We'll notify you once your trade is approved. Usually within 15–30 minutes.",
                 'Markdown');
 
@@ -3028,6 +3199,8 @@ class TelegramService
                         ? 'KayXchange Naira wallet'
                         : trim(($trade->bank_name ?? '') . ' ' . ($trade->account_number ?? '')),
                     'network'        => $network ?? 'N/A',
+                    'receive_mode'   => $autoPaymentReady ? 'nowpayments' : 'manual',
+                    'provider_payment_status' => $autoPaymentReady ? ($trade->provider_payment_status ?? 'waiting') : null,
                     'status'         => 'pending',
                     'trade_id'       => $trade->id,
                     'via_telegram'   => true,

@@ -92,6 +92,14 @@ class CryptoWalletService
         $payCurrency = null;
         $fallbackContext = null;
 
+        if ($provider === 'manual') {
+            $fallbackContext = $this->buildManualFallbackContext($currency, $network, $amount, $inputDetails);
+            if (!$fallbackContext) {
+                throw new \RuntimeException('Manual crypto deposits are not configured for this asset and network. Ask an admin to enable manual fallback, set a minimum, and add a receiving address.');
+            }
+            $fallbackContext['reason'] = 'Manual crypto wallet processing was selected by the platform.';
+        }
+
         if ($provider === 'nowpayments') {
             $payCurrency = $this->nowPaymentsCurrencyCode($currency, $network);
             $minimumUsd = $this->depositConfiguration->minimumUsd($currency, $network);
@@ -175,6 +183,10 @@ class CryptoWalletService
             ]);
             return ['deposit'=>$deposit, 'payment_url'=>$deposit->payment_url, 'payment_address'=>$deposit->payment_address,
                 'expected_amount'=>(float)($payment['pay_amount'] ?? 0), 'currency'=>$currency, 'provider'=>'nowpayments'];
+        }
+
+        if ($provider === 'manual') {
+            return $this->createManualFallbackDeposit($deposit, $fallbackContext, $inputDetails);
         }
 
         // Create Cryptomus payment
@@ -691,7 +703,14 @@ class CryptoWalletService
 
     public function depositProviderLabel(): ?string
     {
-        try { return $this->selectedDepositProvider() === 'nowpayments' ? 'NOWPayments' : 'Cryptomus'; }
+        try {
+            return match ($this->selectedDepositProvider()) {
+                'nowpayments' => 'NOWPayments',
+                'cryptomus' => 'Cryptomus',
+                'manual' => 'Manual crypto wallet',
+                default => null,
+            };
+        }
         catch (\Throwable) { return null; }
     }
 
@@ -700,6 +719,10 @@ class CryptoWalletService
         $selected = (string)(AdminSetting::getSetting('crypto_deposit_provider', 'auto') ?: 'auto');
         $nowEnabled = $this->nowPaymentsService->isEnabled();
         $cryptomusEnabled = $this->cryptomusService->isEnabled();
+        if ($selected === 'manual') {
+            if ($this->depositConfiguration->fallbackEnabled()) return 'manual';
+            throw new \RuntimeException('Manual crypto deposits are switched off. Enable manual fallback in crypto deposit settings.');
+        }
         if ($selected === 'nowpayments' && $nowEnabled) return 'nowpayments';
         if ($selected === 'cryptomus' && $cryptomusEnabled) return 'cryptomus';
         if ($selected === 'auto') {
