@@ -506,7 +506,8 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                         @endif
                                                 @if($t->provider_payment_id)
                             <div style="margin-top:.35rem;font-size:.7rem;color:var(--kx-muted)">NOWPayments: <strong>{{ $t->provider_payment_status ?: 'waiting' }}</strong>@if($t->provider_pay_amount) · {{ $t->provider_pay_amount }} {{ strtoupper((string)$t->provider_pay_currency) }}@endif</div>
-                        @endif@if(($t->source ?? 'web') === 'web_bot')
+                        @endif
+                        @if(($t->source ?? 'web') === 'web_bot')
                             <div style="margin-top:.3rem"><span class="kx-badge kx-badge-purple" title="Placed via KayBot web chatbot"><i class="bi bi-robot me-1"></i>KayBot</span></div>
                         @elseif(($t->source ?? 'web') === 'telegram_bot')
                             <div style="margin-top:.3rem"><span class="kx-badge kx-badge-blue" title="Placed via Telegram bot"><i class="bi bi-telegram me-1"></i>Telegram Bot</span></div>
