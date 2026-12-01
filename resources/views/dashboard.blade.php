@@ -42,12 +42,11 @@
     .kx-stories-panel{padding:13px 15px;border:1px solid rgba(95,220,136,.17);border-radius:17px;background:linear-gradient(120deg,rgba(15,41,28,.8),rgba(12,20,27,.82))}
     .kx-stories-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.kx-stories-head h2{margin:1px 0;color:#f0f9f2;font-size:.94rem;font-weight:850}.kx-stories-head p{margin:0;color:rgba(230,245,235,.48);font-size:.68rem}
     .kx-stories-row{display:flex;align-items:flex-start;gap:13px;overflow-x:auto;padding:11px 1px 4px;scroll-snap-type:x proximity;scrollbar-width:none}.kx-stories-row::-webkit-scrollbar{display:none}
-    .kx-story-card,.kx-story-create-wrap{position:relative;flex:0 0 67px;width:67px;min-width:67px;scroll-snap-align:start;text-align:center}
+    .kx-story-card,.kx-story-create-wrap{position:relative;flex:0 0 67px;width:67px;min-width:67px;scroll-snap-align:start;text-align:center}.kx-story-avatar-stack{position:relative;width:62px;height:62px;margin:0 auto}
     .kx-story-ring{position:relative;box-sizing:border-box;width:62px;height:62px;aspect-ratio:1;margin:0 auto;padding:3px;border:0;border-radius:50%;background:linear-gradient(135deg,#c42d92,#f3a331 52%,#7ed957);cursor:pointer;display:grid;place-items:center;overflow:visible}
     .kx-story-ring img{display:block;box-sizing:border-box;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border:2px solid #101b14;border-radius:50%;background:#17231b}.kx-story-ring:focus-visible,.kx-story-create:focus-visible{outline:3px solid #66e889;outline-offset:3px}
     .kx-story-own-ring{background:linear-gradient(135deg,#c42d92,#f3a331 52%,#7ed957)}.kx-story-own-ring.is-new{background:#68766d;padding:2px}.kx-story-own-ring img.kx-story-own-avatar{border-color:#101b14}.kx-story-own-ring .kx-story-own-fallback{display:grid;width:100%;height:100%;place-items:center;border:2px solid #101b14;border-radius:50%;background:#183a26;color:#dff8e4;font-size:1.25rem;font-weight:850}
-    .kx-story-add-badge{position:absolute;right:1px;bottom:4px;z-index:2;display:grid;width:20px;height:20px;place-items:center;border:2px solid #101b14;border-radius:50%;background:#48d96d;color:#092414;font-size:.65rem;box-shadow:0 1px 5px rgba(0,0,0,.3)}
-    .kx-story-ring .kx-story-add-badge{right:0;bottom:0}.kx-story-create-wrap>.kx-story-add-badge{top:41px;right:1px;bottom:auto}
+    .kx-story-add-badge{position:absolute;right:-2px;bottom:-2px;z-index:3;display:grid;width:24px;height:24px;place-items:center;padding:0;border:3px solid #101b14;border-radius:50%;background:#55df78;color:#082414;font-size:.72rem;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.42);cursor:pointer;transition:transform .16s ease,filter .16s ease}.kx-story-add-badge:hover{transform:scale(1.08);filter:brightness(1.05)}.kx-story-add-badge:focus-visible{outline:2px solid #fff;outline-offset:2px}
     .kx-story-owner{display:block;width:67px;margin-top:5px;overflow:hidden;color:#e8f5e8;font-size:.63rem;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
     .kx-story-create{width:62px;height:62px;margin:0 auto;padding:3px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center}
     .kx-story-create-inner{width:56px;height:56px;border:1.5px dashed rgba(108,230,144,.68);border-radius:50%;background:rgba(50,190,96,.1);color:#baf2c8;display:grid;place-items:center;font-size:1.25rem}
@@ -57,8 +56,8 @@
     .kx-story-composer-thumb{width:42px;height:50px;flex:0 0 42px;object-fit:cover;border-radius:7px;background:#101b14}.kx-story-composer-fields{min-width:0;flex:1}.kx-story-caption{width:100%;padding:7px 9px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(0,0,0,.18);color:#fff;font-size:.72rem}
     .kx-story-submit{padding:8px 11px;border:0;border-radius:9px;background:#58dc77;color:#092414;font-size:.7rem;font-weight:850;white-space:nowrap}.kx-story-submit:disabled{opacity:.5;cursor:not-allowed}
     .kx-story-hint,.kx-story-error,.kx-story-success{display:block;margin:6px 2px 0;color:rgba(230,245,235,.58);font-size:.65rem;line-height:1.4}.kx-story-error{color:#ffaaa4}.kx-story-success{color:#69e98d}
-    .kx-story-viewer,.kx-story-editor{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.78);backdrop-filter:blur(8px)}.kx-story-viewer[hidden],.kx-story-editor[hidden]{display:none!important}
-    .kx-story-viewer-card{position:relative;width:min(100%,390px);height:min(82vh,690px);min-height:360px;overflow:hidden;border:1px solid rgba(255,255,255,.2);border-radius:22px;background:#08100b;box-shadow:0 24px 80px rgba(0,0,0,.5)}.kx-story-viewer-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#050706}.kx-story-viewer-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.62),transparent 25%,transparent 65%,rgba(0,0,0,.74))}.kx-story-viewer-top,.kx-story-viewer-bottom{position:absolute;left:14px;right:14px;display:flex;align-items:center;gap:10px;color:#fff}.kx-story-viewer-top{top:14px}.kx-story-viewer-bottom{bottom:16px;align-items:flex-start;flex-direction:column}.kx-story-viewer-owner{font-size:.8rem;font-weight:800}.kx-story-viewer-caption{font-size:.84rem;line-height:1.4}.kx-story-close{margin-left:auto;width:34px;height:34px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:1.1rem}
+    .kx-story-viewer,.kx-story-editor{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}.kx-story-viewer[hidden],.kx-story-editor[hidden]{display:none!important}
+    .kx-story-viewer-card{position:relative;width:min(100%,420px);height:min(88dvh,760px);min-height:360px;overflow:hidden;border:1px solid rgba(255,255,255,.16);border-radius:24px;background:#080c09;box-shadow:0 28px 90px rgba(0,0,0,.58);isolation:isolate}.kx-story-viewer-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#050706;z-index:-1}.kx-story-viewer-shade{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.76),transparent 24%,transparent 66%,rgba(0,0,0,.82))}.kx-story-progress{position:absolute;top:12px;left:13px;right:13px;display:flex;gap:4px;z-index:3}.kx-story-progress-segment{height:3px;min-width:0;flex:1;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.34)}.kx-story-progress-segment.is-viewed{background:#fff}.kx-story-viewer-top,.kx-story-viewer-bottom{position:absolute;left:14px;right:14px;display:flex;align-items:center;gap:10px;color:#fff;z-index:2}.kx-story-viewer-top{top:24px}.kx-story-viewer-bottom{bottom:16px;align-items:flex-end;justify-content:space-between}.kx-story-viewer-owner{min-width:0;overflow:hidden;font-size:.82rem;font-weight:800;text-overflow:ellipsis;white-space:nowrap}.kx-story-viewer-count{margin-left:auto;color:rgba(255,255,255,.76);font-size:.68rem;font-weight:700;white-space:nowrap}.kx-story-viewer-caption{max-width:70%;font-size:.84rem;line-height:1.4;overflow-wrap:anywhere}.kx-story-viewer-nav{display:flex;gap:7px}.kx-story-control{display:grid;width:40px;height:40px;flex:0 0 40px;place-items:center;border:1px solid rgba(255,255,255,.34);border-radius:50%;background:rgba(8,12,10,.48);color:#fff;font-size:1rem;backdrop-filter:blur(10px);cursor:pointer;transition:transform .15s ease,background .15s ease}.kx-story-control:hover{transform:scale(1.06);background:rgba(255,255,255,.2)}.kx-story-control:focus-visible{outline:2px solid #fff;outline-offset:3px}.kx-story-control[hidden]{display:none!important}
     .kx-story-editor-card{display:grid;grid-template-columns:minmax(180px,300px) minmax(230px,310px);gap:18px;width:min(100%,660px);max-height:min(92vh,760px);overflow:auto;padding:17px;border:1px solid rgba(255,255,255,.16);border-radius:20px;background:#101a13;color:#eef8f0;box-shadow:0 24px 80px rgba(0,0,0,.5)}.kx-story-editor-preview{position:relative;aspect-ratio:9/16;overflow:hidden;border-radius:14px;background:#050806}.kx-story-editor-preview img{width:100%;height:100%;object-fit:cover;transform-origin:center;transition:filter .18s,transform .18s}.kx-story-editor-controls{display:flex;flex-direction:column;gap:13px;min-width:0}.kx-story-editor-controls h3{margin:0;font-size:1rem}.kx-story-edit-actions{display:flex;gap:8px;flex-wrap:wrap}.kx-story-filter{padding:7px 10px;border:1px solid rgba(255,255,255,.15);border-radius:999px;background:transparent;color:#eaf4ec;font-size:.7rem}.kx-story-filter[aria-pressed="true"]{border-color:#5cdd7d;background:rgba(69,218,112,.15);color:#8cf5a9}.kx-story-editor-controls input[type=range]{width:100%;accent-color:#4bdc78}.kx-story-editor-actions{display:flex;gap:8px;margin-top:auto}.kx-story-editor-actions button{flex:1;padding:9px 11px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.06);color:#fff;font-weight:750;font-size:.73rem}.kx-story-editor-actions .primary{background:#58dc77;color:#092414;border-color:transparent}
     .kx-story-review-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;margin-top:15px}
     .kx-story-review-card{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(5,12,9,.28)}
@@ -69,7 +68,7 @@
     body.light-mode .kx-story-review-card{background:#fff;border-color:#dce8df}body.light-mode .kx-story-review-copy strong{color:#203729}body.light-mode .kx-story-review-copy p{color:#617368}
     body.kx-theme-campaign .kx-story-review-card{background:rgba(255,255,255,.92);border-color:rgba(32,109,54,.18)}body.kx-theme-campaign .kx-story-review-copy strong{color:#14271b}body.kx-theme-campaign .kx-story-review-copy p{color:#526b58}body.kx-theme-campaign .kx-story-hint{color:#536b59}
     body.light-mode .kx-stories-panel{background:linear-gradient(120deg,#effaf1,#fff);border-color:#dcebe0}body.light-mode .kx-story-caption{background:#fff;color:#18311f;border-color:#d9e4dc}body.light-mode .kx-story-hint{color:#68776d}body.light-mode .kx-stories-head h2{color:#18291e}body.light-mode .kx-stories-head p{color:#64766b}body.light-mode .kx-story-owner,body.light-mode .kx-story-create-caption{color:#26392d}body.kx-theme-campaign .kx-stories-panel{background:linear-gradient(120deg,#f0f9f1,#fff);border-color:#cfe2d2}body.kx-theme-campaign .kx-stories-head h2,body.kx-theme-campaign .kx-story-owner,body.kx-theme-campaign .kx-story-create-caption{color:#203328}body.kx-theme-campaign .kx-stories-head p{color:#52645a}body.kx-theme-campaign .kx-story-create-inner{color:#176b32;background:#eaf6ec}
-    @media(max-width:620px){.kx-stories-panel{padding:11px}.kx-stories-row{gap:9px}.kx-story-card,.kx-story-create-wrap{flex-basis:61px;width:61px;min-width:61px}.kx-story-ring,.kx-story-create{width:56px;height:56px}.kx-story-create-inner{width:50px;height:50px}.kx-story-add-badge{width:19px;height:19px}.kx-story-ring .kx-story-add-badge{right:0;bottom:0}.kx-story-create-wrap>.kx-story-add-badge{top:36px;right:0}.kx-story-owner,.kx-story-create-caption{width:61px;font-size:.6rem}.kx-story-composer{align-items:flex-start;flex-wrap:wrap}.kx-story-composer-fields{flex-basis:calc(100% - 55px)}.kx-story-submit{margin-left:auto}.kx-story-editor-card{grid-template-columns:minmax(0,1fr);gap:11px;padding:12px;width:min(100%,360px)}.kx-story-editor-preview{width:min(100%,200px);max-height:40vh;aspect-ratio:9/16;margin:auto}.kx-story-editor-controls{gap:8px}.kx-story-editor-controls h3{font-size:.9rem}.kx-story-viewer-card{height:min(80vh,650px);min-height:320px}}
+    @media(max-width:620px){.kx-stories-panel{padding:11px}.kx-stories-row{gap:9px}.kx-story-card,.kx-story-create-wrap{flex-basis:61px;width:61px;min-width:61px}.kx-story-avatar-stack{width:56px;height:56px}.kx-story-ring,.kx-story-create{width:56px;height:56px}.kx-story-create-inner{width:50px;height:50px}.kx-story-add-badge{width:23px;height:23px;right:-1px;bottom:-1px}.kx-story-owner,.kx-story-create-caption{width:61px;font-size:.6rem}.kx-story-composer{align-items:flex-start;flex-wrap:wrap}.kx-story-composer-fields{flex-basis:calc(100% - 55px)}.kx-story-submit{margin-left:auto}.kx-story-editor-card{grid-template-columns:minmax(0,1fr);gap:11px;padding:12px;width:min(100%,360px)}.kx-story-editor-preview{width:min(100%,200px);max-height:40vh;aspect-ratio:9/16;margin:auto}.kx-story-editor-controls{gap:8px}.kx-story-editor-controls h3{font-size:.9rem}.kx-story-viewer{padding:0}.kx-story-viewer-card{width:100%;height:100dvh;max-height:100dvh;min-height:0;border:0;border-radius:0}.kx-story-viewer-top{top:max(26px,env(safe-area-inset-top))}.kx-story-viewer-bottom{bottom:max(18px,env(safe-area-inset-bottom))}.kx-story-control{width:42px;height:42px;flex-basis:42px}}
     @media(max-width:760px){.kx-welcome-panel{align-items:flex-start;flex-direction:column;gap:17px;border-radius:19px}.kx-welcome-side{justify-content:flex-start}.kx-welcome-pill{padding:8px 10px;font-size:.72rem}.kx-welcome-contact{width:100%}.kx-welcome-logo{width:54px;height:54px;flex-basis:54px;border-radius:17px}.kx-welcome-logo img{width:41px;height:41px}}
     @media(prefers-reduced-motion:reduce){.kx-welcome-contact{transition:none}}
 
@@ -383,6 +382,7 @@
                 @if($storiesAvailable ?? false)
                 @php $myLiveStory = ($stories ?? collect())->first(fn ($item) => (int) $item->user_id === (int) Auth::id()); @endphp
                 <div class="kx-story-create-wrap">
+                    <div class="kx-story-avatar-stack">
                     @if($myLiveStory)
                     <button class="kx-story-ring kx-story-own-ring kx-story-open" type="button" data-story-src="{{ route('stories.image', $myLiveStory) }}" data-story-owner="{{ Auth::user()->name }}" data-story-caption="{{ $myLiveStory->caption ?? '' }}" aria-label="View your live story">
                         @if(Auth::user()->profile_picture && str_starts_with(Auth::user()->profile_picture, 'user-profile/'))<img class="kx-story-own-avatar" src="{{ route('profile.photo', Auth::user()) }}" alt="">@else<span class="kx-story-own-fallback" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>@endif
@@ -394,6 +394,7 @@
                         <span class="kx-story-add-badge" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
                     </button>
                     @endif
+                    </div>
                     <span class="kx-story-create-caption">Your story</span>
                 </div>
                 @endif
@@ -441,8 +442,9 @@
             <div class="kx-story-viewer-card" role="document">
                 <img class="kx-story-viewer-image" id="storyViewerImage" alt="">
                 <div class="kx-story-viewer-shade"></div>
-                <div class="kx-story-viewer-top"><span class="kx-story-viewer-owner" id="storyViewerOwner"></span><button class="kx-story-close" type="button" id="storyViewerClose" aria-label="Close story"><i class="bi bi-x-lg"></i></button></div>
-                <div class="kx-story-viewer-bottom"><span class="kx-story-viewer-caption" id="storyViewerCaption"></span><div class="d-flex gap-2"><button class="kx-story-close" type="button" id="storyViewerPrev" aria-label="Previous story"><i class="bi bi-chevron-left"></i></button><button class="kx-story-close" type="button" id="storyViewerNext" aria-label="Next story"><i class="bi bi-chevron-right"></i></button></div></div>
+                <div class="kx-story-progress" id="storyViewerProgress" aria-hidden="true"></div>
+                <div class="kx-story-viewer-top"><span class="kx-story-viewer-owner" id="storyViewerOwner"></span><span class="kx-story-viewer-count" id="storyViewerCount" aria-live="polite"></span><button class="kx-story-control" type="button" id="storyViewerClose" aria-label="Close story"><i class="bi bi-x-lg"></i></button></div>
+                <div class="kx-story-viewer-bottom"><span class="kx-story-viewer-caption" id="storyViewerCaption"></span><div class="kx-story-viewer-nav"><button class="kx-story-control" type="button" id="storyViewerPrev" aria-label="Previous story"><i class="bi bi-chevron-left"></i></button><button class="kx-story-control" type="button" id="storyViewerNext" aria-label="Next story"><i class="bi bi-chevron-right"></i></button></div></div>
             </div>
         </div>
         <div class="kx-story-editor" id="storyEditor" role="dialog" aria-modal="true" aria-labelledby="storyEditorTitle" hidden>
@@ -478,6 +480,10 @@
             const viewerImage = document.getElementById('storyViewerImage');
             const viewerOwner = document.getElementById('storyViewerOwner');
             const viewerCaption = document.getElementById('storyViewerCaption');
+            const viewerCount = document.getElementById('storyViewerCount');
+            const viewerProgress = document.getElementById('storyViewerProgress');
+            const viewerPrev = document.getElementById('storyViewerPrev');
+            const viewerNext = document.getElementById('storyViewerNext');
             if (!input || !form || !createButton || !submit || !status) return;
 
             const filterCss = { natural: 'none', vivid: 'saturate(1.45) contrast(1.06)', warm: 'sepia(.2) saturate(1.2)', mono: 'grayscale(1)', bright: 'brightness(1.12) saturate(1.08)' };
@@ -490,7 +496,9 @@
             let zoom = 1;
             let viewerIndex = -1;
             let lastFocus = null;
+            let touchStart = null;
             const storyButtons = Array.from(document.querySelectorAll('.kx-story-open'));
+            const viewerCard = viewer?.querySelector('.kx-story-viewer-card');
 
             const openEditor = (file) => {
                 if (sourceUrl) URL.revokeObjectURL(sourceUrl);
@@ -585,6 +593,13 @@
                 viewerImage.alt = `Story by ${button.dataset.storyOwner}`;
                 viewerOwner.textContent = button.dataset.storyOwner || 'KayXchange community';
                 viewerCaption.textContent = button.dataset.storyCaption || '';
+                viewerCount.textContent = `${viewerIndex + 1} / ${storyButtons.length}`;
+                viewerProgress.replaceChildren(...storyButtons.map((_, segmentIndex) => {
+                    const segment = document.createElement('span');
+                    segment.className = `kx-story-progress-segment${segmentIndex <= viewerIndex ? ' is-viewed' : ''}`;
+                    return segment;
+                }));
+                viewerPrev.hidden = viewerNext.hidden = storyButtons.length < 2;
                 viewer.hidden = false; document.body.style.overflow = 'hidden';
                 document.getElementById('storyViewerClose').focus();
             };
@@ -594,8 +609,20 @@
             };
             storyButtons.forEach((button, index) => button.addEventListener('click', () => showStory(index)));
             document.getElementById('storyViewerClose')?.addEventListener('click', closeViewer);
-            document.getElementById('storyViewerPrev')?.addEventListener('click', () => showStory(viewerIndex - 1));
-            document.getElementById('storyViewerNext')?.addEventListener('click', () => showStory(viewerIndex + 1));
+            viewerPrev?.addEventListener('click', () => showStory(viewerIndex - 1));
+            viewerNext?.addEventListener('click', () => showStory(viewerIndex + 1));
+            viewerCard?.addEventListener('touchstart', event => {
+                const touch = event.changedTouches[0];
+                touchStart = { x: touch.clientX, y: touch.clientY };
+            }, { passive: true });
+            viewerCard?.addEventListener('touchend', event => {
+                if (!touchStart || storyButtons.length < 2) return;
+                const touch = event.changedTouches[0];
+                const dx = touch.clientX - touchStart.x;
+                const dy = touch.clientY - touchStart.y;
+                touchStart = null;
+                if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) showStory(viewerIndex + (dx < 0 ? 1 : -1));
+            }, { passive: true });
             viewer?.addEventListener('click', event => { if (event.target === viewer) closeViewer(); });
 
             form.addEventListener('submit', event => {
