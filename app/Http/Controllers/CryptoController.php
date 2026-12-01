@@ -155,7 +155,12 @@ class CryptoController extends Controller
                 $stories = \App\Models\UserStory::with('user:id,name,profile_picture')
                     ->where('status', 'approved')->where('expires_at', '>', now())->latest()->limit(40)->get();
                 $myStorySubmissions = \App\Models\UserStory::where('user_id', $currentUser->id)
-                    ->whereIn('status', ['pending', 'rejected'])->latest()->limit(5)->get();
+                    ->where(function ($query): void {
+                        $query->whereIn('status', ['pending', 'rejected'])
+                            ->orWhere(function ($live): void {
+                                $live->where('status', 'approved')->where('expires_at', '>', now());
+                            });
+                    })->latest()->limit(5)->get();
                 $storiesAvailable = true;
             }
         } catch (\Throwable $exception) {
