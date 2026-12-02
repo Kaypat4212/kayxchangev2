@@ -1,5 +1,5 @@
-const CACHE_NAME = 'kayxchange-v1.0.0';
-const API_CACHE_NAME = 'kayxchange-api-v1.0.0';
+const CACHE_NAME = 'kayxchange-v1.0.1';
+const API_CACHE_NAME = 'kayxchange-api-v1.0.1';
 
 // Resources to cache for offline functionality
 const STATIC_CACHE_URLS = [
@@ -7,7 +7,8 @@ const STATIC_CACHE_URLS = [
     '/dashboard',
     '/login',
     '/offline',
-    '/assets/favicon.png',
+    '/Assests/pwa-icon-192.png',
+    '/Assests/pwa-icon-512.png',
     '/manifest.json',
     // CSS and JS files
     'https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css',
@@ -296,8 +297,8 @@ self.addEventListener('push', event => {
     
     const options = {
         body: event.data ? event.data.text() : 'You have a new notification from KayXchange',
-        icon: '/assets/favicon.png',
-        badge: '/assets/favicon.png',
+        icon: '/Assests/pwa-icon-192.png',
+        badge: '/Assests/pwa-icon-192.png',
         vibrate: [100, 50, 100],
         data: {
             dateOfArrival: Date.now(),
@@ -307,12 +308,12 @@ self.addEventListener('push', event => {
             {
                 action: 'explore',
                 title: 'View',
-                icon: '/assets/favicon.png'
+                icon: '/Assests/pwa-icon-192.png'
             },
             {
                 action: 'close',
                 title: 'Close',
-                icon: '/assets/favicon.png'
+                icon: '/Assests/pwa-icon-192.png'
             }
         ]
     };

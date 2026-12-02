@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="mb-4 text-sm text-gray-600 dark:text-gray-400">
-        {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
+        {{ __('Enter the email address on your account. If an account exists, we will send a secure, time-limited link so you can choose a new password.') }}
     </div>
 
     <!-- Session Status -->

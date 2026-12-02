@@ -1,33 +1,55 @@
 {
-  "name": "tradewithkay-desktop",
+  "name": "kayxchange-windows",
   "version": "1.0.0",
   "private": true,
-  "description": "Trade With Kay desktop website wrapper",
+  "description": "The KayXchange Windows app for the live production website",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis portable"
-  },
-  "dependencies": {
-    "electron": "^33.4.11"
+    "dist": "electron-builder --win nsis portable",
+    "dist:installer": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable"
   },
   "devDependencies": {
-    "electron-builder": "^25.1.8"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.10"
   },
   "build": {
-    "appId": "com.tradewithkay.desktop",
-    "productName": "Trade With Kay",
+    "extraMetadata": {
+      "author": "KayXchange"
+    },
+    "appId": "com.kayxchange.desktop",
+    "productName": "KayXchange",
+    "directories": {
+      "output": "release"
+    },
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
     "files": [
       "main.js",
       "preload.js",
-      "icon.png"
+      "icon.png",
+      "icon.ico"
     ],
     "win": {
-      "icon": "icon.png",
+      "icon": "icon.ico",
       "target": [
         "nsis",
         "portable"
       ]
+    },
+    "nsis": {
+      "artifactName": "KayXchange-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "KayXchange-Portable-${version}-${arch}.${ext}"
     }
   }
 }

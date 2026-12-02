@@ -10,11 +10,15 @@ return [
         'background_color' => '#ffffff',
         'icons' => [
             [
-                'src' => '/public/assets/favicon.png',
-                'sizes' => '72x72',
+                'src' => '/Assests/pwa-icon-192.png',
+                'sizes' => '192x192',
                 'type' => 'image/png',
             ],
-            // Add more icon sizes as needed
+            [
+                'src' => '/Assests/pwa-icon-512.png',
+                'sizes' => '512x512',
+                'type' => 'image/png',
+            ],
         ],
     ],
 ];

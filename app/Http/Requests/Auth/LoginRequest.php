@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use App\Services\PasswordResetLinkService;
 use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
@@ -42,7 +43,13 @@ class LoginRequest extends FormRequest
         $this->ensureIsNotRateLimited();
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey());
+            $key = $this->throttleKey();
+            RateLimiter::hit($key);
+
+            if (RateLimiter::attempts($key) >= 5) {
+                app(PasswordResetLinkService::class)->send($this->string('email')->toString());
+                session()->flash('status', __('If an account exists for this email, we have sent a secure password reset link. Check your inbox and spam folder before trying again.'));
+            }
 
             throw ValidationException::withMessages([
                 'credentials' => 'These sign-in details do not match. Re-check the email spelling and password. If you forgot your password, use “Forgot password?” to reset it.',
