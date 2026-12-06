@@ -13,7 +13,8 @@
     @if($post->cover_image)
         <meta property="og:image" content="{{ (str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image) }}">
     @endif
-    <script type="application/ld+json">@json([
+    @php
+        $articleSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Article',
         'headline' => $post->title,
@@ -23,7 +24,9 @@
         'mainEntityOfPage' => url('/blog/'.$post->slug),
         'image' => $post->cover_image ? ((str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image)) : null,
         'publisher' => ['@type' => 'Organization', 'name' => 'KayXchange', 'url' => url('/')],
-    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+        ];
+    @endphp
+    <script type="application/ld+json">@json($articleSchema)</script>
 @endpush
 
 @push('styles')
