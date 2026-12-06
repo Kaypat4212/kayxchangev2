@@ -84,15 +84,11 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
             View::share('siteThemePalettes', $themePalettes);
-            $socialUrl = static function (mixed $url, string $fallback = ''): string {
-                $url = is_string($url) && trim($url) !== '' ? trim($url) : $fallback;
-                $parts = parse_url($url);
-                return filter_var($url, FILTER_VALIDATE_URL) && strtolower((string) ($parts['scheme'] ?? '')) === 'https' ? $url : '';
-            };
-            $socialUrlFor = static function (string $network, string $fallback = '') use ($siteSettings, $socialUrl): string {
+            $socialUrlFor = static function (string $network, string $fallback = '') use ($siteSettings): string {
                 $enabled = $siteSettings->get('social_'.$network.'_enabled');
+                $value = $siteSettings->get('social_'.$network.'_url');
                 return ($enabled === null || (string) $enabled === '1')
-                    ? $socialUrl($siteSettings->get('social_'.$network.'_url'), $fallback)
+                    ? \App\Support\FooterSocialLinks::url($network, trim((string) $value) === '' ? $fallback : $value)
                     : '';
             };
             View::share('siteSocialLinks', [

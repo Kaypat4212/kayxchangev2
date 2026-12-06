@@ -376,7 +376,17 @@ class AdminSettingsController extends Controller
             return back()->with('error', 'Choose Off, Custom CAPTCHA, or Cloudflare Turnstile.');
         }
 
+        $socialRules = [];
+        foreach (['telegram', 'whatsapp', 'instagram', 'facebook', 'x', 'tiktok', 'snapchat'] as $network) {
+            $socialRules["social_{$network}_url"] = ['bail', 'nullable', 'string', 'max:500', function ($attribute, $value, $fail) use ($network): void {
+                if (\App\Support\FooterSocialLinks::url($network, $value) === '') {
+                    $fail($network === 'whatsapp' ? 'Enter a WhatsApp number with its country code.' : 'Enter a valid username.');
+                }
+            }];
+        }
+
         $request->validate([
+            ...$socialRules,
             'resource_video_buy_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)|^https:\/\/(?:www\.|player\.)?vimeo\.com(?:\/|$)/i'],
             'resource_video_sell_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)|^https:\/\/(?:www\.|player\.)?vimeo\.com(?:\/|$)/i'],
             'resource_video_deposit_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(?:\/|$)|^https:\/\/(?:www\.|player\.)?vimeo\.com(?:\/|$)/i'],
@@ -384,13 +394,6 @@ class AdminSettingsController extends Controller
             'theme_name_dark' => ['nullable', 'string', 'min:2', 'max:24', 'regex:/^[\pL\pN _-]+$/u'],
             'theme_name_light' => ['nullable', 'string', 'min:2', 'max:24', 'regex:/^[\pL\pN _-]+$/u'],
             'theme_name_campaign' => ['nullable', 'string', 'min:2', 'max:32', 'regex:/^[\pL\pN _-]+$/u'],
-            'social_telegram_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
-            'social_whatsapp_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
-            'social_instagram_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
-            'social_facebook_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
-            'social_x_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
-            'social_tiktok_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
-            'social_snapchat_url' => ['nullable', 'url', 'max:500', 'regex:/^https:\/\//i'],
             'social_telegram_enabled' => ['nullable', 'in:0,1'],
             'social_whatsapp_enabled' => ['nullable', 'in:0,1'],
             'social_instagram_enabled' => ['nullable', 'in:0,1'],

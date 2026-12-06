@@ -600,12 +600,11 @@ body{background:var(--kx-dark);color:var(--kx-text);}
 
             <section class="border rounded-3 p-3 mb-4" style="border-color:rgba(0,204,0,.28)!important;background:rgba(0,204,0,.035)" aria-labelledby="footer-social-settings-title">
                 <h6 id="footer-social-settings-title" class="fw-bold mb-1"><i class="bi bi-share-fill me-2 text-success"></i>Footer Social Links</h6>
-                <p class="small text-secondary mb-3">These addresses control the social icons shown in the public footer. Enter the full https link, then save settings.</p>
+                <p class="small text-secondary mb-3">Enter each social username with or without @. For WhatsApp, enter the phone number with its country code. Select Hide to remove an icon.</p>
                 @foreach($footerSocialRows as $row)
                 <div class="field-row">
                     <div>
-                        <div class="field-label">{{ $row->label ?? $row->key }}</div>
-                        @if($row->description)<div class="field-desc">{{ $row->description }}</div>@endif
+                        <div class="field-label">{{ str_ends_with($row->key, '_url') ? str_replace(' social URL', $row->key === 'social_whatsapp_url' ? ' number' : ' username', $row->label ?? $row->key) : ($row->label ?? $row->key) }}</div>
                     </div>
                     <div class="field-input">
                         @if(str_ends_with((string) $row->key, '_enabled'))
@@ -614,7 +613,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                             <option value="0" {{ old($row->key, $row->value ?? '1') === '0' ? 'selected' : '' }}>Hide</option>
                         </select>
                         @else
-                        <input type="url" inputmode="url" name="{{ $row->key }}" value="{{ old($row->key, $row->value ?? '') }}" placeholder="https://">
+                        <input type="text" name="{{ $row->key }}" value="{{ old($row->key, $row->value ?? '') }}" placeholder="{{ $row->key === 'social_whatsapp_url' ? '+234...' : '@username' }}">
                         @error($row->key)<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                         @endif
                     </div>
