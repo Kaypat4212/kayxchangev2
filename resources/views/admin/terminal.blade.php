@@ -146,6 +146,25 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
 @media(max-width:900px){.trm-workspace{grid-template-columns:1fr}.trm-side-column{display:grid;grid-template-columns:1fr 1fr;gap:12px}.trm-side-note{margin:0}}
 @media(max-width:620px){.trm-hdr{gap:13px;border-radius:20px}.trm-hdr-icon{width:48px;height:48px;border-radius:15px}.trm-hdr-meta{width:100%;margin:0}.trm-topbar{align-items:stretch;flex-direction:column}.trm-timer{margin:0;justify-content:center}.trm-topbar>*{width:100%;justify-content:center}.trm-workspace{gap:12px}.trm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trm-cmd-row,.trm-system-row{flex-direction:column}.trm-run-btn{width:100%}.trm-side-column{display:flex;flex-direction:column}.trm-output{min-height:125px;font-size:.75rem}.trm-pin-screen{min-height:0}}
 @media(max-width:380px){.trm-quick-grid{grid-template-columns:1fr}.trm-output-wrap{padding:11px}}
+/* Mode switch confirmation */
+.trm-wrap .kx-mode-confirm-overlay{position:fixed;inset:0;z-index:12050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,12,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.trm-wrap .kx-mode-confirm-overlay.active{display:flex;animation:kxModeOverlayIn .18s ease-out both}
+.trm-wrap .kx-mode-confirm-box{width:min(100%,440px);padding:clamp(22px,5vw,32px);border:1px solid rgba(126,235,164,.2);border-radius:24px;background:radial-gradient(ellipse at 50% 0,rgba(34,197,94,.13),transparent 45%),linear-gradient(145deg,#17212b,#0d151b);box-shadow:0 28px 90px rgba(0,0,0,.56),0 0 0 1px rgba(255,255,255,.025);text-align:center;animation:kxModeCardIn .22s cubic-bezier(.2,.8,.2,1) both}
+.trm-wrap .kx-mode-confirm-icon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid rgba(74,222,128,.24);border-radius:19px;background:linear-gradient(145deg,rgba(34,197,94,.2),rgba(34,197,94,.06));color:#78efa0;font-size:1.45rem;box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)}
+.trm-wrap .kx-mode-confirm-title{margin:0 0 9px;color:#f5faf7;font-size:clamp(1.12rem,4vw,1.32rem);font-weight:850;letter-spacing:-.025em}
+.trm-wrap .kx-mode-confirm-text{max-width:340px;margin:0 auto 23px;color:#a9b8c0;font-size:.87rem;line-height:1.65}
+.trm-wrap .kx-mode-confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.trm-wrap .btn-kx-cancel,.trm-wrap .btn-kx-amber,.trm-wrap .btn-kx-green{min-height:46px;padding:11px 16px;border:1px solid rgba(255,255,255,.12);border-radius:12px;font:inherit;font-size:.85rem;font-weight:800;cursor:pointer;transition:transform .16s,filter .16s,box-shadow .16s}
+.trm-wrap .btn-kx-cancel{background:rgba(255,255,255,.045);color:#d5e0e5}
+.trm-wrap .btn-kx-cancel:hover{background:rgba(255,255,255,.09);color:#fff;transform:translateY(-1px)}
+.trm-wrap .btn-kx-amber{border-color:#e9a72d;background:linear-gradient(135deg,#ffc24d,#e99717);color:#241503;box-shadow:0 8px 22px rgba(233,151,23,.18)}
+.trm-wrap .btn-kx-green{border-color:#30c56b;background:linear-gradient(135deg,#56e58b,#22b85d);color:#07190d;box-shadow:0 8px 22px rgba(34,197,94,.18)}
+.trm-wrap .btn-kx-amber:hover,.trm-wrap .btn-kx-green:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.trm-wrap .btn-kx-amber:disabled,.trm-wrap .btn-kx-green:disabled{opacity:.65;cursor:wait;transform:none}
+.trm-wrap #kx-mode-post-msg-terminal{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.045);line-height:1.5}
+@keyframes kxModeOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes kxModeCardIn{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:420px){.trm-wrap .kx-mode-confirm-overlay{padding:14px}.trm-wrap .kx-mode-confirm-box{padding:22px 18px;border-radius:20px}.trm-wrap .kx-mode-confirm-btns{grid-template-columns:1fr}.trm-wrap .kx-mode-confirm-icon{width:52px;height:52px;border-radius:17px}}
 </style>
 
 <div class="trm-wrap">
@@ -214,14 +233,14 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
     </div>
 
     <!-- MODE CONFIRM OVERLAY (Terminal) -->
-    <div id="kx-mode-overlay-terminal" class="kx-mode-confirm-overlay">
+    <div id="kx-mode-overlay-terminal" class="kx-mode-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="kx-mode-confirm-title-terminal" aria-describedby="kx-mode-confirm-text-terminal">
         <div class="kx-mode-confirm-box">
-            <div id="kx-mode-confirm-icon-terminal" class="kx-mode-confirm-icon">🔄</div>
+            <div id="kx-mode-confirm-icon-terminal" class="kx-mode-confirm-icon" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></div>
             <div id="kx-mode-confirm-title-terminal" class="kx-mode-confirm-title">Switch Site Mode?</div>
-            <div id="kx-mode-confirm-text-terminal" class="kx-mode-confirm-text"></div>
+            <div id="kx-mode-confirm-text-terminal" class="kx-mode-confirm-text">This changes the environment used by the platform. Confirm only if you intend to switch modes now.</div>
             <div class="kx-mode-confirm-btns">
-                <button class="btn-kx-cancel" onclick="document.getElementById('kx-mode-overlay-terminal').classList.remove('active')">Cancel</button>
-                <button id="kx-mode-confirm-btn-terminal" class="btn-kx-amber">Yes, Switch Mode</button>
+                <button type="button" class="btn-kx-cancel" onclick="kxHideModeOverlay()">Cancel</button>
+                <button type="button" id="kx-mode-confirm-btn-terminal" class="btn-kx-amber">Yes, Switch Mode</button>
             </div>
             <div id="kx-mode-post-msg-terminal" class="mt-3" style="display:none;font-size:0.82rem"></div>
         </div>
@@ -353,6 +372,14 @@ function kxHideModeOverlay() {
     if (!overlay) return;
     overlay.classList.remove('active');
 }
+
+document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') kxHideModeOverlay();
+});
+
+document.getElementById('kx-mode-overlay-terminal')?.addEventListener('click', function (event) {
+    if (event.target === this) kxHideModeOverlay();
+});
 
 // Wire toggle button + confirmation
 document.addEventListener('DOMContentLoaded', function () {

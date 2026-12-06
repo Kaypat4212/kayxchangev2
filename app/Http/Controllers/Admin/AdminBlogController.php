@@ -39,7 +39,10 @@ class AdminBlogController extends Controller
         $data['published_at'] = $data['is_published'] ? now() : null;
         $this->applyCoverImage($request, $data);
 
-        BlogPost::create($data);
+        $post = BlogPost::create($data);
+        if ($post->is_published) {
+            app(\App\Services\BlogPublicationNotificationService::class)->published($post);
+        }
 
         return redirect()->route('admin.blog.index')->with('success', 'Post created successfully.');
     }
@@ -62,6 +65,7 @@ class AdminBlogController extends Controller
             'is_published' => 'nullable|boolean',
         ]);
 
+        $wasPublished = $post->is_published;
         $data['is_published'] = $request->boolean('is_published');
         $this->applyCoverImage($request, $data);
 
@@ -78,6 +82,9 @@ class AdminBlogController extends Controller
         }
 
         $post->update($data);
+        if (!$wasPublished && $post->is_published) {
+            app(\App\Services\BlogPublicationNotificationService::class)->published($post);
+        }
 
         return redirect()->route('admin.blog.index')->with('success', 'Post updated successfully.');
     }
@@ -90,9 +97,14 @@ class AdminBlogController extends Controller
 
     public function togglePublish(BlogPost $post)
     {
+        $wasPublished = $post->is_published;
         $post->is_published = !$post->is_published;
         $post->published_at = $post->is_published ? ($post->published_at ?? now()) : null;
         $post->save();
+
+        if (!$wasPublished && $post->is_published) {
+            app(\App\Services\BlogPublicationNotificationService::class)->published($post);
+        }
 
         $status = $post->is_published ? 'published' : 'unpublished';
         return back()->with('success', "Post {$status}.");
