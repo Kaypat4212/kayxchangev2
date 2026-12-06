@@ -251,6 +251,14 @@ class CryptoWalletService
         $depositId = substr($orderId, 4);
         $deposit = CryptoDeposit::find($depositId);
         $provider = strtolower((string)($webhookData['_provider'] ?? data_get($deposit?->payment_data, 'provider', 'cryptomus')));
+        if ($deposit?->status === 'completed') {
+            try {
+                app(CryptoDepositNotificationService::class)->credited($deposit);
+            } catch (\Throwable $exception) {
+                Log::error('Retrying completed crypto deposit notifications failed.', ['deposit_id' => $deposit->id, 'error' => $exception->getMessage()]);
+            }
+            return;
+        }
         $isLateLocalPayment = $deposit && $provider === 'nowpayments' && (
             ($deposit->status === 'expired' && data_get($deposit->payment_data, 'local_window_expired') === true)
             || ($deposit->status === 'pending' && $deposit->expires_at && $deposit->expires_at->isPast())
@@ -339,7 +347,7 @@ class CryptoWalletService
             ]);
             if ($deposit->status === 'awaiting_admin_review' && !empty(data_get($deposit->payment_data, 'admin_review_required'))) {
                 $deposit->save();
-                if (!$reviewNoticeSent) $this->notifyUserDepositAwaitingReview($deposit, $finalReceivedAmount, $provider, $providerStatus);
+                app(CryptoDepositNotificationService::class)->confirmedForReview($deposit, (float) ($deposit->received_amount ?: $finalReceivedAmount), !$reviewNoticeSent);
                 return; // Prevent repeated IPNs/poller runs from repeatedly alerting the review queue.
             }
             $deposit->received_amount = $finalReceivedAmount > 0 ? $finalReceivedAmount : (float)($deposit->received_amount ?? 0);
@@ -349,7 +357,7 @@ class CryptoWalletService
                 'admin_review_received_at' => now()->toIso8601String(),
             ]);
             $deposit->save();
-            if (!$reviewNoticeSent) $this->notifyUserDepositAwaitingReview($deposit, (float)$deposit->received_amount, $provider, $providerStatus);
+            app(CryptoDepositNotificationService::class)->confirmedForReview($deposit, (float) $deposit->received_amount, !$reviewNoticeSent);
             try {
                 app(AdminTradeAlertService::class)->sendTriggeredAlert('crypto_deposit', [
                     'reference' => 'DEP-' . $deposit->id,
@@ -366,10 +374,10 @@ class CryptoWalletService
         // the value of the actual received crypto at the time it was deposited.
         $marketRates = app(ExchangeRateService::class)->getUsdRates();
 
-        DB::transaction(function () use ($deposit, $webhookData, $providerStatus, $marketRates) {
+        $settled = DB::transaction(function () use ($deposit, $webhookData, $providerStatus, $marketRates) {
             $locked = CryptoDeposit::whereKey($deposit->id)->lockForUpdate()->first();
             if (!$locked || !in_array($locked->status, ['pending', 'awaiting_admin_review'], true)) {
-                return;
+                return false;
             }
 
             $txid = (string) ($webhookData['txid'] ?? $locked->transaction_hash ?? '');
@@ -442,22 +450,17 @@ class CryptoWalletService
                 'ngn_amount' => $locked->ngn_credited_amount,
                 'currency' => $locked->currency,
             ]);
+            return true;
         });
-    }
 
-    private function notifyUserDepositAwaitingReview(CryptoDeposit $deposit, float $receivedAmount, string $provider, string $providerStatus): void
-    {
-        try {
-            \App\Models\Notification::createForUser(
-                (int)$deposit->user_id,
-                'success',
-                'Crypto payment confirmed',
-                'We confirmed receipt of ' . number_format($receivedAmount, 8, '.', '') . ' ' . strtoupper($deposit->currency)
-                    . ' for your deposit. You do not need to send more for this invoice. Your wallet will be updated after admin review.',
-                ['type'=>'crypto_deposit_review','deposit_id'=>$deposit->id,'provider'=>$provider,'provider_status'=>$providerStatus,'received_amount'=>$receivedAmount,'currency'=>strtoupper($deposit->currency)]
-            );
-        } catch (\Throwable $exception) {
-            Log::warning('Could not notify user about confirmed crypto deposit review.', ['deposit_id'=>$deposit->id,'error'=>$exception->getMessage()]);
+        if ($settled) {
+            try {
+                app(CryptoDepositNotificationService::class)->credited($deposit->fresh());
+            } catch (\Throwable $exception) {
+                Log::error('User crypto deposit settlement notification failed.', [
+                    'deposit_id' => $deposit->id, 'user_id' => $deposit->user_id, 'error' => $exception->getMessage(),
+                ]);
+            }
         }
     }
 

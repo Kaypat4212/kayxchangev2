@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Listeners\TrackOutboundMail;
 use App\Models\AdminSetting;
 use App\Models\CryptoDeposit;
 use App\Models\Deposit;
@@ -13,6 +14,114 @@ use Illuminate\Support\Facades\Mail;
 
 class AdminDepositAlertService
 {
+    public function cryptoStatusChanged(?CryptoDeposit $deposit, string $oldStatus, string $newStatus, float $oldReceived, float $newReceived, string $oldProviderStatus, string $newProviderStatus): void
+    {
+        if (!$deposit) return;
+
+        try {
+            $deposit->loadMissing('user');
+            $receivedChanged = abs($newReceived - $oldReceived) >= 0.00000001;
+            $statusChanged = $newStatus !== $oldStatus;
+            $providerChanged = $newProviderStatus !== $oldProviderStatus;
+            $title = match ($newStatus) {
+                'awaiting_admin_review' => 'Crypto deposit received — review required',
+                'completed' => 'Crypto deposit credited',
+                default => ($statusChanged ? 'Crypto deposit status changed' : 'Crypto transfer update received'),
+            };
+            $parts = [
+                'Deposit #' . $deposit->id . ' · ' . strtoupper((string) $deposit->currency),
+                'User: ' . ($deposit->user?->name ?: 'Unknown user') . ' (' . ($deposit->user?->email ?: 'no email') . ')',
+            ];
+            if ($statusChanged) $parts[] = 'Status: ' . ($oldStatus ?: 'unknown') . ' → ' . ($newStatus ?: 'unknown');
+            if ($providerChanged) $parts[] = 'Transfer status: ' . ($newProviderStatus ?: 'unknown');
+            if ($receivedChanged || in_array($newStatus, ['awaiting_admin_review', 'completed'], true)) {
+                $parts[] = 'Received: ' . number_format($newReceived, 8, '.', '') . ' ' . strtoupper((string) $deposit->currency);
+            }
+            if ($deposit->transaction_hash) $parts[] = 'Transaction hash: ' . $deposit->transaction_hash;
+            $parts[] = 'Reference: CRYPTO-DEP-' . $deposit->id;
+            $parts[] = $newStatus === 'completed'
+                ? 'The deposit has been credited. Open the record to review settlement details.'
+                : 'Review and take action on the crypto deposit queue.';
+            if ($newStatus === 'completed') {
+                $ngnCredited = (float) ($deposit->ngn_credited_amount ?? 0);
+                $parts[] = $ngnCredited > 0
+                    ? 'Credited to user: ₦' . number_format($ngnCredited, 2)
+                    : 'Credited to user: ' . number_format((float) $deposit->received_amount, 8, '.', '') . ' ' . strtoupper((string) $deposit->currency);
+            }
+            $url = url('/admin/manual-crypto-deposits#crypto-deposit-' . $deposit->id);
+            $message = implode("\n", $parts);
+
+            foreach (User::query()->where('is_admin', true)->pluck('id') as $adminId) {
+                Notification::create([
+                    'type' => $newStatus === 'awaiting_admin_review' ? 'warning' : 'info',
+                    'title' => $title,
+                    'message' => $message,
+                    'data' => [
+                        'type' => 'crypto_deposit_status_changed',
+                        'deposit_id' => $deposit->id,
+                        'old_status' => $oldStatus,
+                        'status' => $newStatus,
+                        'received_amount' => $newReceived,
+                        'currency' => strtoupper((string) $deposit->currency),
+                        'url' => $url,
+                    ],
+                    'admin_id' => (int) $adminId,
+                    'is_broadcast' => false,
+                    'is_read' => false,
+                ]);
+            }
+
+            if (in_array($newStatus, ['awaiting_admin_review', 'completed'], true)) {
+                $milestone = $newStatus === 'completed' ? 'credited' : 'received';
+                $paymentData = $deposit->payment_data ?? [];
+                $sent = data_get($paymentData, 'admin_status_email_sent.' . $milestone, []);
+                $sent = is_array($sent) ? $sent : [];
+                $recipients = User::query()->where('is_admin', true)->whereNotNull('email')->pluck('email')->filter()->unique()->values()->all();
+                $fallbackEmail = config('mail.admin_email', env('ADMIN_EMAIL'));
+                if (!$recipients && filter_var($fallbackEmail, FILTER_VALIDATE_EMAIL)) $recipients = [$fallbackEmail];
+
+                foreach ($recipients as $recipient) {
+                    $emailKey = sha1(strtolower((string) $recipient));
+                    if (!empty($sent[$emailKey])) continue;
+                    try {
+                        if (!in_array((string) config('mail.default'), ['log', 'array'], true)) {
+                            Mail::raw($message . "\n\nOpen deposit: " . $url, static function ($mail) use ($recipient, $title, $deposit, $milestone): void {
+                                $mail->to($recipient)->subject('[KayXchange] ' . $title . ' · CRYPTO-DEP-' . $deposit->id . ' · ' . $milestone);
+                            });
+                        }
+                        $sent[$emailKey] = now()->toIso8601String();
+                        $paymentData['admin_status_email_sent'][$milestone] = $sent;
+                        $deposit->payment_data = $paymentData;
+                        $deposit->save();
+                    } catch (\Throwable $mailException) {
+                        TrackOutboundMail::markLatestFailure((string) $recipient, '[KayXchange] ' . $title . ' · CRYPTO-DEP-' . $deposit->id . ' · ' . $milestone, $mailException->getMessage());
+                        Log::warning('Admin crypto deposit milestone email failed.', [
+                            'deposit_id' => $deposit->id, 'to' => $recipient, 'milestone' => $milestone,
+                            'error' => $mailException->getMessage(),
+                        ]);
+                    }
+                }
+
+                try {
+                    $telegramMessage = $newStatus === 'completed'
+                        ? "✅ Crypto deposit credited\n" . $message . "\nOpen record: " . $url
+                        : "🔔 Crypto transfer received — admin review required\n" . $message . "\nReview: " . $url;
+                    app(TelegramService::class)->sendToAdminChats(
+                        $telegramMessage,
+                        ['inline_keyboard' => [[['text' => $newStatus === 'completed' ? 'View credited deposit' : 'Review deposit', 'url' => $url]]]],
+                        null
+                    );
+                } catch (\Throwable $telegramException) {
+                    Log::warning('Admin crypto deposit Telegram alert failed.', [
+                        'deposit_id' => $deposit->id, 'milestone' => $milestone, 'error' => $telegramException->getMessage(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $exception) {
+            Log::error('Admin crypto deposit status alert failed.', ['deposit_id' => $deposit->id, 'error' => $exception->getMessage()]);
+        }
+    }
+
     public function created(Deposit|CryptoDeposit $deposit): void
     {
         try {
@@ -32,7 +141,7 @@ class AdminDepositAlertService
                 ? strtoupper((string) data_get($deposit->payment_data, 'provider', 'crypto')) . ' crypto deposit'
                 : strtoupper((string) ($deposit->payment_method ?: $deposit->gateway ?: 'deposit'));
             $statusUrl = url($isCrypto ? '/admin/manual-crypto-deposits' : '/admin/deposits');
-            $title = 'New deposit received';
+            $title = $isCrypto ? 'New crypto deposit started' : 'New deposit received';
             $detail = implode("\n", [
                 'Reference: ' . $reference,
                 'User: ' . ($user?->name ?: 'Unknown') . ' (' . ($user?->email ?: 'no email') . ')',
