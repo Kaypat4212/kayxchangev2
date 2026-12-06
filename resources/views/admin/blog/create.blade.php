@@ -26,7 +26,7 @@
     </div>
 </div>
 
-<form id="blog-form" method="POST" action="{{ route('admin.blog.store') }}">
+<form id="blog-form" method="POST" enctype="multipart/form-data" action="{{ route('admin.blog.store') }}">
     @csrf
     @include('admin.blog._form')
 </form>

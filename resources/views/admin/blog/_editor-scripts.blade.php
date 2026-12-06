@@ -66,18 +66,31 @@
         });
     });
     var cvIn = document.getElementById('cover-image-input');
+    var cvFile = document.getElementById('cover-image-file');
     var cvWr = document.getElementById('cover-preview-wrapper');
     var cvIm = document.getElementById('cover-preview-img');
     var cvRm = document.getElementById('remove-cover-btn');
+    var cvClear = document.getElementById('remove-cover-image-input');
     if (cvIn) cvIn.addEventListener('input', function () {
         var url = this.value.trim();
+        if (url && cvClear) cvClear.value = '0';
         if (url) { if (cvIm) cvIm.src = url; if (cvWr) cvWr.classList.remove('d-none'); }
         else { if (cvWr) cvWr.classList.add('d-none'); }
     });
     if (cvRm) cvRm.addEventListener('click', function () {
         if (cvIn) cvIn.value = '';
+        if (cvFile) cvFile.value = '';
+        if (cvClear) cvClear.value = '1';
         if (cvWr) cvWr.classList.add('d-none');
         if (cvIm) cvIm.src = '';
+    });
+    if (cvFile) cvFile.addEventListener('change', function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        if (cvClear) cvClear.value = '0';
+        if (cvIn) cvIn.value = '';
+        if (cvIm) cvIm.src = URL.createObjectURL(file);
+        if (cvWr) cvWr.classList.remove('d-none');
     });
     var form = document.getElementById('blog-form');
     if (form) form.addEventListener('submit', function () {

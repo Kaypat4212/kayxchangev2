@@ -1,5 +1,31 @@
 @extends('selllayout')
 
+@section('seo_title', $post->title.' | KayXchange Blog')
+@section('seo_description', $post->excerpt ?: \Illuminate\Support\Str::limit(trim(strip_tags($post->content)), 155))
+
+@push('seo')
+    <link rel="canonical" href="{{ url('/blog/'.$post->slug) }}">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="{{ $post->title }}">
+    <meta property="og:description" content="{{ $post->excerpt ?: \Illuminate\Support\Str::limit(trim(strip_tags($post->content)), 155) }}">
+    <meta property="og:url" content="{{ url('/blog/'.$post->slug) }}">
+    @if($post->cover_image)
+        <meta property="og:image" content="{{ (str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image) }}">
+    @endif
+    <script type="application/ld+json">@json([
+        '@context' => 'https://schema.org',
+        '@type' => 'Article',
+        'headline' => $post->title,
+        'description' => $post->excerpt ?: \Illuminate\Support\Str::limit(trim(strip_tags($post->content)), 155),
+        'datePublished' => $post->published_at?->toIso8601String(),
+        'dateModified' => $post->updated_at?->toIso8601String(),
+        'mainEntityOfPage' => url('/blog/'.$post->slug),
+        'image' => $post->cover_image ? ((str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image)) : null,
+        'publisher' => ['@type' => 'Organization', 'name' => 'KayXchange', 'url' => url('/')],
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)</script>
+@endpush
+
 @push('styles')
 <style>
 :root {

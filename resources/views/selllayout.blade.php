@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@if(!empty($managedPageCopy?->seo_title)){{ $managedPageCopy->seo_title }}@else @yield('title', config('app.name', 'KayXchange').' — Sell') @endif</title>
-    @if(!empty($managedPageCopy?->seo_description))<meta name="description" content="{{ $managedPageCopy->seo_description }}">@endif
+    <title>@hasSection('seo_title')@yield('seo_title')@elseif(!empty($managedPageCopy?->seo_title)){{ $managedPageCopy->seo_title }}@else @yield('title', config('app.name', 'KayXchange').' — Sell')@endif</title>
+    @hasSection('seo_description')<meta name="description" content="@yield('seo_description')">@elseif(!empty($managedPageCopy?->seo_description))<meta name="description" content="{{ $managedPageCopy->seo_description }}">@endif
+    @stack('seo')
     <link rel="icon" type="{{ $siteFaviconMime ?? 'image/png' }}" href="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="{{ asset('assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" rel="stylesheet">

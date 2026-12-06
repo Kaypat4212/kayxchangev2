@@ -30,7 +30,7 @@
     </div>
 </div>
 
-<form id="blog-form" method="POST" action="{{ route('admin.blog.update', $post) }}">
+<form id="blog-form" method="POST" enctype="multipart/form-data" action="{{ route('admin.blog.update', $post) }}">
     @csrf @method('PUT')
     @include('admin.blog._form')
 </form>

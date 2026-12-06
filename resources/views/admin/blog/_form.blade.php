@@ -153,9 +153,14 @@
         {{-- Cover Image --}}
         <div class="editor-card mb-3">
             <label class="editor-label mb-2"><i class="bi bi-image me-1 text-muted"></i>Cover Image</label>
-            <div id="cover-preview-wrapper" class="{{ old('cover_image', isset($post) ? $post->cover_image : '') ? '' : 'd-none' }} mb-2">
+            @php
+                $currentCover = old('cover_image_url', isset($post) && filter_var($post->cover_image, FILTER_VALIDATE_URL)
+                    ? $post->cover_image
+                    : (isset($post) && $post->cover_image ? asset('storage/'.$post->cover_image) : ''));
+            @endphp
+            <div id="cover-preview-wrapper" class="{{ $currentCover ? '' : 'd-none' }} mb-2">
                 <img id="cover-preview-img"
-                     src="{{ old('cover_image', isset($post) ? $post->cover_image : '') }}"
+                     src="{{ $currentCover }}"
                      alt="Cover preview"
                      class="img-fluid rounded-3 w-100"
                      style="max-height:160px;object-fit:cover;">
@@ -164,12 +169,21 @@
                     <i class="bi bi-trash me-1"></i>Remove image
                 </button>
             </div>
-            <input type="url" name="cover_image" id="cover-image-input"
-                   class="form-control @error('cover_image') is-invalid @enderror"
+            <input type="url" name="cover_image_url" id="cover-image-input"
+                   class="form-control @error('cover_image_url') is-invalid @enderror"
                    placeholder="https://example.com/image.jpg"
-                   value="{{ old('cover_image', isset($post) ? $post->cover_image : '') }}">
+                   value="{{ old('cover_image_url', isset($post) && filter_var($post->cover_image, FILTER_VALIDATE_URL) ? $post->cover_image : '') }}">
             <small class="text-muted mt-1 d-block" style="font-size:.74rem;">Paste an image URL (jpg, png, webp)</small>
-            @error('cover_image')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            @error('cover_image_url')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            <div class="mt-3">
+                <label for="cover-image-file" class="form-label small">Or upload a cover image</label>
+                <input type="file" name="cover_image_file" id="cover-image-file"
+                       class="form-control @error('cover_image_file') is-invalid @enderror"
+                       accept="image/jpeg,image/png,image/webp">
+                <small class="text-muted d-block mt-1">JPG, PNG, or WebP · up to 5 MB · maximum 3000 × 2000 pixels</small>
+                @error('cover_image_file')<div class="invalid-feedback">{{ $message }}</div>@enderror
+            </div>
+            <input type="hidden" name="remove_cover_image" id="remove-cover-image-input" value="0">
         </div>
 
         {{-- Category --}}

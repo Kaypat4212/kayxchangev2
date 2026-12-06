@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AdminBlogController extends Controller
@@ -27,13 +28,16 @@ class AdminBlogController extends Controller
             'category'     => 'required|string|max:100',
             'excerpt'      => 'nullable|string|max:500',
             'content'      => 'required|string',
-            'cover_image'  => 'nullable|url|max:2048',
+            'cover_image_url' => 'nullable|url|max:2048',
+            'cover_image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=3000,max_height=2000',
+            'remove_cover_image' => 'nullable|boolean',
             'is_published' => 'nullable|boolean',
         ]);
 
         $data['slug']         = BlogPost::uniqueSlug($data['title']);
         $data['is_published'] = $request->boolean('is_published');
         $data['published_at'] = $data['is_published'] ? now() : null;
+        $this->applyCoverImage($request, $data);
 
         BlogPost::create($data);
 
@@ -52,11 +56,14 @@ class AdminBlogController extends Controller
             'category'     => 'required|string|max:100',
             'excerpt'      => 'nullable|string|max:500',
             'content'      => 'required|string',
-            'cover_image'  => 'nullable|url|max:2048',
+            'cover_image_url' => 'nullable|url|max:2048',
+            'cover_image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=3000,max_height=2000',
+            'remove_cover_image' => 'nullable|boolean',
             'is_published' => 'nullable|boolean',
         ]);
 
         $data['is_published'] = $request->boolean('is_published');
+        $this->applyCoverImage($request, $data);
 
         // Set published_at when first publishing
         if ($data['is_published'] && !$post->is_published) {
@@ -89,5 +96,18 @@ class AdminBlogController extends Controller
 
         $status = $post->is_published ? 'published' : 'unpublished';
         return back()->with('success', "Post {$status}.");
+    }
+
+    private function applyCoverImage(Request $request, array &$data): void
+    {
+        if ($request->hasFile('cover_image_file')) {
+            $data['cover_image'] = $request->file('cover_image_file')->store('blog-covers', 'public');
+        } elseif ($request->boolean('remove_cover_image')) {
+            $data['cover_image'] = null;
+        } elseif (filled($data['cover_image_url'] ?? null)) {
+            $data['cover_image'] = $data['cover_image_url'];
+        }
+
+        unset($data['cover_image_file'], $data['cover_image_url'], $data['remove_cover_image']);
     }
 }
