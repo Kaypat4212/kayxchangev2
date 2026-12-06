@@ -91,6 +91,13 @@ class BuyController extends Controller
             $naira_amount = $validated['amount'] * $rate;
         }
 
+        $marketPrices = app(\App\Services\ExchangeRateService::class)->getUsdRates();
+        $coinPriceUsd = (float) ($marketPrices[strtoupper((string) $coin)] ?? 0);
+        if ($coinPriceUsd <= 0) {
+            return redirect()->back()->withErrors(['coin' => 'A current USD price is unavailable for this coin. Please try again shortly.'])->withInput();
+        }
+        $cryptoAmount = $usd_amount / $coinPriceUsd;
+
         // Generate unique transaction reference
         $transaction_ref = 'BUY-' . Str::upper(Str::random(10));
 
@@ -104,6 +111,7 @@ class BuyController extends Controller
                 'name' => auth()->user()->name,
                 'coin' => $validated['coin'],
                 'usd_amount' => $usd_amount,
+                'crypto_amount' => $cryptoAmount,
                 'naira_amount' => $naira_amount,
                 'rate_used' => $rate,
                 'wallet_address' => $validated['wallet_address'],
@@ -123,9 +131,6 @@ class BuyController extends Controller
                 'transaction_ref' => $transaction_ref
             ]);
 
-            // Calculate crypto equivalent for display
-            $cryptoAmount = $usd_amount / $rate;
-            
             // Send confirmation email
             try {
                 Mail::to(auth()->user()->email)->send(new TradeNotification(
@@ -133,7 +138,7 @@ class BuyController extends Controller
                     templateKey: 'buy_trade_submitted',
                     data: [
                         'usd_amount'     => number_format($usd_amount, 2),
-                        'crypto_amount'  => number_format($cryptoAmount, 8),
+                    'crypto_amount'  => number_format($cryptoAmount, 8, '.', ''),
                         'currency'       => $validated['coin'],
                         'rate_used'      => number_format($rate, 2),
                         'naira_amount'   => number_format($naira_amount, 2),
@@ -375,13 +380,26 @@ class BuyController extends Controller
                 // Notify user that proof was received
                 try {
                     $user = auth()->user();
+                    $cryptoAmount = is_numeric($trade->crypto_amount) && (float) $trade->crypto_amount > 0
+                        ? (float) $trade->crypto_amount
+                        : 0.0;
+                    if ($cryptoAmount <= 0) {
+                        $legacyCoinPrice = (float) ($this->fetchCryptoUsdPrices()[strtoupper((string) $trade->coin)] ?? 0);
+                        $cryptoAmount = $legacyCoinPrice > 0
+                            ? (float) $trade->usd_amount / $legacyCoinPrice
+                            : ((float) $trade->rate_used > 0 ? (float) $trade->usd_amount / (float) $trade->rate_used : 0.0);
+                    }
                     Mail::to($user->email)->send(new TradeNotification(
                         user: $user,
                         templateKey: 'buy_trade_payment_uploaded',
                         data: [
-                            'amount'    => number_format($trade->usd_amount, 6),
-                            'currency'  => $trade->coin,
-                            'reference' => $trade->transaction_ref,
+                            'amount'         => number_format((float) $trade->usd_amount, 2, '.', ','),
+                            'usd_amount'     => number_format((float) $trade->usd_amount, 2, '.', ','),
+                            'crypto_amount'  => number_format($cryptoAmount, 8, '.', ''),
+                            'naira_amount'   => number_format((float) $trade->naira_amount, 2, '.', ','),
+                            'rate_used'      => number_format((float) $trade->rate_used, 2, '.', ','),
+                            'currency'       => strtoupper((string) $trade->coin),
+                            'reference'      => $trade->transaction_ref ?: ('BUY-' . $trade->id),
                         ],
                         badge: ['text' => 'Payment Proof Received', 'color' => '#0d6efd'],
                         ctaUrl: route('buy.success', ['id' => $trade->id]),

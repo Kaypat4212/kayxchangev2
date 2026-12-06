@@ -40,6 +40,7 @@ class BuyTrade extends Model
         'name',
         'coin',
         'usd_amount',
+        'crypto_amount',
         'naira_amount',
         'rate_used',
         'network',

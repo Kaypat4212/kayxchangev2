@@ -40,10 +40,13 @@ HTML,
                 'description' => 'Sent to user when payment proof is uploaded for a buy trade.',
                 'body'        => <<<'HTML'
 <p>Hi {{user_name}},</p>
-<p>We have received your payment proof for your <strong>buy order</strong> of <strong>{{amount}} {{currency}}</strong>.</p>
-<p>Our admin team is now reviewing your payment. This usually takes just a few minutes.</p>
-<p><strong>Order Reference:</strong> {{reference}}</p>
-<p>You will receive another email once your order is approved and your crypto is released.</p>
+<p>We have received the payment proof for your buy order. Here are the order details:</p>
+<ul>
+    <li><strong>Order value:</strong> ${{usd_amount}} USD (₦{{naira_amount}})</li>
+    <li><strong>Crypto to be sent:</strong> {{crypto_amount}} {{currency}}</li>
+    <li><strong>Order reference:</strong> {{reference}}</li>
+</ul>
+<p>Our team will review the proof and email you with an update once the order is approved and the crypto has been sent.</p>
 <p>Thank you for your patience.</p>
 HTML,
             ],

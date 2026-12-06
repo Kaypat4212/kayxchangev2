@@ -105,7 +105,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         </div>
         <div class="crypto-amount">
             <span class="crypto-amount-label">Crypto equivalent</span>
-            <span class="crypto-amount-value">{{ number_format($trade->usd_amount / $trade->rate_used, 8) }} {{ $trade->coin }}</span>
+            <span class="crypto-amount-value">{{ number_format((float) ($trade->crypto_amount ?: ($trade->rate_used ? $trade->usd_amount / $trade->rate_used : 0)), 8, '.', '') }} {{ strtoupper($trade->coin) }}</span>
         </div>
         <div class="crypto-amount" style="border-bottom:none;">
             <span class="crypto-amount-label">Payment amount</span>

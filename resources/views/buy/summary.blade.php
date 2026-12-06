@@ -106,9 +106,11 @@ body{background:var(--kx-dark);color:var(--kx-text);}
             <div class="ah-sub">≈ ${{ number_format($trade->usd_amount, 2) }} USD</div>
             @php
                 $coinKey = strtolower($trade->coin);
-                $coinPrice = $cryptoPrices[$trade->coin] ?? 1;
+                $coinPrice = $cryptoPrices[$trade->coin] ?? 0;
                 $decimals = $trade->coin === 'USDT' ? 2 : ($trade->coin === 'BTC' ? 8 : 6);
-                $cryptoQty = $trade->usd_amount / $coinPrice;
+                $cryptoQty = is_numeric($trade->crypto_amount) && (float) $trade->crypto_amount > 0
+                    ? (float) $trade->crypto_amount
+                    : ($coinPrice > 0 ? $trade->usd_amount / $coinPrice : 0);
             @endphp
             <div class="ah-crypto {{ $coinKey }}">≈ {{ number_format($cryptoQty, $decimals) }} {{ $trade->coin }}</div>
         </div>
