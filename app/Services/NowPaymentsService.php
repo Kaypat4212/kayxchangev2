@@ -222,16 +222,22 @@ class NowPaymentsService
     /** Currency mapping for incoming invoices; single-network admin-added coins use their provider symbol. */
     public function paymentCurrencyCode(string $coin, string $network): string
     {
+        $code = null;
         try {
-            return $this->payoutCurrencyCode($coin, $network);
+            $code = $this->payoutCurrencyCode($coin, $network);
         } catch (\RuntimeException $exception) {
             $normalizedCoin = strtoupper(trim($coin));
             $normalizedNetwork = strtoupper(trim($network));
             if ($normalizedCoin === $normalizedNetwork && preg_match('/^[A-Z0-9]{2,15}$/', $normalizedCoin)) {
-                return strtolower($normalizedCoin);
+                $code = strtolower($normalizedCoin);
+            } else {
+                throw new \RuntimeException('The selected asset and network do not have a payment currency mapping.', 0, $exception);
             }
-            throw new \RuntimeException('The selected asset and network do not have a NOWPayments payment mapping.', 0, $exception);
         }
+        if (!in_array(strtolower($code), $this->supportedCurrencies(), true)) {
+            throw new \RuntimeException('The selected asset/network is not enabled for payments in the configured provider account.');
+        }
+        return strtolower($code);
     }
 
     /** Create one admin-approved payout batch. Caller must save the returned ID immediately. */
@@ -312,6 +318,42 @@ class NowPaymentsService
 
         $currencies = $response->json('currencies', []);
         return ['environment'=>$this->environment(), 'currency_count'=>is_array($currencies) ? count($currencies) : 0];
+    }
+
+    /** Merchant and environment specific payment currencies, cached briefly. */
+    public function supportedCurrencies(): array
+    {
+        if ($this->apiKey === '') throw new \RuntimeException('Enter and save a NOWPayments API key first.');
+        $key = 'nowpayments_supported_currencies_' . $this->environment() . '_' . hash('sha256', $this->apiKey);
+        $cached = Cache::get($key);
+        if (is_array($cached) && $cached) return $cached;
+        $staleKey = $key . '_last_known';
+        $stale = Cache::get($staleKey);
+        try {
+            $response = Http::acceptJson()->withHeaders(['x-api-key' => $this->apiKey])
+                ->timeout(12)->get($this->baseUrl . '/currencies');
+        } catch (ConnectionException $e) {
+            if (is_array($stale) && $stale) return $stale;
+            throw new NowPaymentsApiException('The payment currency list is temporarily unavailable.', 0, $e);
+        }
+        if (!$response->successful()) {
+            if (($response->status() === 429 || $response->status() >= 500) && is_array($stale) && $stale) return $stale;
+            $this->throwProviderError($response, 'load supported payment currencies');
+        }
+
+        $rows = $response->json('currencies', []);
+        if (!is_array($rows)) $rows = [];
+        $currencies = [];
+        foreach ($rows as $row) {
+            $code = is_string($row) ? $row : (is_array($row) ? ($row['code'] ?? $row['currency'] ?? $row['ticker'] ?? '') : '');
+            $code = strtolower(trim((string) $code));
+            if ($code !== '' && preg_match('/^[a-z0-9]{2,24}$/', $code)) $currencies[] = $code;
+        }
+        if (!$currencies) throw new \RuntimeException('The payment provider returned no usable currencies.');
+        $currencies = array_values(array_unique($currencies));
+        Cache::put($key, $currencies, now()->addMinutes(10));
+        Cache::put($staleKey, $currencies, now()->addDay());
+        return $currencies;
     }
 
     public function minimumUsd(string $payCurrency): float

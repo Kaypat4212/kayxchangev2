@@ -69,7 +69,7 @@ class CryptoWalletService
             'SOL' => 'SOL',
         ];
 
-        return $networks[$crypto] ?? 'UNSPECIFIED';
+        return $networks[$crypto] ?? strtoupper($crypto);
     }
 
     /**
@@ -79,7 +79,8 @@ class CryptoWalletService
     {
         // Provision newly configured assets for existing users as well as new users.
         $this->createUserCryptoWallets($user);
-        return $user->wallets()->where('is_active', true)->get();
+        $supported = array_keys($this->getSupportedCryptos());
+        return $user->wallets()->where('is_active', true)->whereIn('currency', $supported)->get();
     }
 
     /**
@@ -87,6 +88,11 @@ class CryptoWalletService
      */
     public function createCryptoDeposit(User $user, string $currency, float $amount, array $inputDetails = []): array
     {
+        $currency = strtoupper(trim($currency));
+        $supported = $this->getSupportedCryptos();
+        if (!isset($supported[$currency])) {
+            throw new \RuntimeException('This cryptocurrency is not currently enabled for deposits.');
+        }
         $provider = $this->selectedDepositProvider();
         $network = strtoupper((string)($inputDetails['network'] ?? $this->getDefaultNetwork($currency)));
         $payCurrency = null;
@@ -101,7 +107,7 @@ class CryptoWalletService
         }
 
         if ($provider === 'nowpayments') {
-            $payCurrency = $this->nowPaymentsCurrencyCode($currency, $network);
+            $payCurrency = $this->paymentCurrencyCode($currency, $network);
             $minimumUsd = $this->depositConfiguration->minimumUsd($currency, $network);
             if ($amount + 0.000001 < $minimumUsd) throw new DepositMinimumException($minimumUsd);
             try {
@@ -122,7 +128,10 @@ class CryptoWalletService
             }
         }
 
-        $wallet = $user->wallets()->where('currency', $currency)->first();
+        // Rate additions apply to existing accounts too. Provision the newly
+        // enabled wallet before creating its deposit record.
+        $this->createUserCryptoWallets($user);
+        $wallet = $user->wallets()->where('currency', $currency)->where('is_active', true)->first();
         if (!$wallet) {
             throw new \Exception('Wallet not found for currency: ' . $currency);
         }
@@ -665,7 +674,41 @@ class CryptoWalletService
         $catalog = array_replace_recursive($catalog, $this->depositConfiguration->assets());
         if (!Schema::hasTable('crypto_rates')) return $catalog;
         $configured = array_flip(app(CryptoTradeRateService::class)->configuredCoins());
-        return array_intersect_key($catalog, $configured);
+        $catalog = array_intersect_key($catalog, $configured);
+
+        $selectedProvider = (string) AdminSetting::getSetting('crypto_deposit_provider', 'auto');
+        if (in_array($selectedProvider, ['auto', 'nowpayments'], true) && $this->nowPaymentsService->isEnabled()) {
+            try {
+                $providerCurrencies = array_flip($this->nowPaymentsService->supportedCurrencies());
+                foreach ($catalog as $coin => $asset) {
+                    $hasSupportedNetwork = false;
+                    foreach ($asset['networks'] as $network) {
+                        try {
+                            $code = $this->nowPaymentsCurrencyCode($coin, $network);
+                            if (isset($providerCurrencies[strtolower($code)])) {
+                                $hasSupportedNetwork = true;
+                                break;
+                            }
+                        } catch (\Throwable) {
+                            // This coin/network has no unambiguous payment code.
+                        }
+                    }
+                    if (!$hasSupportedNetwork) unset($catalog[$coin]);
+                }
+            } catch (\Throwable $exception) {
+                // Without a successful currency discovery, expose only the
+                // established catalog. Newly added symbols wait until provider
+                // support can be confirmed, rather than failing at checkout.
+                $established = ['BTC','ETH','USDT','USDC','BNB','SOL','LTC','XRP','DOGE','TRX','ADA','TON'];
+                $catalog = array_intersect_key($catalog, array_fill_keys($established, true));
+                Log::warning('Could not refresh provider currencies for the deposit catalog.', [
+                    'exception' => $exception->getMessage(),
+                    'environment' => $this->nowPaymentsService->environment(),
+                ]);
+            }
+        }
+
+        return $catalog;
     }
 
     private function buildManualFallbackContext(string $currency, string $network, float $usdAmount, array $inputDetails): ?array
@@ -757,8 +800,17 @@ class CryptoWalletService
             'USDC'=>['ERC20'=>'usdcerc20','BEP20'=>'usdcbsc'],
             'BNB'=>['BEP20'=>'bnbbsc'], 'SOL'=>['SOL'=>'sol'], 'LTC'=>['LTC'=>'ltc'],
         ];
-        $code = $map[strtoupper($currency)][strtoupper($network)] ?? null;
+        $currency = strtoupper($currency);
+        $network = strtoupper($network);
+        $code = $map[$currency][$network] ?? null;
+        if (!$code && $currency === $network && preg_match('/^[A-Z0-9]{2,15}$/', $currency)) $code = strtolower($currency);
         if (!$code) throw new \RuntimeException('That asset and network combination is not currently supported.');
         return $code;
+    }
+
+    /** Provider-validated mapping used before creating an automated invoice. */
+    public function paymentCurrencyCode(string $currency, string $network): string
+    {
+        return $this->nowPaymentsService->paymentCurrencyCode($currency, $network);
     }
 }

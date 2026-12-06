@@ -66,6 +66,7 @@
    document.querySelectorAll('[data-provider-minimum]').forEach(el=>{
     const row=data.minimums?.[el.dataset.currency]?.[el.dataset.network],provider=Number(row?.provider_minimum_usd),floor=Number(row?.admin_floor_usd||0),effective=Number(row?.effective_minimum_usd||floor);
     if(Number.isFinite(provider)&&provider>0){available++;el.innerHTML=`NOWPayments minimum: <strong class="text-info">$${provider.toFixed(2)}</strong> · User minimum: <strong class="text-success">$${effective.toFixed(2)}</strong>`}
+    else if(row?.payment_supported===false)el.innerHTML='NOWPayments: <span class="text-danger">Not supported on this network</span> · User floor: <strong class="text-success">$'+floor.toFixed(2)+'</strong>';
     else el.innerHTML='NOWPayments minimum: <span class="text-warning">Unavailable</span> · User floor: <strong class="text-success">$'+floor.toFixed(2)+'</strong>';
    });
    status.textContent=`${available} network minimum${available===1?'':'s'} received from NOWPayments (${String(data.environment||'').toUpperCase()}). Updated ${new Date(data.updated_at).toLocaleTimeString()}.`;

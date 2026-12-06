@@ -36,7 +36,8 @@ class NowPaymentsConversionService
     {
         $saved = trim((string) AdminSetting::getSetting('swap_supported_coins', ''));
         $coins = $saved === '' ? self::PLATFORM_SWAP_ASSETS : preg_split('/[,\s]+/', strtoupper($saved), -1, PREG_SPLIT_NO_EMPTY);
-        return array_values(array_intersect(array_unique($coins), self::PLATFORM_SWAP_ASSETS));
+        $rateEnabled = app(CryptoTradeRateService::class)->configuredCoins();
+        return array_values(array_intersect(array_unique($coins), self::PLATFORM_SWAP_ASSETS, $rateEnabled));
     }
 
     public function supportsCoin(string $coin): bool

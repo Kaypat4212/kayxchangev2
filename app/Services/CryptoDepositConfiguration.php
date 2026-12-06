@@ -18,12 +18,14 @@ class CryptoDepositConfiguration
         ];
 
         $names = ['LTC'=>'Litecoin', 'XRP'=>'XRP', 'DOGE'=>'Dogecoin', 'TRX'=>'TRON', 'ADA'=>'Cardano', 'TON'=>'Toncoin'];
+        $configuredSymbols = [];
         foreach (\App\Models\CryptoRate::query()->orderBy('coin')->get(['coin']) as $row) {
             $symbol = strtoupper(trim((string) $row->coin));
             if ($symbol === '' || !preg_match('/^[A-Z0-9]{2,10}$/', $symbol)) continue;
+            $configuredSymbols[] = $symbol;
             $assets[$symbol] ??= ['name' => $names[$symbol] ?? $symbol, 'networks' => [$symbol]];
         }
-        return $assets;
+        return array_intersect_key($assets, array_fill_keys(array_unique($configuredSymbols), true));
     }
 
     /** Assets available to manual sell trades, including admin-added coins. */

@@ -36,8 +36,10 @@ class CryptoDepositSettingsController extends Controller
         foreach ($configuration->assets() as $currency => $asset) {
             foreach ($asset['networks'] as $network) {
                 $minimum = null;
+                $paymentSupported = false;
                 try {
-                    $code = $wallets->nowPaymentsCurrencyCode($currency, $network);
+                    $code = $wallets->paymentCurrencyCode($currency, $network);
+                    $paymentSupported = true;
                     $value = $provider->minimumUsd($code);
                     if ($value > 0) $minimum = round($value, 2);
                 } catch (\Throwable $exception) {
@@ -48,6 +50,7 @@ class CryptoDepositSettingsController extends Controller
                     ]);
                 }
                 $minimums[$currency][$network] = [
+                    'payment_supported' => $paymentSupported,
                     'provider_minimum_usd' => $minimum,
                     'admin_floor_usd' => $configuration->minimumUsd($currency, $network),
                     'effective_minimum_usd' => max($configuration->minimumUsd($currency, $network), $minimum ?? 0),

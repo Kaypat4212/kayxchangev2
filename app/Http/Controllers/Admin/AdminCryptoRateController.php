@@ -271,6 +271,12 @@ class AdminCryptoRateController extends Controller
 
             $rate->delete();
 
+            // A removed rate must stop appearing in swap choices immediately.
+            // Wallet rows and transaction history are retained for audit/history.
+            $swapCoins = preg_split('/[,\s]+/', strtoupper((string) AdminSetting::getSetting('swap_supported_coins', '')), -1, PREG_SPLIT_NO_EMPTY);
+            $swapCoins = array_values(array_filter(array_unique($swapCoins), static fn ($symbol) => $symbol !== strtoupper($coin)));
+            AdminSetting::set('swap_supported_coins', implode(',', $swapCoins));
+
             Log::info('Cryptocurrency deleted by admin', [
                 'admin_id' => auth()->id(),
                 'coin' => $coin,

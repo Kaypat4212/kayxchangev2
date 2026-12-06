@@ -91,7 +91,9 @@ class WalletController extends Controller
             'stale' => (bool) ($market['_stale'] ?? false),
             'ngn_per_usd' => $this->ngnPerUsdRate(),
             'ngn_balance' => (float) Auth::user()->balance,
-            'wallets' => Auth::user()->wallets()->where('is_active', true)->get(['currency', 'balance'])->mapWithKeys(fn ($wallet) => [strtoupper($wallet->currency) => (float) $wallet->balance]),
+            'wallets' => Auth::user()->wallets()->where('is_active', true)
+                ->whereIn('currency', array_keys($this->cryptoWalletService->getSupportedCryptos()))
+                ->get(['currency', 'balance'])->mapWithKeys(fn ($wallet) => [strtoupper($wallet->currency) => (float) $wallet->balance]),
         ])->header('Cache-Control', 'private, no-store');
     }
 
@@ -105,7 +107,9 @@ class WalletController extends Controller
     {
         $user = Auth::user();
         $this->cryptoWalletService->getUserWallets($user);
-        $wallets = $user->wallets()->where('is_active', true)->whereNotIn('currency', ['NGN', 'USD', 'EUR'])->orderBy('currency')->get();
+        $wallets = $user->wallets()->where('is_active', true)
+            ->whereIn('currency', array_keys($this->cryptoWalletService->getSupportedCryptos()))
+            ->whereNotIn('currency', ['NGN', 'USD', 'EUR'])->orderBy('currency')->get();
         $market = app(ExchangeRateService::class)->getUsdRates();
         $marketPrices = [];
         $portfolioValueUsd = 0.0;
@@ -224,7 +228,9 @@ class WalletController extends Controller
     public function crypto(\App\Services\CryptoTradeRateService $tradeRates)
     {
         $this->cryptoWalletService->getUserWallets(Auth::user());
-        $wallets = Auth::user()->wallets()->where('is_active', true)->whereNotIn('currency', ['NGN', 'USD', 'EUR'])->orderBy('currency')->get();
+        $wallets = Auth::user()->wallets()->where('is_active', true)
+            ->whereIn('currency', array_keys($this->cryptoWalletService->getSupportedCryptos()))
+            ->whereNotIn('currency', ['NGN', 'USD', 'EUR'])->orderBy('currency')->get();
         $rates = $tradeRates->rates($wallets->pluck('currency')->map(fn ($coin) => strtoupper($coin))->all());
         $market = app(ExchangeRateService::class)->getUsdRates();
         $marketPrices = [];
