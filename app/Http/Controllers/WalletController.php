@@ -691,7 +691,7 @@ class WalletController extends Controller
             'expires_at' => optional($deposit->expires_at)->toIso8601String(),
             'local_window_expired' => (bool)data_get($paymentData, 'local_window_expired', false),
             'provider_status' => $providerStatus,
-            'partial_payment' => ($paymentData['provider_status'] ?? '') === 'partially_paid',
+            'partial_payment' => $deposit->status !== 'completed' && ($paymentData['provider_status'] ?? '') === 'partially_paid',
             'ngn_estimated_amount' => $ngnEstimate,
             'remaining_crypto_amount' => data_get($paymentData, 'partial_remaining_crypto'),
             'transaction_hash' => $deposit->transaction_hash,
@@ -703,6 +703,7 @@ class WalletController extends Controller
             'remaining_confirmations' => $deposit->status === 'completed' ? 0 : max(0, $required - $confirmations),
             'ngn_credited_amount' => $deposit->ngn_credited_amount,
             'received_amount' => $deposit->received_amount,
+            'credited_crypto_amount' => $deposit->status === 'completed' && !$deposit->ngn_credited_amount ? $deposit->creditedCryptoAmount() : null,
             'currency' => $deposit->currency,
         ])->header('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0')
             ->header('Pragma', 'no-cache')

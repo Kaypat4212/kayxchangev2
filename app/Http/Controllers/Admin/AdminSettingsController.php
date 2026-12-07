@@ -308,7 +308,7 @@ class AdminSettingsController extends Controller
 
     public function update(Request $request, \App\Services\AdminSecurityAlertService $securityAlerts)
     {
-        $data = $request->except(['_token', '_method', 'action', 'clear_settings']);
+        $data = $request->except(['_token', '_method', 'action', 'clear_settings', \App\Services\PartialCryptoDepositService::AUTO_SETTING]);
         $requestedCredentialClears = array_values(array_unique((array) $request->input('clear_settings', [])));
 
         if (isset($data['runtime_mode']) && !in_array($data['runtime_mode'], ['production', 'local', 'off'], true)) {

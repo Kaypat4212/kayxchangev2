@@ -64,6 +64,11 @@ class CryptoDeposit extends Model
         return $this->status === 'pending';
     }
 
+    public function creditedCryptoAmount(): float
+    {
+        return (float) data_get($this->payment_data, 'partial_settlement.credited_amount', $this->received_amount);
+    }
+
     /** Return the provider's crypto invoice amount, never the USD invoice value. */
     public function expectedCryptoAmount(): ?float
     {

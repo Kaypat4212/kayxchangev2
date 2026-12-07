@@ -77,7 +77,7 @@ body.light-mode .wh-page{--wh-card:#fff;--wh-card2:#f8fcf9;--wh-border:rgba(15,5
                             @if($deposit->currency === 'BTC' && $deposit->ngn_credited_amount)
                                 +₦{{ number_format((float)$deposit->ngn_credited_amount, 2) }}
                             @elseif($deposit->received_amount)
-                                +{{ number_format((float)$deposit->received_amount, 8) }} {{ strtoupper($deposit->currency) }}
+                                +{{ number_format($deposit->creditedCryptoAmount(), 8) }} {{ strtoupper($deposit->currency) }}
                             @else
                                 ${{ number_format((float)$deposit->expected_amount, 2) }} USD
                             @endif

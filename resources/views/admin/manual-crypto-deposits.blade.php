@@ -6,6 +6,15 @@
 <main class="md-wrap">
  <header class="md-hero d-flex justify-content-between align-items-center gap-3 flex-wrap"><div><div class="text-success small fw-bold text-uppercase">Deposit reconciliation</div><h1 class="h2 mt-2 mb-2">Crypto deposit activity</h1><p class="md-muted mb-0">All NOWPayments, Cryptomus and manual crypto deposits appear here. Only records awaiting review can be approved; balances remain protected by provider verification.</p></div><div class="d-flex gap-2 flex-wrap align-items-center"><span class="badge text-bg-warning">{{ $reviewCount }} need review</span><span class="badge text-bg-secondary">{{ $deposits->total() }} total</span><a href="{{ route('admin.deposits.index') }}" class="btn btn-outline-light btn-sm"><i class="bi bi-list-ul me-1"></i>All deposits</a></div></header>
  @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif @if(session('error'))<div class="alert alert-danger">{{ session('error') }}</div>@endif @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+ <form method="POST" action="{{ route('admin.manual-crypto-deposits.auto-credit') }}" class="d-flex gap-3 flex-wrap align-items-center mb-3">
+    @csrf
+    <input type="hidden" name="enabled" value="0">
+    <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" role="switch" id="partialAutoCredit" name="enabled" value="1" @checked($autoPartialCredit)>
+        <label class="form-check-label" for="partialAutoCredit">Automatically credit verified NOWPayments partial deposits</label>
+    </div>
+    <button class="btn btn-outline-light btn-sm">Save mode</button>
+ </form>
  @forelse($deposits as $deposit)
   @php($data=$deposit->payment_data ?? []) @php($isManual=data_get($data,'provider')==='manual') @php($network=strtoupper((string)data_get($data,'deposit_input.network',''))) @php($explorerBase=match($network){'BTC'=>'https://blockstream.info/tx/','ERC20'=>'https://etherscan.io/tx/','TRC20'=>'https://tronscan.org/#/transaction/','BEP20'=>'https://bscscan.com/tx/','SOL'=>'https://solscan.io/tx/',default=>null})
   @php($expectedCrypto=(float)data_get($data,'expected_crypto_amount',0)) @php($providerStatus=strtolower((string)data_get($data,'provider_status','pending'))) @php($latest=data_get($data,'latest_webhook',[])) @php($actualCrypto=(float)($deposit->received_amount ?: data_get($latest,'actually_paid',data_get($latest,'payer_amount',0)))) @php($remainingCrypto=max(0,$expectedCrypto-$actualCrypto)) @php($isProviderFinal=in_array($providerStatus,['finished','paid','paid_over'],true)) @php($paymentId=data_get($data,'provider_payment_id')) @php($depositValuation=data_get($data,'deposit_valuation',[])) @php($quotedPrice=(float)data_get($data,'deposit_input.quoted_market_price_usd',0)) @php($invoicePrice=(float)data_get($data,'deposit_valuation.market_price_usd',data_get($data,'deposit_input.invoice_crypto_usd_rate',$quotedPrice))) @php($receivedUsd=(float)data_get($depositValuation,'market_value_usd',($invoicePrice>0?$actualCrypto*$invoicePrice:0))) @php($settlement=(string)data_get($data,'deposit_input.settlement_preference','usd')) @php($ngnRate=(float)($deposit->ngn_rate_used ?: data_get($data,'deposit_input.quoted_ngn_per_usd',0))) @php($ngnApprovalAmount=$deposit->ngn_credited_amount !== null ? (float)$deposit->ngn_credited_amount : (($settlement==='ngn' && $ngnRate>0 && $invoicePrice>0) ? round(($actualCrypto>0?$actualCrypto:$expectedCrypto)*$invoicePrice*$ngnRate,2) : null))
@@ -36,7 +45,33 @@
      <div class="md-info"><small>Bitcoin confirmations</small><strong>{{ (int)data_get($data,'bitcoin_confirmations',0) }} / {{ (int)data_get($data,'bitcoin_required_confirmations',3) }}</strong></div>
     @endif
    </div>
-   @if($deposit->status === 'awaiting_admin_review')
+   @php
+       $canRefresh = data_get($data, 'provider') === 'nowpayments' && $paymentId
+           && in_array($deposit->status, ['pending', 'awaiting_admin_review', 'expired'], true);
+       $canApprovePartial = $canRefresh && in_array($deposit->status, ['pending', 'awaiting_admin_review'], true)
+           && $providerStatus === 'partially_paid' && $actualCrypto > 0;
+       $partialSettlement = data_get($data, 'partial_settlement');
+   @endphp
+   @if($canRefresh)
+       <form method="POST" action="{{ route('admin.manual-crypto-deposits.refresh', $deposit->id) }}" class="mb-2">
+           @csrf
+           <button class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Refresh provider status</button>
+       </form>
+   @endif
+   @if($partialSettlement)
+       <p class="text-success mb-0">Partially credited: {{ $partialSettlement['credited_amount'] }} {{ $partialSettlement['credited_currency'] }} ({{ $partialSettlement['mode'] }})</p>
+   @elseif($canApprovePartial)
+       <form method="POST" action="{{ route('admin.manual-crypto-deposits.approve-partial', $deposit->id) }}" class="md-grid align-items-end">
+           @csrf
+           <div><label class="md-muted small" for="partial-received-{{ $deposit->id }}">Reviewed received amount ({{ strtoupper($deposit->currency) }})</label>
+               <input class="md-input" type="number" min="0.00000001" step="0.00000001" id="partial-received-{{ $deposit->id }}" name="received_amount" placeholder="Use provider amount"></div>
+           <div><label class="md-muted small" for="partial-credit-{{ $deposit->id }}">Credit override ({{ $settlement === 'ngn' ? 'NGN' : strtoupper($deposit->currency) }})</label>
+               <input class="md-input" type="number" min="{{ $settlement === 'ngn' ? '0.01' : '0.00000001' }}" step="{{ $settlement === 'ngn' ? '0.01' : '0.00000001' }}" id="partial-credit-{{ $deposit->id }}" name="credit_amount" placeholder="Use calculated credit"></div>
+           <div><label class="md-muted small" for="partial-reason-{{ $deposit->id }}">Approval reason</label>
+               <input class="md-input" id="partial-reason-{{ $deposit->id }}" name="reason" maxlength="500" required></div>
+           <div><button class="btn btn-success" onclick="return confirm('Credit this partial deposit and close it to further automatic credits?')">Credit confirmed amount</button></div>
+       </form>
+   @elseif($deposit->status === 'awaiting_admin_review')
     <form method="POST" action="{{ route('admin.manual-crypto-deposits.approve',$deposit->id) }}" class="d-flex gap-2 flex-wrap">@csrf<button class="btn btn-success" onclick="return confirm('Approve the confirmed deposit and credit the user wallet?')"><i class="bi bi-check2-circle me-1"></i>Approve & credit wallet</button></form>
     <form method="POST" action="{{ route('admin.manual-crypto-deposits.reject',$deposit->id) }}" class="d-flex gap-2 mt-2">@csrf<input class="md-input" name="admin_note" maxlength="500" placeholder="Reason (optional)"><button class="btn btn-outline-danger" onclick="return confirm('Reject this deposit? No wallet credit will be made.')">Reject</button></form>
    @elseif($deposit->status === 'pending' && $isManual)
@@ -46,7 +81,7 @@
      <div class="md-actions"><button class="btn btn-success" onclick="return confirm('Confirm you verified this transfer on the correct network and amount?')"><i class="bi bi-check2-circle me-1"></i>Approve & credit</button></div>
     </form>
     <form method="POST" action="{{ route('admin.manual-crypto-deposits.reject',$deposit->id) }}" class="d-flex gap-2 mt-2">@csrf<input class="md-input" name="admin_note" maxlength="500" placeholder="Reason (optional)"><button class="btn btn-outline-danger" onclick="return confirm('Reject this fallback deposit?')">Reject</button></form>
-   @elseif($deposit->status === 'pending')
+   @elseif($deposit->status === 'pending' && !$canRefresh)
     <div class="md-muted small"><i class="bi bi-arrow-repeat me-1"></i>Provider is monitoring this invoice. Refresh deposit status from the customer status page or review it in the main deposits table.</div>
    @endif
   </section>

@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CryptoDeposit;
+use App\Models\AdminAuditLog;
+use App\Models\AdminSetting;
 use App\Services\CryptoWalletService;
+use App\Services\PartialCryptoDepositService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -14,8 +17,74 @@ class AdminManualCryptoDepositController extends Controller
     {
         $deposits = CryptoDeposit::with('user')->latest()->paginate(25);
         $reviewCount = CryptoDeposit::where('status', 'awaiting_admin_review')->count()
-            + CryptoDeposit::where('status', 'pending')->where('payment_data->provider', 'manual')->count();
-        return view('admin.manual-crypto-deposits', compact('deposits', 'reviewCount'));
+            + CryptoDeposit::where('status', 'pending')->where(function ($query): void {
+                $query->where('payment_data->provider', 'manual')->orWhere(function ($partial): void {
+                    $partial->where('payment_data->provider', 'nowpayments')->where('payment_data->provider_status', 'partially_paid');
+                });
+            })->count();
+        $autoPartialCredit = AdminSetting::getSetting(PartialCryptoDepositService::AUTO_SETTING, '0') === '1';
+        return view('admin.manual-crypto-deposits', compact('deposits', 'reviewCount', 'autoPartialCredit'));
+    }
+
+    public function refresh(int $deposit, PartialCryptoDepositService $partial, CryptoWalletService $wallets)
+    {
+        $record = CryptoDeposit::findOrFail($deposit);
+        try {
+            $payment = $partial->snapshot($record);
+            $wallets->processDepositSuccess($payment);
+        } catch (\RuntimeException $exception) {
+            report($exception);
+            return back()->with('error', 'Could not refresh the provider status. Retry shortly.');
+        }
+
+        return back()->with('success', 'NOWPayments reports: ' . str_replace('_', ' ', $payment['payment_status']) . '.');
+    }
+
+    public function approvePartial(Request $request, int $deposit, PartialCryptoDepositService $partial)
+    {
+        $override = $request->validate([
+            'received_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,8'],
+            'credit_amount' => ['nullable', 'numeric', 'gt:0', 'decimal:0,8'],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        $record = CryptoDeposit::findOrFail($deposit);
+        try {
+            $partial->credit($record, $partial->snapshot($record), $override, (int) $request->user()->id);
+        } catch (\RuntimeException $exception) {
+            report($exception);
+            return back()->with('error', 'The partial deposit could not be credited. Check the provider status and try again.');
+        }
+
+        return back()->with('success', 'Partial deposit credited and recorded in the audit log.');
+    }
+
+    public function updateAutoCredit(Request $request)
+    {
+        $request->validate(['enabled' => ['required', 'boolean']]);
+        $enabled = $request->boolean('enabled') ? '1' : '0';
+        DB::transaction(function () use ($request, $enabled): void {
+            $key = PartialCryptoDepositService::AUTO_SETTING;
+            $now = now();
+            AdminSetting::query()->insertOrIgnore([
+                'key' => $key, 'value' => '0', 'group' => 'crypto_deposits', 'is_encrypted' => false,
+                'created_at' => $now, 'updated_at' => $now,
+            ]);
+            $setting = AdminSetting::where('key', $key)->lockForUpdate()->firstOrFail();
+            $before = $setting->value;
+            if ($before === $enabled) return;
+            $setting->update(['value' => $enabled]);
+            AdminAuditLog::create([
+                'admin_id' => $request->user()->id,
+                'action' => 'crypto_deposit.partial_auto_credit_changed',
+                'subject_type' => AdminSetting::class,
+                'subject_id' => $setting->id,
+                'before' => ['enabled' => $before === '1'],
+                'after' => ['enabled' => $enabled === '1'],
+                'ip_address' => $request->ip(),
+            ]);
+        });
+
+        return back()->with('success', $enabled === '1' ? 'Automatic partial deposit credit enabled.' : 'Automatic partial deposit credit disabled.');
     }
 
     public function approve(Request $request, int $deposit, CryptoWalletService $wallets)

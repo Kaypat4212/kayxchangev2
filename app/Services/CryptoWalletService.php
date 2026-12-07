@@ -296,7 +296,7 @@ class CryptoWalletService
                 'late_payment_notice_sent' => true,
                 'updated_at' => now()->toIso8601String(),
             ]);
-            $deposit->save();
+            if (!$this->saveUnsettledDeposit($deposit)) return;
             if (!$lateNoticeSent) {
                 \App\Models\Notification::createForUser(
                     (int)$deposit->user_id,
@@ -313,6 +313,9 @@ class CryptoWalletService
         }
         if ($provider === 'nowpayments' && !$isFinalNowPayment && ($providerStatus === 'partially_paid' || $hasPartialAmount)) {
             $this->recordPartialNowPayment($deposit, $webhookData, $providerStatus, $paidNow, $expectedNow);
+            if ($providerStatus === 'partially_paid') {
+                app(PartialCryptoDepositService::class)->autoCredit($deposit->fresh());
+            }
             return;
         }
         $paymentData = array_merge($deposit->payment_data ?? [], [
@@ -334,14 +337,14 @@ class CryptoWalletService
             if (in_array($providerStatus, $failedStatuses, true)) {
                 $deposit->status = 'failed';
             }
-            $deposit->save();
+            $this->saveUnsettledDeposit($deposit);
             return;
         }
 
         $finalReceivedAmount = (float)($webhookData['actually_paid'] ?? $webhookData['payer_amount'] ?? $webhookData['payment_amount'] ?? 0);
         if ($finalReceivedAmount > 0) {
             $deposit->received_amount = $finalReceivedAmount;
-            $deposit->save();
+            if (!$this->saveUnsettledDeposit($deposit)) return;
         }
 
         $nairaSettlement = strtolower((string) data_get($deposit->payment_data, 'deposit_input.settlement_preference', 'usd')) === 'ngn';
@@ -355,7 +358,7 @@ class CryptoWalletService
                 'admin_review_required' => true,
             ]);
             if ($deposit->status === 'awaiting_admin_review' && !empty(data_get($deposit->payment_data, 'admin_review_required'))) {
-                $deposit->save();
+                if (!$this->saveUnsettledDeposit($deposit)) return;
                 app(CryptoDepositNotificationService::class)->confirmedForReview($deposit, (float) ($deposit->received_amount ?: $finalReceivedAmount), !$reviewNoticeSent);
                 return; // Prevent repeated IPNs/poller runs from repeatedly alerting the review queue.
             }
@@ -365,7 +368,7 @@ class CryptoWalletService
                 'admin_review_required' => true,
                 'admin_review_received_at' => now()->toIso8601String(),
             ]);
-            $deposit->save();
+            if (!$this->saveUnsettledDeposit($deposit)) return;
             app(CryptoDepositNotificationService::class)->confirmedForReview($deposit, (float) $deposit->received_amount, !$reviewNoticeSent);
             try {
                 app(AdminTradeAlertService::class)->sendTriggeredAlert('crypto_deposit', [
@@ -385,7 +388,8 @@ class CryptoWalletService
 
         $settled = DB::transaction(function () use ($deposit, $webhookData, $providerStatus, $marketRates) {
             $locked = CryptoDeposit::whereKey($deposit->id)->lockForUpdate()->first();
-            if (!$locked || !in_array($locked->status, ['pending', 'awaiting_admin_review'], true)) {
+            if (!$locked || $this->reconcileCreditedDeposit($locked)->status === 'completed'
+                || !in_array($locked->status, ['pending', 'awaiting_admin_review'], true)) {
                 return false;
             }
 
@@ -473,6 +477,16 @@ class CryptoWalletService
         }
     }
 
+    private function saveUnsettledDeposit(CryptoDeposit $deposit): bool
+    {
+        return DB::transaction(function () use ($deposit): bool {
+            $locked = CryptoDeposit::query()->lockForUpdate()->findOrFail($deposit->id);
+            if ($locked->completed_at || $locked->status === 'completed') return false;
+
+            return $deposit->save();
+        });
+    }
+
     /** Persist partial provider payments and notify the account once per newly received amount. */
     private function recordPartialNowPayment(CryptoDeposit $deposit, array $webhookData, string $providerStatus, float $paid, float $expected): void
     {
@@ -481,6 +495,7 @@ class CryptoWalletService
             if (!$locked || !in_array($locked->status, ['pending', 'expired', 'awaiting_admin_review'], true)) return;
 
             $data = $locked->payment_data ?? [];
+            if ($locked->completed_at || in_array($data['provider_status'] ?? '', ['finished', 'paid', 'paid_over', 'refunded', 'failed'], true)) return;
             $previousNotified = (float)($data['partial_notification_amount'] ?? 0);
             $received = $paid > 0 ? $paid : (float)($locked->received_amount ?? 0);
             $remaining = $expected > 0 ? max(0, $expected - $received) : null;
@@ -561,7 +576,7 @@ class CryptoWalletService
                     $data['provider_status'] = 'local_window_expired';
                     $deposit->payment_data = $data;
                     $deposit->status = 'expired';
-                    $deposit->save();
+                    $this->saveUnsettledDeposit($deposit);
                 }
             } catch (\Throwable $e) {
                 Cache::forget('nowpayments.deposit.status_check.' . $deposit->id);

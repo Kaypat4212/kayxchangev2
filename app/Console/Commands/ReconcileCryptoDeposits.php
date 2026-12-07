@@ -67,7 +67,7 @@ class ReconcileCryptoDeposits extends Command
                         $metadata['provider_status'] = 'local_window_expired';
                         $fresh->payment_data = $metadata;
                         $fresh->status = 'expired';
-                        $fresh->save();
+                        CryptoDeposit::whereKey($fresh->id)->where('status', 'pending')->whereNull('completed_at')->update($fresh->getDirty());
                     }
                     Cache::put('provider_health.nowpayments.last_success_at', now()->toIso8601String(), now()->addDays(7));
                     Cache::put('provider_health.nowpayments.last_error', null, now()->addDays(7));

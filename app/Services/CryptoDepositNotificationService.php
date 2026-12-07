@@ -50,9 +50,10 @@ class CryptoDepositNotificationService
         $reference = 'CRYPTO-DEP-' . $deposit->id;
         $received = number_format((float) $deposit->received_amount, 8, '.', '') . ' ' . $coin;
         $ngnCredited = (float) ($deposit->ngn_credited_amount ?? 0);
+        $cryptoCredited = number_format((float) data_get($deposit->payment_data, 'partial_settlement.credited_amount', $deposit->received_amount), 8, '.', '') . ' ' . $coin;
         $destination = $ngnCredited > 0
             ? '₦' . number_format($ngnCredited, 2) . ' has been credited to your Naira wallet.'
-            : $received . ' has been credited to your crypto wallet.';
+            : $cryptoCredited . ' has been credited to your crypto wallet.';
         $message = 'Your crypto deposit ' . $reference . ' is complete. ' . $destination;
 
         $paymentData = $deposit->payment_data ?? [];
