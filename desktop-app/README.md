@@ -13,3 +13,8 @@ This desktop app opens the live KayXchange website at `https://tradewithkay.com/
 Use `npm run dist:installer` or `npm run dist:portable` to build one package type. The installer is per-user and creates Start Menu and optional desktop shortcuts. The app does not package production credentials or a local copy of customer data.
 
 The distributed executable is not code-signed yet. Windows may show its normal unknown-publisher prompt until a KayXchange code-signing certificate is configured for release builds.
+
+To publish the installer on the website, place the tested setup executable at
+`storage/app/downloads/kayxchange-windows-x64.exe` on the server. The Windows
+links serve that file when available and otherwise open the Windows web app
+installation tab. Local Laravel environments can use the setup file in `release/`.

@@ -50,6 +50,7 @@
         <div class="kx-footer-col">
             <h6 class="kx-footer-heading">{{ $footerValue('footer_quick_heading', 'Quick Links') }}</h6>
             <ul class="kx-footer-links">
+                <li><a href="{{ \App\Support\WindowsInstaller::link() }}"><i class="bi bi-windows me-2" aria-hidden="true"></i>Windows App</a></li>
                 @foreach($footerQuickLinks as [$key, $icon])
                     @if($footerEnabled('footer_quick_'.$key.'_enabled'))
                     <li><a href="{{ $footerHref('footer_quick_'.$key.'_url', $key === 'android' ? '/app/android.apk' : '/'.$key) }}"><i class="bi {{ $icon }} me-2"></i>{{ $footerValue('footer_quick_'.$key.'_label', ucfirst($key)) }}</a></li>

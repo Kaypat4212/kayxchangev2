@@ -207,6 +207,9 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         <a href="#general" onclick="showGroup('general',this,event)"><i class="bi bi-gear"></i> General</a>
     </div>
 
+    <form id="footer-social-form" method="POST" action="{{ route('admin.settings.update') }}">
+        @csrf
+    </form>
     <form method="POST" action="{{ route('admin.settings.update') }}">
         @csrf @method('POST')
 
@@ -608,17 +611,18 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                     </div>
                     <div class="field-input">
                         @if(str_ends_with((string) $row->key, '_enabled'))
-                        <select name="{{ $row->key }}" aria-label="{{ $row->label ?? $row->key }}">
+                        <select form="footer-social-form" name="{{ $row->key }}" aria-label="{{ $row->label ?? $row->key }}">
                             <option value="1" {{ old($row->key, $row->value ?? '1') === '1' ? 'selected' : '' }}>Show</option>
                             <option value="0" {{ old($row->key, $row->value ?? '1') === '0' ? 'selected' : '' }}>Hide</option>
                         </select>
                         @else
-                        <input type="text" name="{{ $row->key }}" value="{{ old($row->key, $row->value ?? '') }}" placeholder="{{ $row->key === 'social_whatsapp_url' ? '+234...' : '@username' }}">
+                        <input form="footer-social-form" type="text" name="{{ $row->key }}" value="{{ old($row->key, $row->value ?? '') }}" placeholder="{{ $row->key === 'social_whatsapp_url' ? '+234...' : '@username' }}">
                         @error($row->key)<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                         @endif
                     </div>
                 </div>
                 @endforeach
+                <button form="footer-social-form" type="submit" class="btn btn-success btn-sm mt-3">Save footer links</button>
             </section>
 
             @foreach($generalRows as $row)

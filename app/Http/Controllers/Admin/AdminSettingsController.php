@@ -364,7 +364,9 @@ class AdminSettingsController extends Controller
         $savedMaximum = AdminSetting::getSetting('convert_max_usd', null);
         $minimumSwap = (float) ($data['convert_min_usd'] ?? (is_numeric($savedMinimum) && (float)$savedMinimum > 0 ? $savedMinimum : 1));
         $maximumSwap = (float) ($data['convert_max_usd'] ?? (is_numeric($savedMaximum) && (float)$savedMaximum > 0 ? $savedMaximum : 1000));
-        if ($maximumSwap < $minimumSwap) return back()->with('error', 'The maximum swap value must be at least the minimum swap value.');
+        if ((isset($data['convert_min_usd']) || isset($data['convert_max_usd'])) && $maximumSwap < $minimumSwap) {
+            return back()->with('error', 'The maximum swap value must be at least the minimum swap value.');
+        }
         if (isset($data['swap_supported_coins'])) {
             $availableSwapCoins = ['BTC','ETH','USDT','USDC','BNB','SOL','XRP','DOGE','LTC','TRX','ADA','TON'];
             $symbols = preg_split('/[,\s]+/', strtoupper((string) $data['swap_supported_coins']), -1, PREG_SPLIT_NO_EMPTY);

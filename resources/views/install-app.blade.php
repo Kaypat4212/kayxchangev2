@@ -149,7 +149,7 @@
         </li>
         <li class="nav-item">
             <button class="nav-link" data-target="desktop">
-                <i class="bi bi-laptop"></i> Desktop
+                <i class="bi bi-windows"></i> Windows PC
             </button>
         </li>
     </ul>
@@ -240,7 +240,7 @@
     {{-- Desktop --}}
     <div class="kx-install-card" id="tab-desktop" style="display:none;">
         <h6 class="mb-3" style="color:#a78bfa;font-size:0.85rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">
-            <i class="bi bi-laptop me-1"></i>Desktop Chrome / Edge
+            <i class="bi bi-windows me-1"></i>Windows PC · Chrome / Edge
         </h6>
         <div class="kx-step-row">
             <div class="kx-step-num">1</div>
@@ -258,9 +258,12 @@
         </div>
 
         <button class="kx-big-install-btn mt-3" id="page-install-btn-desktop" disabled>
-            <i class="bi bi-download"></i>
+            <i class="bi bi-windows" aria-hidden="true"></i>
             <span id="install-btn-desktop-label">Loading…</span>
         </button>
+        @if(\App\Support\WindowsInstaller::path())
+            <a class="kx-big-install-btn mt-3" href="{{ route('app.windows.download') }}"><i class="bi bi-download" aria-hidden="true"></i> Download Windows installer (.exe)</a>
+        @endif
     </div>
 
     {{-- Already installed notice --}}
@@ -309,7 +312,8 @@
     }
 
     // Auto-select tab
-    if (isIos) activateTab('ios');
+    if (new URLSearchParams(location.search).get('platform') === 'windows') activateTab('desktop');
+    else if (isIos) activateTab('ios');
     else if (!isMobile) activateTab('desktop');
     // else stays on android
 
@@ -329,11 +333,11 @@
         if (window.kxPwaIsReady && window.kxPwaIsReady()) {
             [androidBtn, desktopBtn].forEach(b => b.removeAttribute('disabled'));
             androidLabel.textContent  = 'Install App — It\'s Free';
-            desktopLabel.textContent  = 'Install App — It\'s Free';
+            desktopLabel.textContent  = 'Install KayXchange on PC';
             androidHint.textContent   = '';
         } else {
             androidLabel.textContent  = 'Open this page in Chrome to install';
-            desktopLabel.textContent  = 'Use Chrome or Edge to install';
+            desktopLabel.textContent  = 'Open in Chrome or Edge to install';
             androidHint.textContent   = isIos
                 ? 'Use Safari on iOS and follow the steps above.'
                 : 'Make sure you\'re using Chrome on Android.';

@@ -80,6 +80,12 @@ Route::get('/faqs', fn() => view('faqs'))->name('faqs');
 Route::get('/resources', [\App\Http\Controllers\ResourcesController::class, 'index'])->name('resources.index');
 Route::get('/about', fn() => view('about'))->name('about');
 Route::get('/install-app', fn() => view('install-app'))->name('install.app.public');
+Route::get('/app/windows.exe', function () {
+    $installer = \App\Support\WindowsInstaller::path();
+    abort_if($installer === null, 404, 'The Windows installer is not available.');
+
+    return response()->download($installer, 'KayXchange-Setup-x64.exe', ['Content-Type' => 'application/octet-stream']);
+})->name('app.windows.download');
 Route::get('/app/android.apk', function () {
     $apk = public_path('downloads/kayxchange-android.apk');
     abort_unless(is_file($apk), 404, 'The Android app installer is not available yet.');

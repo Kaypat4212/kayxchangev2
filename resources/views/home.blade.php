@@ -977,8 +977,8 @@
 
     <section id="hero" class="kx-hero">
         <div class="kx-h-grid"></div>
-        <div class="kx-h-orb1"></div>
-        <div class="kx-h-orb2"></div>
+        <div id="kx-bitcoin-scene" aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+        <script type="module" src="{{ asset('js/home-bitcoin-scene.js') }}"></script>
 
         <div class="container kx-h-content">
             <div class="row align-items-center">
@@ -1041,6 +1041,10 @@
                             <span class="kx-play-icon"><i class="bi bi-google-play" aria-hidden="true"></i></span>
                             <span class="kx-h-app-copy"><strong>Get the Android app</strong><small>Direct APK download · Android</small></span>
                             <i class="bi bi-download kx-h-app-download" aria-hidden="true"></i>
+                        </a>
+                        <a href="{{ \App\Support\WindowsInstaller::link() }}" class="kx-h-app-link">
+                            <span class="kx-play-icon"><i class="bi bi-windows" aria-hidden="true"></i></span>
+                            <span class="kx-h-app-copy"><strong>Get the Windows app</strong></span>
                         </a>
                     </div>
                     <!-- Trust badges -->

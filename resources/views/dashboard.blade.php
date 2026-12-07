@@ -690,6 +690,7 @@
                 <div>
                     <div class="kx-db-label">Dashboard</div>
                     <h1 class="kx-db-name">{{ Auth::user()->name }}</h1>
+                    <a class="btn btn-outline-success btn-sm mt-2" href="{{ \App\Support\WindowsInstaller::link() }}"><i class="bi bi-windows me-1" aria-hidden="true"></i> Windows app</a>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         @if(Auth::user()->kyc_verified)
                             <span class="kx-db-badge kx-db-badge-ok"><i class="bi bi-patch-check-fill"></i>KYC Verified</span>
