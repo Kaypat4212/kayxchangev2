@@ -261,9 +261,7 @@
             <i class="bi bi-windows" aria-hidden="true"></i>
             <span id="install-btn-desktop-label">Loading…</span>
         </button>
-        @if(\App\Support\WindowsInstaller::path())
-            <a class="kx-big-install-btn mt-3" href="{{ route('app.windows.download') }}"><i class="bi bi-download" aria-hidden="true"></i> Download Windows installer (.exe)</a>
-        @endif
+        <a class="kx-big-install-btn mt-3" href="{{ route('app.windows.download') }}"><i class="bi bi-download" aria-hidden="true"></i> Download Windows installer (.exe)</a>
     </div>
 
     {{-- Already installed notice --}}

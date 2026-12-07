@@ -14,7 +14,6 @@ Use `npm run dist:installer` or `npm run dist:portable` to build one package typ
 
 The distributed executable is not code-signed yet. Windows may show its normal unknown-publisher prompt until a KayXchange code-signing certificate is configured for release builds.
 
-To publish the installer on the website, place the tested setup executable at
-`storage/app/downloads/kayxchange-windows-x64.exe` on the server. The Windows
-links serve that file when available and otherwise open the Windows web app
-installation tab. Local Laravel environments can use the setup file in `release/`.
+The website download uses the versioned GitHub Release by default. A server can
+serve its own copy from `storage/app/downloads/kayxchange-windows-x64.exe`.
+Local Laravel environments can use the setup file in `release/`.

@@ -82,7 +82,9 @@ Route::get('/about', fn() => view('about'))->name('about');
 Route::get('/install-app', fn() => view('install-app'))->name('install.app.public');
 Route::get('/app/windows.exe', function () {
     $installer = \App\Support\WindowsInstaller::path();
-    abort_if($installer === null, 404, 'The Windows installer is not available.');
+    if ($installer === null) {
+        return redirect()->away(\App\Support\WindowsInstaller::RELEASE_URL);
+    }
 
     return response()->download($installer, 'KayXchange-Setup-x64.exe', ['Content-Type' => 'application/octet-stream']);
 })->name('app.windows.download');
