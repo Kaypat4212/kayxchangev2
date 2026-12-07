@@ -31,16 +31,17 @@ class CryptoDepositNotificationService
             }
         }
 
-        $this->sendUserEmailOnce(
-            $deposit,
-            'user_confirmation_email_sent_at',
-            'Crypto deposit received · ' . $reference,
-            "Hi " . ($deposit->user?->name ?: 'there') . ",\n\n"
-                . "We confirmed receipt of {$received} for your crypto deposit.\n"
-                . "Reference: {$reference}\n"
-                . "Status: Awaiting admin review\n\n"
-                . "Your wallet will be credited after the deposit has been reviewed. You can check its status in your KayXchange dashboard."
-        );
+        $this->sendUserEmailOnce($deposit, 'user_confirmation_email_sent_at', 'Crypto deposit received · ' . $reference, [
+            'userName' => $deposit->user?->name ?: 'there',
+            'reference' => $reference,
+            'coin' => $coin,
+            'receivedAmount' => $receivedAmount,
+            'status' => 'Awaiting admin review',
+            'creditedNgn' => null,
+            'creditedCrypto' => null,
+            'headline' => 'Transfer received',
+            'intro' => 'We have confirmed receipt of your crypto transfer. Your wallet will be credited after the deposit review is complete.',
+        ]);
     }
 
     public function credited(CryptoDeposit $deposit): void
@@ -48,13 +49,11 @@ class CryptoDepositNotificationService
         $deposit->loadMissing('user');
         $coin = strtoupper((string) $deposit->currency);
         $reference = 'CRYPTO-DEP-' . $deposit->id;
-        $received = number_format((float) $deposit->received_amount, 8, '.', '') . ' ' . $coin;
         $ngnCredited = (float) ($deposit->ngn_credited_amount ?? 0);
         $cryptoCredited = number_format((float) data_get($deposit->payment_data, 'partial_settlement.credited_amount', $deposit->received_amount), 8, '.', '') . ' ' . $coin;
-        $destination = $ngnCredited > 0
+        $message = 'Your crypto deposit ' . $reference . ' is complete. ' . ($ngnCredited > 0
             ? '₦' . number_format($ngnCredited, 2) . ' has been credited to your Naira wallet.'
-            : $cryptoCredited . ' has been credited to your crypto wallet.';
-        $message = 'Your crypto deposit ' . $reference . ' is complete. ' . $destination;
+            : $cryptoCredited . ' has been credited to your crypto wallet.');
 
         $paymentData = $deposit->payment_data ?? [];
         if (empty($paymentData['user_settlement_notification_sent_at'])) {
@@ -74,20 +73,20 @@ class CryptoDepositNotificationService
             }
         }
 
-        $this->sendUserEmailOnce(
-            $deposit,
-            'user_settlement_email_sent_at',
-            'Crypto deposit credited · ' . $reference,
-            "Hi " . ($deposit->user?->name ?: 'there') . ",\n\n"
-                . "Your crypto deposit has been confirmed and credited.\n"
-                . "Reference: {$reference}\n"
-                . "Received: {$received}\n"
-                . $destination . "\n\n"
-                . "Sign in to your KayXchange dashboard to view your updated balance."
-        );
+        $this->sendUserEmailOnce($deposit, 'user_settlement_email_sent_at', 'Crypto deposit credited · ' . $reference, [
+            'userName' => $deposit->user?->name ?: 'there',
+            'reference' => $reference,
+            'coin' => $coin,
+            'receivedAmount' => (float) $deposit->received_amount,
+            'status' => 'Credited',
+            'creditedNgn' => $ngnCredited > 0 ? $ngnCredited : null,
+            'creditedCrypto' => $ngnCredited > 0 ? null : (float) data_get($paymentData, 'partial_settlement.credited_amount', $deposit->received_amount),
+            'headline' => 'Deposit confirmed and credited',
+            'intro' => 'Your crypto deposit has been confirmed and the funds have been added to your wallet.',
+        ]);
     }
 
-    private function sendUserEmailOnce(CryptoDeposit $deposit, string $flag, string $subject, string $body): void
+    private function sendUserEmailOnce(CryptoDeposit $deposit, string $flag, string $subject, array $details): void
     {
         $deposit->refresh();
         $paymentData = $deposit->payment_data ?? [];
@@ -101,7 +100,9 @@ class CryptoDepositNotificationService
 
         try {
             if (!in_array((string) config('mail.default'), ['log', 'array'], true)) {
-                Mail::raw($body, static function ($mail) use ($email, $subject): void {
+                Mail::send('emails.crypto-deposit-notification', $details + [
+                    'dashboardUrl' => route('dashboard'),
+                ], static function ($mail) use ($email, $subject): void {
                     $mail->to($email)->subject('[KayXchange] ' . $subject);
                 });
             }
