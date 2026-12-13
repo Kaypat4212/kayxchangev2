@@ -166,6 +166,11 @@ select, textarea, .form-control, .form-select {
 
 .kx-bnav-more-wrap { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 20%; }
 .kx-bnav-more { appearance: none; border: 0; border-top: 2px solid transparent; background: transparent; font-family: inherit; cursor: pointer; }
+.kx-bnav-sell-icon { position:relative; display:inline-flex; align-items:center; justify-content:center; width:1.35rem; height:1.35rem; line-height:1; }
+.kx-bnav-sell-icon > .bi-currency-bitcoin { font-size:1.12rem; }
+.kx-bnav-sell-icon > .bi-arrow-up-right { position:absolute; right:-.12rem; top:-.1rem; padding:1px; border-radius:50%; background:#0a140c; font-size:.55rem; font-weight:900; }
+.kx-bnav-active .kx-bnav-sell-icon > .bi-arrow-up-right { background:#0a140c; }
+body.kx-theme-campaign .kx-bnav-sell-icon > .bi-arrow-up-right { background:#fff; }
 .kx-bnav-more[aria-expanded="true"] { color: #00cc00; border-top-color: #00cc00; }
 .kx-bnav-more-menu { position: absolute; right: 6px; bottom: calc(100% + 10px); z-index: 1060; width: min(290px, calc(100vw - 20px)); max-height: min(65vh, 480px); overflow: auto; padding: 8px; border: 1px solid rgba(87,206,117,.22); border-radius: 18px; background: rgba(9,18,12,.98); box-shadow: 0 18px 55px rgba(0,0,0,.38); backdrop-filter: blur(18px); }
 .kx-bnav-more-menu[hidden] { display: none !important; }
@@ -190,6 +195,6 @@ body.kx-theme-campaign .kx-bnav-more-menu i { color: #176b32; }
 }
 
 @media (max-width: 991.98px) {
-    .kx-bnav-more-wrap { flex: 0 0 clamp(58px, 17vw, 76px); max-width: none; margin-left: auto; justify-content: flex-end; }
+    .kx-bnav-more-wrap { flex: 0 0 clamp(56px, 16vw, 70px); max-width: none; margin-left: auto; margin-right: clamp(5px, 1.8vw, 10px); justify-content: flex-end; }
     .kx-bnav-more { width: 100%; }
 }

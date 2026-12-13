@@ -31,7 +31,7 @@
     .kx-bnav-center-btn:hover { transform:translateX(-50%) scale(1.08); color:#fff; }
     .kx-bnav-center-lbl { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); font-size:0.6rem; color:rgba(255,255,255,0.4); white-space:nowrap; }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-more-20261213-v2">
+    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-more-20261213-v3">
     <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     @include('components.loading-overlay-styles')
     @stack('styles')
@@ -49,9 +49,9 @@
             <a href="{{ Auth::user()->kyc_verified ? url('/buy') : url('/kyc') }}" class="kx-bnav-center-btn" title="Buy Crypto"><i class="bi bi-arrow-down-circle-fill"></i></a>
             <span class="kx-bnav-center-lbl">Buy</span>
         </div>
-        <a href="{{ url('/sell') }}" class="kx-bnav-item @if(request()->is('sell*')) kx-bnav-active @endif"><i class="bi bi-arrow-up-circle-fill"></i><span>Sell</span></a>
+        <a href="{{ url('/sell') }}" class="kx-bnav-item @if(request()->is('sell*')) kx-bnav-active @endif" aria-label="Sell crypto"><span class="kx-bnav-sell-icon" aria-hidden="true"><i class="bi bi-currency-bitcoin"></i><i class="bi bi-arrow-up-right"></i></span><span>Sell</span></a>
         <div class="kx-bnav-more-wrap">
-            <button id="kxMobileMoreButton" type="button" class="kx-bnav-item kx-bnav-more @if(request()->is('wallet*','settings*','support*')) kx-bnav-active @endif" aria-expanded="false" aria-controls="kxMobileMoreMenu"><i class="bi bi-three-dots"></i><span>More</span></button>
+            <button id="kxMobileMoreButton" type="button" class="kx-bnav-item kx-bnav-more @if(request()->is('wallet*','settings*','support*','notifications*','deposits*','withdraw*','profile*')) kx-bnav-active @endif" aria-expanded="false" aria-controls="kxMobileMoreMenu"><i class="bi bi-three-dots"></i><span>More</span></button>
             <div id="kxMobileMoreMenu" class="kx-bnav-more-menu" role="menu" hidden>
                 <a role="menuitem" href="{{ route('notifications.index') }}"><i class="bi bi-bell"></i><span>Notifications</span></a>
                 @if(\App\Models\AdminSetting::getSetting('ai_chatbot_enabled', '1') !== '0')
