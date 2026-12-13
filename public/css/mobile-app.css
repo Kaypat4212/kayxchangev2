@@ -195,6 +195,6 @@ body.kx-theme-campaign .kx-bnav-more-menu i { color: #176b32; }
 }
 
 @media (max-width: 991.98px) {
-    .kx-bnav-more-wrap { flex: 0 0 clamp(56px, 16vw, 70px); max-width: none; margin-left: auto; margin-right: clamp(5px, 1.8vw, 10px); justify-content: flex-end; }
+    .kx-bnav-more-wrap { flex: 0 0 clamp(56px, 16vw, 70px); max-width: none; margin-left: auto; margin-right: clamp(56px, 16vw, 70px); justify-content: flex-end; }
     .kx-bnav-more { width: 100%; }
 }
