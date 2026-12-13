@@ -26,7 +26,8 @@
     letter-spacing: -0.3px;
 }
 .kx-brand img {
-    width: 36px; height: 36px;
+    width: auto; height: var(--kx-navbar-logo-height, 52px); max-width: 84px;
+    object-fit: contain;
     border-radius: 8px;
     box-shadow: 0 0 14px rgba(0, 204, 0, 0.45);
 }
@@ -271,7 +272,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
 }
 </style>
 
-<nav class="kx-navbar navbar navbar-expand-lg" id="kxMainNav">
+<nav class="kx-navbar navbar navbar-expand-lg" id="kxMainNav" style="--kx-navbar-logo-height: {{ (int) ($navbarLogoHeight ?? 52) }}px">
   <div class="container">
     <a class="kx-brand" href="@auth {{ url('/dashboard') }} @else {{ url('/') }} @endauth">
       <img src="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}" alt="KayXchange">

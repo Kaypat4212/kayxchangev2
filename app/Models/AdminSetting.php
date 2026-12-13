@@ -88,6 +88,7 @@ class AdminSetting extends Model
     public static function seedDefaults(): void
     {
         $defaults = [
+            ['key' => 'navbar_logo_height', 'value' => '52', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Navbar logo size (px)', 'description' => 'Logo height used in the main user navigation. Choose 36–80 px; width scales automatically.'],
             ['key' => 'tools_page_enabled', 'group' => 'general', 'is_encrypted' => false, 'label' => 'User tools page', 'description' => 'Show or hide the tools page and its lookup endpoints for users (1 = on, 0 = off).'],
             ['key' => 'virtual_cards_enabled', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card service', 'description' => 'Show the virtual card feature to users when provider/business onboarding and required KYC operations are ready (1 = on, 0 = off).'],
             ['key' => 'virtual_card_issue_fee_ngn', 'group' => 'payment', 'is_encrypted' => false, 'label' => 'Virtual card issue fee (NGN)', 'description' => 'Admin-set one-time Naira fee for a card issue request.'],

@@ -594,7 +594,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
         {{-- ─── GENERAL ─────────────────────────────────────────────────── --}}
         <div id="group-general" class="kx-card group-section" style="display:none;">
             <h5 class="mb-3 fw-bold">⚙️ General</h5>
-            <div class="alert alert-info py-2 small mb-3"><i class="bi bi-camera-video me-1"></i>Set platform identity here: upload the shared logo above and rename the three themes. Guide video links for <code>/resources</code> are also managed here.</div>
+            <div class="alert alert-info py-2 small mb-3"><i class="bi bi-camera-video me-1"></i>Set platform identity here: upload the shared logo above, adjust its navigation size, and rename the three themes. Guide video links for <code>/resources</code> are also managed here.</div>
             @php
                 $generalRows = collect($grouped['general'] ?? []);
                 $footerSocialRows = $generalRows->filter(fn ($row) => str_starts_with((string) $row->key, 'social_'));
@@ -639,6 +639,11 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                             <option value="0" {{ ($row->value ?? '0') == '0' ? 'selected' : '' }}>✅ Live (normal)</option>
                             <option value="1" {{ ($row->value ?? '') == '1' ? 'selected' : '' }}>🔧 Maintenance Mode</option>
                         </select>
+                    @elseif($row->key === 'navbar_logo_height')
+                        <div class="d-flex align-items-center gap-3 flex-wrap">
+                            <input type="number" name="{{ $row->key }}" value="{{ old($row->key, $row->value ?? '52') }}" min="36" max="80" step="1" inputmode="numeric" style="max-width:140px" aria-label="Navbar logo height in pixels">
+                            <span class="small text-secondary">px high · width adjusts automatically (36–80 px)</span>
+                        </div>
                     @elseif($row->key === 'tools_page_enabled')
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" role="switch" id="tools-page-enabled" value="1" aria-label="Enable or disable the user tools page" data-save-url="{{ route('admin.settings.tools-page') }}" data-csrf="{{ csrf_token() }}" {{ (string)($row->value ?? '1') === '1' ? 'checked' : '' }}>

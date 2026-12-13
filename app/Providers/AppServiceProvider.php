@@ -53,6 +53,8 @@ class AppServiceProvider extends ServiceProvider
             $faviconMime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp'][$faviconExtension] ?? 'image/png';
             View::share('siteFaviconUrl', asset($faviconPath));
             View::share('siteFaviconMime', $faviconMime);
+            $navbarLogoHeight = (int) AdminSetting::getSetting('navbar_logo_height', 52);
+            View::share('navbarLogoHeight', max(36, min(80, $navbarLogoHeight)));
             $loaderTheme = AdminSetting::getSetting('loader_theme', 'classic');
             View::share('siteLoaderTheme', in_array($loaderTheme, ['classic', 'festive', 'christmas', 'aurora', 'orbit', 'gold', 'ocean', 'cosmic', 'matrix', 'neon'], true) ? $loaderTheme : 'classic');
             $siteSettings = AdminSetting::whereIn('key', [
@@ -104,6 +106,7 @@ class AppServiceProvider extends ServiceProvider
         } catch (\Throwable $e) {
             View::share('siteFaviconUrl', asset('Assests/favicon.png'));
             View::share('siteFaviconMime', 'image/png');
+            View::share('navbarLogoHeight', 52);
             View::share('siteLoaderTheme', 'classic');
             View::share('siteThemeLabels', ['dark' => 'Dark', 'light' => 'Light', 'campaign' => 'KayXchange Flyer']);
             View::share('siteThemePalettes', [

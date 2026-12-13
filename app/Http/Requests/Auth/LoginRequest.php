@@ -44,11 +44,20 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             $key = $this->throttleKey();
-            RateLimiter::hit($key);
+            // Five failed credential checks lock this account/IP pair for 15 minutes.
+            RateLimiter::hit($key, 15 * 60);
 
-            if (RateLimiter::attempts($key) >= 5) {
+            if (RateLimiter::attempts($key) === 5) {
                 app(PasswordResetLinkService::class)->send($this->string('email')->toString());
                 session()->flash('status', __('If an account exists for this email, we have sent a secure password reset link. Check your inbox and spam folder before trying again.'));
+                event(new Lockout($this));
+
+                throw ValidationException::withMessages([
+                    'email' => trans('auth.throttle', [
+                        'seconds' => RateLimiter::availableIn($key),
+                        'minutes' => ceil(RateLimiter::availableIn($key) / 60),
+                    ]),
+                ]);
             }
 
             throw ValidationException::withMessages([
@@ -66,6 +75,18 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
+        $ipKey = 'customer-login-ip:' . hash('sha256', (string) $this->ip());
+        if (RateLimiter::tooManyAttempts($ipKey, 20)) {
+            $seconds = RateLimiter::availableIn($ipKey);
+            throw ValidationException::withMessages([
+                'email' => trans('auth.throttle', [
+                    'seconds' => $seconds,
+                    'minutes' => ceil($seconds / 60),
+                ]),
+            ]);
+        }
+        RateLimiter::hit($ipKey, 60);
+
         if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
             return;
         }
@@ -87,6 +108,7 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        $email = Str::lower(trim($this->string('email')->toString()));
+        return 'customer-login:' . hash('sha256', $email . '|' . (string) $this->ip());
     }
 }
