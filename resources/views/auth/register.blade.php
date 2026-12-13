@@ -168,6 +168,16 @@
           </div>
         @endif
 
+        @php
+            $googleSignup = session('google_registration');
+        @endphp
+        @error('google')<p class="lx-error" role="alert">{{ $message }}</p>@enderror
+        @if(!$googleSignup && config('services.google.client_id') && config('services.google.client_secret'))
+            <a class="btn btn-outline-light w-100 mb-3" href="{{ route('auth.google.start', 'register') }}"><i class="bi bi-google me-2" aria-hidden="true"></i>Register with Google</a>
+        @endif
+        @if($googleSignup)
+            <p class="small">Google account selected. Complete your account details below.</p>
+        @endif
         <form method="POST" action="{{ route('register') }}" id="lx-reg-form" novalidate>
           @csrf
 
@@ -191,7 +201,7 @@
             <label for="email" class="lx-label">Email address</label>
             <input id="email" name="email" type="email"
               class="lx-field @error('email') is-invalid @enderror"
-              value="{{ old('email') }}"
+              value="{{ $googleSignup['email'] ?? old('email') }}" @readonly($googleSignup)
               placeholder="you@example.com"
               required autocomplete="email">
             @error('email')

@@ -30,6 +30,7 @@ class AdminVirtualCardController extends Controller
         $activities = VirtualCardActivity::with(['user'])->latest()->limit(40)->get();
         $settings = [
             'enabled' => AdminSetting::getSetting('virtual_cards_enabled', '0'),
+            'custom_names' => AdminSetting::getSetting('virtual_card_custom_names_enabled', '0'),
             'issue_fee' => AdminSetting::getSetting('virtual_card_issue_fee_ngn', '0'),
             'rate' => AdminSetting::getSetting('virtual_card_usd_ngn_rate', '1600'),
             'funding_fee' => AdminSetting::getSetting('virtual_card_funding_fee_fixed_ngn', '0'),
@@ -43,14 +44,14 @@ class AdminVirtualCardController extends Controller
     public function saveSettings(Request $request)
     {
         $data = $request->validate([
-            'enabled' => ['required', 'in:0,1'], 'issue_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
+            'custom_names' => ['required', 'in:0,1'], 'enabled' => ['required', 'in:0,1'], 'issue_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
             'rate' => ['required', 'numeric', 'gt:0', 'max:1000000'], 'funding_fee' => ['required', 'numeric', 'min:0', 'max:10000000'],
             'funding_percent' => ['required', 'numeric', 'min:0', 'max:50'], 'min' => ['required', 'numeric', 'gt:0', 'max:100000'],
             'max' => ['required', 'numeric', 'gt:0', 'max:100000'],
         ]);
         if ((float) $data['max'] < (float) $data['min']) throw ValidationException::withMessages(['max' => 'Maximum funding must be greater than or equal to minimum funding.']);
         $before = [];
-        foreach (['enabled' => 'virtual_cards_enabled', 'issue_fee' => 'virtual_card_issue_fee_ngn', 'rate' => 'virtual_card_usd_ngn_rate', 'funding_fee' => 'virtual_card_funding_fee_fixed_ngn', 'funding_percent' => 'virtual_card_funding_fee_percent', 'min' => 'virtual_card_funding_min_usd', 'max' => 'virtual_card_funding_max_usd'] as $input => $key) {
+        foreach (['custom_names' => 'virtual_card_custom_names_enabled', 'enabled' => 'virtual_cards_enabled', 'issue_fee' => 'virtual_card_issue_fee_ngn', 'rate' => 'virtual_card_usd_ngn_rate', 'funding_fee' => 'virtual_card_funding_fee_fixed_ngn', 'funding_percent' => 'virtual_card_funding_fee_percent', 'min' => 'virtual_card_funding_min_usd', 'max' => 'virtual_card_funding_max_usd'] as $input => $key) {
             $before[$key] = AdminSetting::getSetting($key);
             AdminSetting::set($key, $data[$input]);
         }

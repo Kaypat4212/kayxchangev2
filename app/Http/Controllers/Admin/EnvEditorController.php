@@ -88,6 +88,7 @@ class EnvEditorController extends Controller
         'WHATSAPP_PHONE_NUMBER_ID'       => ['label' => 'Phone Number ID',         'group' => 'whatsapp',    'type' => 'text'],
         'WHATSAPP_BUSINESS_ACCOUNT_ID'   => ['label' => 'Business Account ID',     'group' => 'whatsapp',    'type' => 'text'],
         'WHATSAPP_VERIFY_TOKEN'          => ['label' => 'Webhook Verify Token',    'group' => 'whatsapp',    'type' => 'password'],
+        'WHATSAPP_APP_SECRET'            => ['label' => 'App Secret (Webhook Signature)', 'group' => 'whatsapp', 'type' => 'password'],
 
         // ── Blockchain APIs
         'ETHERSCAN_API_KEY'        => ['label' => 'Etherscan API Key',       'group' => 'blockchain',  'type' => 'password'],

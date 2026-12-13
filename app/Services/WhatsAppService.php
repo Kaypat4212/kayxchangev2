@@ -288,7 +288,8 @@ class WhatsAppService
 
             return true;
         } catch (\Exception $e) {
-            Log::error('WhatsApp webhook processing error', ['error' => $e->getMessage(), 'payload' => $payload]);
+            // Never write message bodies, phone numbers, or media metadata to logs.
+            Log::error('WhatsApp webhook processing error', ['error' => $e->getMessage()]);
             return false;
         }
     }

@@ -11,7 +11,7 @@
     <meta property="og:description" content="{{ $post->excerpt ?: \Illuminate\Support\Str::limit(trim(strip_tags($post->content)), 155) }}">
     <meta property="og:url" content="{{ url('/blog/'.$post->slug) }}">
     @if($post->cover_image)
-        <meta property="og:image" content="{{ (str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image) }}">
+        <meta property="og:image" content="{{ $post->coverImageUrl() }}">
     @endif
     @php
         $articleSchema = [
@@ -22,7 +22,7 @@
         'datePublished' => $post->published_at?->toIso8601String(),
         'dateModified' => $post->updated_at?->toIso8601String(),
         'mainEntityOfPage' => url('/blog/'.$post->slug),
-        'image' => $post->cover_image ? ((str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image)) : null,
+        'image' => $post->coverImageUrl(),
         'publisher' => ['@type' => 'Organization', 'name' => 'KayXchange', 'url' => url('/')],
         ];
     @endphp
@@ -156,7 +156,7 @@
     </div>
 
     @if($post->cover_image)
-        <img src="{{ (str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image) }}" alt="{{ $post->title }}" class="bls-cover">
+        <img src="{{ $post->coverImageUrl() }}" alt="{{ $post->title }}" class="bls-cover" loading="eager" fetchpriority="high">
     @else
         <div class="bls-cover-placeholder"><i class="bi bi-journal-text"></i></div>
     @endif

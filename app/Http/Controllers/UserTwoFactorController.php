@@ -10,7 +10,10 @@ class UserTwoFactorController extends Controller
 {
     public function index()
     {
-        return view('profile.two-factor', ['user' => auth()->user(), 'secret' => session('user_2fa_setup_secret')]);
+        $user = auth()->user();
+        $passkeys = config('passkeys.enabled') && !$user->is_admin && $user->role !== 'admin'
+            ? $user->passkeys()->latest()->get() : collect();
+        return view('profile.two-factor', ['user' => $user, 'secret' => session('user_2fa_setup_secret'), 'passkeys' => $passkeys]);
     }
 
     public function setup()
@@ -45,6 +48,10 @@ class UserTwoFactorController extends Controller
     public function challenge()
     {
         abort_unless(session()->has('user_2fa_challenge_id'), 403);
+        if (session()->has('customer_2fa_expires_at') && session('customer_2fa_expires_at') < now()->timestamp) {
+            session()->forget(['user_2fa_challenge_id', 'user_2fa_remember', 'customer_2fa_expires_at']);
+            return redirect()->route('login')->withErrors(['credentials' => 'Your sign-in expired. Try again.']);
+        }
         return view('auth.two-factor-challenge');
     }
 
@@ -52,11 +59,17 @@ class UserTwoFactorController extends Controller
     {
         $data = $request->validate(['code' => 'required|digits:6']);
         $user = \App\Models\User::find(session('user_2fa_challenge_id'));
+        if ($request->session()->has('customer_2fa_expires_at') && (!$user
+            || session('customer_2fa_expires_at') < now()->timestamp
+            || !\App\Services\CustomerSignIn::eligible($user))) {
+            $request->session()->forget(['user_2fa_challenge_id', 'user_2fa_remember', 'customer_2fa_expires_at']);
+            return redirect()->route('login')->withErrors(['credentials' => 'Your sign-in expired or is unavailable. Try again.']);
+        }
         if (!$user || !$user->two_factor_enabled || !$user->two_factor_secret || !app(\PragmaRX\Google2FAQRCode\Google2FA::class)->verifyKey(decrypt($user->two_factor_secret), $data['code'])) {
             return back()->withErrors(['code' => 'The authenticator code is incorrect.']);
         }
         $remember = (bool) session('user_2fa_remember', false);
-        session()->forget(['user_2fa_challenge_id', 'user_2fa_remember']);
+        session()->forget(['user_2fa_challenge_id', 'user_2fa_remember', 'customer_2fa_expires_at']);
         Auth::login($user, $remember);
         $request->session()->regenerate();
         return redirect()->intended(\App\Providers\RouteServiceProvider::HOME);

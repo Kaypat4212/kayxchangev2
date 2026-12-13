@@ -156,7 +156,7 @@
             @php
                 $currentCover = old('cover_image_url', isset($post) && filter_var($post->cover_image, FILTER_VALIDATE_URL)
                     ? $post->cover_image
-                    : (isset($post) && $post->cover_image ? asset('storage/'.$post->cover_image) : ''));
+                    : (isset($post) && $post->cover_image ? $post->coverImageUrl() : ''));
             @endphp
             <div id="cover-preview-wrapper" class="{{ $currentCover ? '' : 'd-none' }} mb-2">
                 <img id="cover-preview-img"

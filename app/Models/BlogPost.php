@@ -77,4 +77,15 @@ class BlogPost extends Model
         $words = str_word_count(strip_tags($this->content));
         return max(1, (int) ceil($words / 200));
     }
+
+    /** Return a URL that works even when the host has no public/storage symlink. */
+    public function coverImageUrl(): ?string
+    {
+        $cover = trim((string) $this->cover_image);
+        if ($cover === '') return null;
+        if (preg_match('/^https?:\/\//i', $cover)) return $cover;
+
+        $url = route('blog.cover', ['slug' => $this->slug]);
+        return $this->updated_at ? $url . '?v=' . $this->updated_at->getTimestamp() : $url;
+    }
 }

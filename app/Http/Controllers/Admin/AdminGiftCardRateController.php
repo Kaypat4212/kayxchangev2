@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\GiftCardRate;
 use App\Models\AdminSetting;
 use App\Services\RateNotificationService;
+use App\Services\SafeImageUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class AdminGiftCardRateController extends Controller
 {
@@ -175,16 +177,17 @@ class AdminGiftCardRateController extends Controller
 
     private function saveArtwork(GiftCardRate $rate, \Illuminate\Http\UploadedFile $file): void
     {
-        $directory = public_path('assets/gift-cards');
-        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
-            throw new \RuntimeException('Gift card artwork directory could not be created.');
+        try {
+            $relativePath = app(SafeImageUpload::class)->storeJpeg($file, 'assets/gift-cards', 88, 'public');
+        } catch (\RuntimeException $exception) {
+            throw ValidationException::withMessages(['image' => $exception->getMessage()]);
         }
-        $filename = \Illuminate\Support\Str::uuid() . '.' . strtolower($file->getClientOriginalExtension());
-        $file->move($directory, $filename);
         $previous = (string) $rate->image_path;
-        $rate->image_path = 'assets/gift-cards/' . $filename;
+        $rate->image_path = 'storage/' . $relativePath;
         $rate->save();
-        if (str_starts_with($previous, 'assets/gift-cards/')) {
+        if (str_starts_with($previous, 'storage/assets/gift-cards/')) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete(substr($previous, strlen('storage/')));
+        } elseif (str_starts_with($previous, 'assets/gift-cards/')) {
             $oldPath = public_path($previous);
             if (is_file($oldPath)) @unlink($oldPath);
         }

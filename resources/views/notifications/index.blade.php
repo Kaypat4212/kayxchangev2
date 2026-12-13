@@ -417,6 +417,7 @@
         filter: invert(1);
         opacity: 0.8;
     }
+    .nx-modal-message { font-size:.95rem; line-height:1.6; color:rgba(233,245,234,.92); overflow-wrap:anywhere; }
 
     @keyframes nxIn {
         from { opacity: 0; transform: translateY(10px) scale(0.99); }
@@ -434,6 +435,40 @@
         .nx-actions { margin-left: 0; }
         .nx-detail-grid { grid-template-columns: 1fr; }
     }
+
+    body[data-kx-theme="light"] .nx-title, body[data-kx-theme="light"] .nx-h,
+    body[data-kx-theme="light"] .nx-stat-value, body[data-kx-theme="light"] .nx-empty h5,
+    body[data-kx-theme="light"] .nx-detail-val { color: #18251d; }
+    body[data-kx-theme="light"] .nx-sub, body[data-kx-theme="light"] .nx-stat-label,
+    body[data-kx-theme="light"] .nx-msg, body[data-kx-theme="light"] .nx-meta,
+    body[data-kx-theme="light"] .nx-detail-label, body[data-kx-theme="light"] .nx-empty { color: #59685f; }
+    body[data-kx-theme="light"] .nx-hero, body[data-kx-theme="light"] .nx-stat,
+    body[data-kx-theme="light"] .nx-list-card, body[data-kx-theme="light"] .nx-item,
+    body[data-kx-theme="light"] .nx-detail-box, body[data-kx-theme="light"] .nx-modal .modal-content {
+        background: #fff; color: #18251d; border-color: #dce5de; box-shadow: 0 10px 28px rgba(25,55,35,.08);
+    }
+    body[data-kx-theme="light"] .nx-item.nx-unread { background: #eff9f1; border-color: #badcc2; }
+    body[data-kx-theme="light"] .nx-modal .modal-header, body[data-kx-theme="light"] .nx-modal .modal-footer { border-color: #dce5de; }
+    body[data-kx-theme="light"] .nx-modal-message { color:#24372b; }
+    body[data-kx-theme="light"] .nx-modal .btn-close { filter: none; }
+    body[data-kx-theme="light"] .nx-modal .modal-title, body[data-kx-theme="light"] .nx-modal .modal-body { color: #18251d; }
+
+    body.kx-theme-campaign .nx-title, body.kx-theme-campaign .nx-h,
+    body.kx-theme-campaign .nx-stat-value, body.kx-theme-campaign .nx-empty h5,
+    body.kx-theme-campaign .nx-detail-val, body.kx-theme-campaign .nx-modal .modal-title,
+    body.kx-theme-campaign .nx-modal .modal-body { color: #203328 !important; }
+    body.kx-theme-campaign .nx-sub, body.kx-theme-campaign .nx-stat-label,
+    body.kx-theme-campaign .nx-msg, body.kx-theme-campaign .nx-meta,
+    body.kx-theme-campaign .nx-detail-label, body.kx-theme-campaign .nx-empty { color: #53645a !important; }
+    body.kx-theme-campaign .nx-hero, body.kx-theme-campaign .nx-stat,
+    body.kx-theme-campaign .nx-list-card, body.kx-theme-campaign .nx-item,
+    body.kx-theme-campaign .nx-detail-box, body.kx-theme-campaign .nx-modal .modal-content {
+        background: #f8fcf8 !important; color: #203328 !important; border-color: #c9ddcd !important; box-shadow: 0 12px 30px rgba(27,74,40,.1);
+    }
+    body.kx-theme-campaign .nx-item.nx-unread { background: #eaf7ee !important; border-color: #9fcdaa !important; }
+    body.kx-theme-campaign .nx-modal .modal-header, body.kx-theme-campaign .nx-modal .modal-footer { border-color: #c9ddcd !important; }
+    body.kx-theme-campaign .nx-modal-message { color:#203328 !important; }
+    body.kx-theme-campaign .nx-modal .btn-close { filter: none; }
 </style>
 @endpush
 
@@ -455,6 +490,7 @@
                         <i class="bi bi-arrow-clockwise me-1"></i>Refresh
                     </button>
                 </div>
+                <span id="notificationActionStatus" class="w-100 text-end small text-success" role="status" aria-live="polite" hidden></span>
             </div>
         </div>
     </div>
@@ -612,23 +648,42 @@ document.addEventListener('DOMContentLoaded', function() {
     const modalBody = document.getElementById('modalBody');
     const markReadModalBtn = document.getElementById('markReadModalBtn');
     const refreshBtn = document.getElementById('refreshBtn');
+    const actionStatus = document.getElementById('notificationActionStatus');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
     
     // Mark all as read
-    document.getElementById('markAllReadBtn').addEventListener('click', function() {
-        if (confirm('Mark all notifications as read?')) {
-            fetch(markAllUrl, {
+    document.getElementById('markAllReadBtn').addEventListener('click', async function() {
+        this.disabled = true;
+        actionStatus.hidden = false;
+        actionStatus.classList.remove('text-danger');
+        actionStatus.textContent = 'Updating notifications…';
+        try {
+            const response = await fetch(markAllUrl, {
                 method: 'POST',
                 headers: {
                     'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    location.reload();
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken
                 }
             });
+            const data = await response.json();
+            if (!response.ok || !data.success) throw new Error(data.message || 'Could not update notifications. Refresh and try again.');
+            actionStatus.classList.remove('text-danger');
+            actionStatus.hidden = false;
+            actionStatus.textContent = data.updated_count ? 'All notifications marked as read.' : 'You are all caught up.';
+            document.querySelectorAll('.notification-item').forEach(item => {
+                item.classList.remove('nx-unread');
+                item.dataset.read = 'true';
+                item.querySelector('.mark-read')?.remove();
+            });
+            document.getElementById('unreadCount').textContent = '0';
+            const bellBadge = document.getElementById('kxNotifBadge');
+            if (bellBadge) bellBadge.style.display = 'none';
+        } catch (error) {
+            actionStatus.hidden = false;
+            actionStatus.textContent = error.message || 'Could not update notifications. Refresh and try again.';
+            actionStatus.classList.add('text-danger');
+            this.disabled = false;
         }
     });
     
@@ -674,6 +729,14 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(detail => {
                 modalTitle.textContent = detail.title || this.dataset.title || 'Notification';
                 modalBody.innerHTML = buildDetailHtml(detail);
+                if (!isRead) {
+                    this.classList.remove('nx-unread');
+                    this.dataset.read = 'true';
+                    this.querySelector('.mark-read')?.remove();
+                    updateUnreadCount();
+                    const bellBadge = document.getElementById('kxNotifBadge');
+                    if (bellBadge) bellBadge.style.display = 'none';
+                }
                 markReadModalBtn.style.display = (detail.is_read || isRead) ? 'none' : 'inline-block';
                 markReadModalBtn.onclick = () => markAsRead(id);
                 modal.show();
@@ -703,13 +766,14 @@ document.addEventListener('DOMContentLoaded', function() {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                'X-CSRF-TOKEN': csrfToken
             }
         })
-        .then(response => response.json())
+        .then(response => response.ok ? response.json() : Promise.reject(new Error('Could not mark this notification as read.')))
         .then(data => {
             if (data.success) {
                 const item = document.querySelector(`[data-id="${id}"]`);
+                if (!item) return;
                 item.classList.remove('nx-unread');
                 const markBtn = item.querySelector('.mark-read');
                 if (markBtn) markBtn.remove();
@@ -724,7 +788,7 @@ document.addEventListener('DOMContentLoaded', function() {
             method: 'DELETE',
             headers: {
                 'Accept': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                'X-CSRF-TOKEN': csrfToken
             }
         })
         .then(response => response.json())
@@ -746,10 +810,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const type = (detail.type || 'info').replace('_', ' ');
         const source = escapeHtml(detail.source || (detail.is_broadcast ? 'System Broadcast' : 'Account Alert'));
         const created = detail.created_at ? new Date(detail.created_at).toLocaleString() : (detail.time_ago || '');
+        const actionUrl = safeInternalUrl(detail.action_url);
+        const action = actionUrl !== '#' && detail.action_label
+            ? `<a class="nx-link-chip" href="${escapeHtml(actionUrl)}"><i class="bi bi-arrow-up-right-square"></i>${escapeHtml(detail.action_label)}</a>`
+            : '';
+        const supportUrl = safeInternalUrl(detail.support_url);
+        const support = supportUrl !== '#' ? `<a class="nx-link-chip" href="${escapeHtml(supportUrl)}"><i class="bi bi-headset"></i>Get help</a>` : '';
 
         return `
             <div style="display:flex;flex-direction:column;gap:.52rem">
-                <div style="font-size:.95rem;line-height:1.6;color:rgba(233,245,234,.92)">${message}</div>
+                <div class="nx-modal-message">${message}</div>
+                <div class="nx-actions-row">${action}${support}</div>
                 <div class="nx-detail-grid">
                     <div class="nx-detail-box"><div class="nx-detail-label">Type</div><div class="nx-detail-val">${escapeHtml(type)}</div></div>
                     <div class="nx-detail-box"><div class="nx-detail-label">Source</div><div class="nx-detail-val">${source}</div></div>
@@ -757,6 +828,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="nx-detail-box"><div class="nx-detail-label">Status</div><div class="nx-detail-val">${detail.is_read ? 'Read' : 'Unread'}</div></div>
                 </div>
             </div>`;
+    }
+
+    function safeInternalUrl(value) {
+        if (!value) return '#';
+        try {
+            const url = new URL(value, window.location.origin);
+            return url.origin === window.location.origin ? url.pathname + url.search + url.hash : '#';
+        } catch (_) { return '#'; }
     }
 
     function truncate(text, max = 200) {

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
+    ],
 
     'binlookup' => [
         'api_key' => env('BINLOOKUP_API_KEY', ''),
@@ -53,7 +58,8 @@ return [
         'access_token'       => env('WHATSAPP_ACCESS_TOKEN'),
         'phone_number_id'    => env('WHATSAPP_PHONE_NUMBER_ID'),
         'business_account_id'=> env('WHATSAPP_BUSINESS_ACCOUNT_ID'),
-        'verify_token'       => env('WHATSAPP_VERIFY_TOKEN', 'kayxchange_whatsapp_webhook_secret'),
+        'verify_token'       => env('WHATSAPP_VERIFY_TOKEN'),
+        'app_secret'         => env('WHATSAPP_APP_SECRET'),
         'enabled'            => env('WHATSAPP_ENABLED', false),
         'api_url'            => 'https://graph.facebook.com/v19.0',
     ],

@@ -2016,7 +2016,7 @@
                 <div class="kx-bp-img-wrap">
                     @if($post->cover_image)
                         <img class="kx-bp-img"
-                             src="{{ asset('storage/'.$post->cover_image) }}"
+                             src="{{ $post->coverImageUrl() }}"
                              alt="{{ $post->title }}"
                              loading="lazy"
                              onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">

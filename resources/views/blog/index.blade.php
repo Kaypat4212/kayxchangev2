@@ -145,7 +145,7 @@
                                 <a href="{{ url('/blog/'.$post->slug) }}" class="bl-card">
                                     <div class="bl-card-cover">
                                         @if($post->cover_image)
-                                            <img src="{{ (str_starts_with($post->cover_image, 'http://') || str_starts_with($post->cover_image, 'https://')) ? $post->cover_image : asset('storage/'.$post->cover_image) }}"
+                                            <img src="{{ $post->coverImageUrl() }}"
                                                  alt="{{ $post->title }}"
                                                  loading="lazy"
                                                  onerror="this.style.display='none';this.parentElement.classList.add('bl-cover-fallback')">

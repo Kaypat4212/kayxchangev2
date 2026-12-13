@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\CustomerPasskeyController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
@@ -11,6 +13,9 @@ use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\UserTwoFactorController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->middleware('throttle:12,1')->block()->name('auth.google.callback');
+Route::get('/auth/google/{intent}', [GoogleAuthController::class, 'start'])->whereIn('intent', ['login', 'register', 'link'])->middleware('throttle:12,1')->block()->name('auth.google.start');
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
@@ -24,6 +29,9 @@ Route::middleware('guest')->group(function () {
                 ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::post('auth/passkeys/options', [CustomerPasskeyController::class, 'loginOptions'])->middleware('throttle:10,1')->block()->name('auth.passkeys.options');
+    Route::post('auth/passkeys/login', [CustomerPasskeyController::class, 'login'])->middleware('throttle:10,1')->block()->name('auth.passkeys.login');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
                 ->name('password.request');
@@ -40,6 +48,14 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::delete('profile/security/google', [GoogleAuthController::class, 'unlink'])->middleware('throttle:10,1')->name('profile.google.unlink');
+    Route::get('profile/security/confirm', function () {
+        session()->put('url.intended', route('profile.two-factor'));
+        return redirect()->route('password.confirm');
+    })->name('profile.security.confirm');
+    Route::post('profile/security/passkeys/options', [CustomerPasskeyController::class, 'registrationOptions'])->middleware('throttle:10,1')->block()->name('profile.passkeys.options');
+    Route::post('profile/security/passkeys', [CustomerPasskeyController::class, 'store'])->middleware('throttle:10,1')->block()->name('profile.passkeys.store');
+    Route::delete('profile/security/passkeys/{passkey}', [CustomerPasskeyController::class, 'destroy'])->whereNumber('passkey')->middleware('throttle:10,1')->name('profile.passkeys.destroy');
     Route::get('profile/security/two-factor', [UserTwoFactorController::class, 'index'])->name('profile.two-factor');
     Route::post('profile/security/two-factor/setup', [UserTwoFactorController::class, 'setup'])->middleware('throttle:5,1')->name('profile.two-factor.setup');
     Route::post('profile/security/two-factor/confirm', [UserTwoFactorController::class, 'confirm'])->middleware('throttle:5,1')->name('profile.two-factor.confirm');

@@ -149,12 +149,15 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
 /* Mode switch confirmation */
 .trm-wrap .kx-mode-confirm-overlay{position:fixed;inset:0;z-index:12050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,12,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .trm-wrap .kx-mode-confirm-overlay.active{display:flex;animation:kxModeOverlayIn .18s ease-out both}
-.trm-wrap .kx-mode-confirm-box{width:min(100%,440px);padding:clamp(22px,5vw,32px);border:1px solid rgba(126,235,164,.2);border-radius:24px;background:radial-gradient(ellipse at 50% 0,rgba(34,197,94,.13),transparent 45%),linear-gradient(145deg,#17212b,#0d151b);box-shadow:0 28px 90px rgba(0,0,0,.56),0 0 0 1px rgba(255,255,255,.025);text-align:center;animation:kxModeCardIn .22s cubic-bezier(.2,.8,.2,1) both}
-.trm-wrap .kx-mode-confirm-icon{width:58px;height:58px;display:grid;place-items:center;margin:0 auto 16px;border:1px solid rgba(74,222,128,.24);border-radius:19px;background:linear-gradient(145deg,rgba(34,197,94,.2),rgba(34,197,94,.06));color:#78efa0;font-size:1.45rem;box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.08)}
-.trm-wrap .kx-mode-confirm-title{margin:0 0 9px;color:#f5faf7;font-size:clamp(1.12rem,4vw,1.32rem);font-weight:850;letter-spacing:-.025em}
-.trm-wrap .kx-mode-confirm-text{max-width:340px;margin:0 auto 23px;color:#a9b8c0;font-size:.87rem;line-height:1.65}
+.trm-wrap .kx-mode-confirm-box{position:relative;overflow:hidden;width:min(100%,440px);padding:clamp(22px,5vw,32px);border:1px solid rgba(126,235,164,.22);border-radius:26px;background:radial-gradient(ellipse at 50% -8%,rgba(34,197,94,.17),transparent 48%),linear-gradient(145deg,#17212b,#0d151b 76%);box-shadow:0 30px 100px rgba(0,0,0,.62),0 0 0 1px rgba(255,255,255,.035),inset 0 1px rgba(255,255,255,.055);text-align:center;animation:kxModeCardIn .22s cubic-bezier(.2,.8,.2,1) both}
+.trm-wrap .kx-mode-confirm-box:before{content:'';position:absolute;inset:0 18% auto;height:1px;background:linear-gradient(90deg,transparent,rgba(134,239,172,.5),transparent)}
+.trm-wrap .kx-mode-confirm-kicker{display:inline-flex;align-items:center;gap:7px;margin:0 auto 16px;padding:6px 10px;border:1px solid rgba(148,163,184,.15);border-radius:999px;background:rgba(255,255,255,.035);color:#aab9c1;font-size:.65rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.trm-wrap .kx-mode-confirm-kicker i{color:#71e89a}
+.trm-wrap .kx-mode-confirm-icon{width:62px;height:62px;display:grid;place-items:center;margin:0 auto 15px;border:1px solid rgba(74,222,128,.27);border-radius:20px;background:linear-gradient(145deg,rgba(34,197,94,.21),rgba(34,197,94,.055));color:#78efa0;font-size:1.45rem;box-shadow:0 12px 30px rgba(0,0,0,.25),0 0 28px rgba(34,197,94,.08),inset 0 1px rgba(255,255,255,.09)}
+.trm-wrap .kx-mode-confirm-title{margin:0 0 9px;color:#f5faf7;font-size:clamp(1.18rem,4vw,1.42rem);font-weight:850;letter-spacing:-.035em}
+.trm-wrap .kx-mode-confirm-text{max-width:350px;margin:0 auto 24px;color:#adbac2;font-size:.89rem;line-height:1.7}
 .trm-wrap .kx-mode-confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.trm-wrap .btn-kx-cancel,.trm-wrap .btn-kx-amber,.trm-wrap .btn-kx-green{min-height:46px;padding:11px 16px;border:1px solid rgba(255,255,255,.12);border-radius:12px;font:inherit;font-size:.85rem;font-weight:800;cursor:pointer;transition:transform .16s,filter .16s,box-shadow .16s}
+.trm-wrap .btn-kx-cancel,.trm-wrap .btn-kx-amber,.trm-wrap .btn-kx-green{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:11px 16px;border:1px solid rgba(255,255,255,.12);border-radius:14px;font:inherit;font-size:.85rem;font-weight:800;cursor:pointer;transition:transform .16s,filter .16s,box-shadow .16s,border-color .16s}
 .trm-wrap .btn-kx-cancel{background:rgba(255,255,255,.045);color:#d5e0e5}
 .trm-wrap .btn-kx-cancel:hover{background:rgba(255,255,255,.09);color:#fff;transform:translateY(-1px)}
 .trm-wrap .btn-kx-amber{border-color:#e9a72d;background:linear-gradient(135deg,#ffc24d,#e99717);color:#241503;box-shadow:0 8px 22px rgba(233,151,23,.18)}
@@ -235,12 +238,13 @@ body{background:var(--kx-dark);color:var(--kx-text);font-family:'Poppins',sans-s
     <!-- MODE CONFIRM OVERLAY (Terminal) -->
     <div id="kx-mode-overlay-terminal" class="kx-mode-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="kx-mode-confirm-title-terminal" aria-describedby="kx-mode-confirm-text-terminal">
         <div class="kx-mode-confirm-box">
-            <div id="kx-mode-confirm-icon-terminal" class="kx-mode-confirm-icon" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></div>
+            <div class="kx-mode-confirm-kicker"><i class="bi bi-sliders2"></i> Platform control</div>
+            <div id="kx-mode-confirm-icon-terminal" class="kx-mode-confirm-icon" aria-hidden="true"><i class="bi bi-arrow-repeat"></i></div>
             <div id="kx-mode-confirm-title-terminal" class="kx-mode-confirm-title">Switch Site Mode?</div>
             <div id="kx-mode-confirm-text-terminal" class="kx-mode-confirm-text">This changes the environment used by the platform. Confirm only if you intend to switch modes now.</div>
             <div class="kx-mode-confirm-btns">
-                <button type="button" class="btn-kx-cancel" onclick="kxHideModeOverlay()">Cancel</button>
-                <button type="button" id="kx-mode-confirm-btn-terminal" class="btn-kx-amber">Yes, Switch Mode</button>
+                <button type="button" class="btn-kx-cancel" onclick="kxHideModeOverlay()"><i class="bi bi-x-lg" aria-hidden="true"></i> Cancel</button>
+                <button type="button" id="kx-mode-confirm-btn-terminal" class="btn-kx-amber"><i class="bi bi-arrow-left-right" aria-hidden="true"></i> Yes, Switch Mode</button>
             </div>
             <div id="kx-mode-post-msg-terminal" class="mt-3" style="display:none;font-size:0.82rem"></div>
         </div>

@@ -347,6 +347,15 @@ body.kx-light .env-hero{background:radial-gradient(circle at 85% 0%,rgba(34,197,
                 @endforeach
             </div>
 
+            @if($groupKey === 'whatsapp')
+            <div class="env-guide mt-3" style="border-color:rgba(37,211,102,.24);background:rgba(37,211,102,.06)">
+                <strong style="color:#86efac">WhatsApp Cloud API setup</strong><br>
+                Open the <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer" style="color:#86efac">Meta for Developers app dashboard</a> in a web browser; no separate Meta app download is required. In your app, open <strong>WhatsApp → API Setup</strong> for the phone number ID and access token. In <strong>App settings → Basic</strong>, copy the App Secret into the field above. Configure the webhook callback URL as:<br>
+                <code style="color:#bbf7d0">{{ url('/whatsapp/webhook') }}</code><br>
+                Use the same private verify token in this panel and Meta. Subscribe the WhatsApp webhook to the <code>messages</code> field. Incoming callbacks are rejected until the App Secret is saved, and message contents are not written to application logs.
+            </div>
+            @endif
+
             @if($groupKey === 'wallets')
             <div class="env-guide mt-3" style="border-color:rgba(245,158,11,.22);background:rgba(245,158,11,.05)">
                 <strong style="color:#fcd38d">Wallet address protection:</strong> Changing a receiving wallet requires the current admin security PIN. Leave the PIN field blank when you are only updating other settings.

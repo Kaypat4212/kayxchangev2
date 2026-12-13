@@ -60,6 +60,12 @@ class NotificationController extends Controller
         } elseif (str_starts_with((string)($notificationData['type'] ?? ''), 'gift_card')) {
             $actionUrl = route('gift-cards.index');
             $actionLabel = 'View gift card activity';
+        } else {
+            $relatedUrl = $this->trustedUserNotificationUrl($notificationData['url'] ?? null);
+            if ($relatedUrl) {
+                $actionUrl = $relatedUrl;
+                $actionLabel = 'Open related page';
+            }
         }
 
         if (request()->expectsJson() || request()->wantsJson()) {
@@ -101,14 +107,14 @@ class NotificationController extends Controller
 
     public function markAllAsRead()
     {
-        Notification::forUser(Auth::id())
+        $updated = Notification::forUser(Auth::id())
             ->unread()
             ->update([
                 'is_read' => true,
                 'read_at' => now()
             ]);
 
-        return response()->json(['success' => true]);
+        return response()->json(['success' => true, 'updated_count' => $updated]);
     }
 
     public function delete($id)
@@ -201,6 +207,18 @@ class NotificationController extends Controller
         if (isset($target['host']) && strtolower($target['host']) !== strtolower((string) $appHost)) return null;
         $path = $target['path'] ?? '';
         if (!str_starts_with($path, '/admin/') || str_contains($path, '..')) return null;
+        return $path . (isset($target['query']) ? '?' . $target['query'] : '') . (isset($target['fragment']) ? '#' . $target['fragment'] : '');
+    }
+
+    private function trustedUserNotificationUrl($candidate): ?string
+    {
+        if (!is_string($candidate) || trim($candidate) === '') return null;
+        $target = parse_url(trim($candidate));
+        if (!$target || isset($target['user']) || isset($target['pass'])) return null;
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (isset($target['host']) && strtolower($target['host']) !== strtolower((string) $appHost)) return null;
+        $path = $target['path'] ?? '';
+        if (!str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '..') || str_starts_with($path, '/admin/')) return null;
         return $path . (isset($target['query']) ? '?' . $target['query'] : '') . (isset($target['fragment']) ? '#' . $target['fragment'] : '');
     }
 

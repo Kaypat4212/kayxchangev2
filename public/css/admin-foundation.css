@@ -23,13 +23,17 @@ body.kx-admin-body {
     min-height: calc(100vh - 136px);
     margin: 0 auto;
     padding: clamp(18px, 2.8vw, 38px) clamp(14px, 2.5vw, 36px) 48px;
+    min-width: 0;
 }
 
 .kx-admin-shell :where(img, canvas, svg, video) { max-width: 100%; }
-.kx-admin-shell :where(h1, h2, h3, h4, h5) { letter-spacing: -.025em; line-height: 1.25; }
+.kx-admin-shell :where(h1, h2, h3, h4, h5) { letter-spacing: -.025em; line-height: 1.25; overflow-wrap: anywhere; }
 .kx-admin-shell :where(h1) { font-size: clamp(1.55rem, 2.4vw, 2.15rem); font-weight: 750; }
 .kx-admin-shell :where(h2) { font-size: clamp(1.25rem, 1.8vw, 1.6rem); font-weight: 700; }
-.kx-admin-shell :where(p, .form-text, small) { line-height: 1.6; }
+.kx-admin-shell :where(p, .form-text, small) { line-height: 1.6; overflow-wrap: anywhere; }
+.kx-admin-shell :where(.row, [class*="col-"]) { min-width: 0; }
+.kx-admin-shell :where(.card-body, .card-header, .card-footer) { min-width: 0; }
+.kx-admin-shell :where(pre, code, .text-break) { overflow-wrap: anywhere; word-break: break-word; }
 .kx-admin-shell :where(.text-muted) { color: #98a5b5 !important; }
 
 .kx-admin-shell :where(.card) {
@@ -46,6 +50,7 @@ body.kx-admin-body {
 .kx-admin-shell :where(.table-responsive) {
     max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     border-radius: 12px;
     -webkit-overflow-scrolling: touch;
 }
@@ -56,6 +61,9 @@ body.kx-admin-body {
     margin-bottom: 0;
     vertical-align: middle;
 }
+.kx-admin-shell :where(.table-responsive > .table) { min-width: 680px; }
+.kx-admin-shell :where(.table td, .table th) { overflow-wrap: anywhere; }
+.kx-admin-shell :where(.table td .btn-group, .table td .d-flex) { flex-wrap: wrap; }
 .kx-admin-shell :where(.table thead th) {
     color: #aab8c8;
     background: rgba(255, 255, 255, .035);
@@ -101,6 +109,11 @@ body.kx-admin-body {
 #adminNavbar .dropdown-menu { max-height: min(70vh, 620px); overflow-y: auto; border: 1px solid rgba(177, 193, 211, .16); border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .3); }
 #adminNavbar .dropdown-item { padding: .55rem .85rem; border-radius: 7px; }
 
+/* Dense admin lists stay readable on phones and scroll inside their own panel. */
+.kx-admin-shell .blog-title-cell { min-width: 250px; max-width: 390px; }
+.kx-admin-shell .blog-title-cell > div { overflow-wrap: break-word; word-break: normal; }
+.kx-admin-shell .blog-title-cell small { display: block; }
+
 body.kx-light.kx-admin-body { color: var(--kx-admin-ink); background: var(--kx-admin-canvas) !important; }
 body.kx-light .kx-admin-shell :where(.card) { color: var(--kx-admin-ink); background: var(--kx-admin-paper); border-color: var(--kx-admin-line); box-shadow: 0 5px 20px rgba(16, 24, 40, .055); }
 body.kx-light .kx-admin-shell :where(.card-header, .card-footer) { background: #f9fafb; border-color: var(--kx-admin-line); }
@@ -121,11 +134,17 @@ body.kx-light #adminNavbar .dropdown-item { color: #344054; }
     #adminNavbar .navbar-nav { align-items: stretch; }
     #adminNavbar .navbar-nav .nav-link { overflow: visible; text-overflow: initial; }
     #adminNavbar .dropdown-menu { max-height: none; margin: .3rem .5rem .6rem; }
+    .kx-admin-shell :where(.page-header, .admin-page-header) { align-items: flex-start !important; flex-wrap: wrap; gap: .8rem; }
 }
 @media (max-width: 575.98px) {
     .kx-admin-shell { padding: 18px 12px 34px; }
     .kx-admin-shell :where(.card) { border-radius: 13px; }
     .kx-admin-shell :where(.table td, .table th) { padding: .68rem .7rem; }
+    .kx-admin-shell :where(.table-responsive > .table) { min-width: 620px; }
+    .kx-admin-shell :where(.d-flex.justify-content-between, .d-flex.align-items-center) { flex-wrap: wrap; gap: .75rem; }
+    .kx-admin-shell :where(.d-flex.justify-content-between > .btn, .d-flex.align-items-center > .btn) { max-width: 100%; white-space: normal; }
+    .kx-admin-shell :where(.btn-toolbar, .btn-group) { max-width: 100%; }
+    .kx-admin-shell :where(.form-control, .form-select, textarea) { max-width: 100%; }
     .kx-admin-shell :where(.btn-group) { display: flex; flex-wrap: wrap; gap: .4rem; }
     .kx-admin-shell :where(.btn-group > .btn) { border-radius: 8px !important; }
 }

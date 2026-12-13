@@ -11,6 +11,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Hash;
 use App\Mail\WelcomeEmail;
 use App\Services\BadgeService;
@@ -39,7 +40,12 @@ class RegisteredUserController extends Controller
     {
         // ── Normalise email before validation to block alias tricks ───────────
         // Gmail ignores dots and allows +tags — normalise so duplicates are caught.
-        $rawEmail = strtolower(trim((string) $request->input('email', '')));
+        $google = $request->session()->get('google_registration');
+        if ($google && $google['expires'] < now()->timestamp) {
+            $request->session()->forget('google_registration');
+            return redirect()->route('register')->withErrors(['google' => 'Google registration expired. Start again.']);
+        }
+        $rawEmail = $google['email'] ?? strtolower(trim((string) $request->input('email', '')));
         $normalised = self::normaliseEmail($rawEmail);
         // Merge normalised value back so the unique-DB check uses it
         $request->merge(['email' => $normalised]);
@@ -104,7 +110,7 @@ class RegisteredUserController extends Controller
 
         $referralCode = strtoupper(trim((string) $request->input('referral_code', '')));
 
-        $user = User::create([
+        $user = new User([
             'name'            => $request->name,
             'email'           => $request->email,
             'kx_tag'          => $request->username,
@@ -114,6 +120,20 @@ class RegisteredUserController extends Controller
             'referred_by'     => $referralCode !== '' ? $referralCode : null,
             'registration_ip' => $request->ip(),
         ]);
+        if ($google) {
+            $user->forceFill([
+                'google_subject' => $google['subject'],
+                'email_verified_at' => $google['authoritative_email'] ? now() : null,
+            ]);
+        }
+        try {
+            $user->save();
+        } catch (UniqueConstraintViolationException $exception) {
+            if (!$google) throw $exception;
+            $request->session()->forget('google_registration');
+            return redirect()->route('login')->withErrors(['google' => 'That account is already registered. Sign in to continue.']);
+        }
+        $request->session()->forget('google_registration');
 
         // Create Referral record if a valid referrer exists
         // NOTE: UserObserver also handles this via firstOrCreate — this is a safety net
@@ -156,6 +176,7 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         // Send welcome email
         try {
@@ -176,7 +197,7 @@ class RegisteredUserController extends Controller
      * - Gmail: strip dots from local part, remove +tags
      * - All providers: lowercase, trim
      */
-    private static function normaliseEmail(string $email): string
+    public static function normaliseEmail(string $email): string
     {
         $email = strtolower(trim($email));
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');

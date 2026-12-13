@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Services\SafeImageUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AdminBlogController extends Controller
 {
@@ -37,7 +39,7 @@ class AdminBlogController extends Controller
         $data['slug']         = BlogPost::uniqueSlug($data['title']);
         $data['is_published'] = $request->boolean('is_published');
         $data['published_at'] = $data['is_published'] ? now() : null;
-        $this->applyCoverImage($request, $data);
+        $this->applyCoverImage($request, $data, app(SafeImageUpload::class));
 
         $post = BlogPost::create($data);
         if ($post->is_published) {
@@ -67,7 +69,7 @@ class AdminBlogController extends Controller
 
         $wasPublished = $post->is_published;
         $data['is_published'] = $request->boolean('is_published');
-        $this->applyCoverImage($request, $data);
+        $this->applyCoverImage($request, $data, app(SafeImageUpload::class));
 
         // Set published_at when first publishing
         if ($data['is_published'] && !$post->is_published) {
@@ -110,10 +112,14 @@ class AdminBlogController extends Controller
         return back()->with('success', "Post {$status}.");
     }
 
-    private function applyCoverImage(Request $request, array &$data): void
+    private function applyCoverImage(Request $request, array &$data, SafeImageUpload $images): void
     {
         if ($request->hasFile('cover_image_file')) {
-            $data['cover_image'] = $request->file('cover_image_file')->store('blog-covers', 'public');
+            try {
+                $data['cover_image'] = $images->storeJpeg($request->file('cover_image_file'), 'blog-covers', 88, 'public');
+            } catch (\RuntimeException $exception) {
+                throw ValidationException::withMessages(['cover_image_file' => $exception->getMessage()]);
+            }
         } elseif ($request->boolean('remove_cover_image')) {
             $data['cover_image'] = null;
         } elseif (filled($data['cover_image_url'] ?? null)) {

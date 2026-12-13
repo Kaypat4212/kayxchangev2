@@ -1,0 +1,18 @@
+[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,gblur=sigma=48,eq=brightness=-0.48:saturation=0.62,drawbox=x=0:y=0:w=1080:h=1920:color=0x021008@0.48:t=fill,format=rgba[bg];
+[1:v]split=3[c1][c2][c3];
+[c1]crop=724:724:0:0,scale=280:280,format=rgba[btc];
+[c2]crop=724:724:724:0,scale=280:280,format=rgba[eth];
+[c3]crop=724:724:1448:0,scale=280:280,format=rgba[usdt];
+[bg][btc]overlay=x='if(lt(t,3.3),-overlay_w,if(lt(t,4.0),-overlay_w+(100+overlay_w)*(t-3.3)/0.7,75+42*sin(2*PI*t/2.6)) )':y='900+38*sin(2*PI*t/2.4)':enable='between(t,3.3,9.7)'[v1];
+[v1][eth]overlay=x='400+34*sin(2*PI*t/2.8)':y='if(lt(t,3.7),-overlay_h,if(lt(t,4.4),-overlay_h+(900+overlay_h)*(t-3.7)/0.7,850+42*sin(2*PI*t/2.5)))':enable='between(t,3.7,9.7)'[v2];
+[v2][usdt]overlay=x='if(lt(t,4.1),main_w,if(lt(t,4.8),main_w-(main_w-725)*(t-4.1)/0.7,725+40*sin(2*PI*t/2.7)) )':y='900+42*sin(2*PI*t/2.9)':enable='between(t,4.1,9.7)'[v3];
+[v3]drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='Kay':fontcolor=white:fontsize=72:x=345:y=270:alpha='if(lt(t,0.3),0,min(1,(t-0.3)/0.55))':enable='between(t,0.3,10)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='Xchange':fontcolor=0x20e75c:fontsize=72:x=455:y=270:alpha='if(lt(t,0.45),0,min(1,(t-0.45)/0.55))':enable='between(t,0.45,10)',
+drawtext=fontfile='C\:/Windows/Fonts/arial.ttf':text='FAST  |  SECURE  |  MADE FOR NIGERIA':fontcolor=white@0.82:fontsize=30:x='(w-text_w)/2':y=390:alpha='if(lt(t,1.0),0,min(1,(t-1.0)/0.5))':enable='between(t,1,10)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='YOUR CRYPTO.':fontcolor=white:fontsize=82:x='-text_w+(w/2+text_w/2)*min(max((t-1.75)/0.65,0),1)':y=560:alpha='if(lt(t,1.75),0,min(1,(t-1.75)/0.22))':enable='between(t,1.75,9.8)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='YOUR MOVE.':fontcolor=0x20e75c:fontsize=94:x='w-(w+text_w)/2*min(max((t-2.4)/0.65,0),1)':y=675:alpha='if(lt(t,2.4),0,min(1,(t-2.4)/0.22))':enable='between(t,2.4,9.8)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='BTC     ETH     USDT':fontcolor=white@0.88:fontsize=31:x='(w-text_w)/2':y=1220:alpha='if(lt(t,5.1),0,min(1,(t-5.1)/0.45))':enable='between(t,5.1,10)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='BUY  |  SELL  |  SWAP':fontcolor=white:fontsize=46:x='(w-text_w)/2':y=1370:alpha='if(lt(t,6.1),0,min(1,(t-6.1)/0.5))':enable='between(t,6.1,10)',
+drawbox=x=140:y=1500:w=800:h=116:color=0x20d957@0.94:t=fill:enable='between(t,7.5,10)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='TRADE WITH KAY':fontcolor=0x041407:fontsize=43:x='(w-text_w)/2':y=1535:alpha='if(lt(t,7.65),0,min(1,(t-7.65)/0.3))':enable='between(t,7.65,10)',
+drawtext=fontfile='C\:/Windows/Fonts/arialbd.ttf':text='tradewithkay.com':fontcolor=white:fontsize=34:x='(w-text_w)/2':y=1660:alpha='if(lt(t,8.0),0,min(1,(t-8.0)/0.35))':enable='between(t,8,10)',format=yuv420p[vout]

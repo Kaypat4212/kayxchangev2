@@ -20,7 +20,7 @@ class TelegramLoginController extends Controller
         $data   = $request->only($fields);
 
         // Basic presence check
-        if (empty($data['hash']) || empty($data['id']) || empty($data['auth_date'])) {
+        if (empty($data['hash']) || !ctype_digit((string) ($data['id'] ?? '')) || !ctype_digit((string) ($data['auth_date'] ?? ''))) {
             return redirect()->route('login')
                 ->withErrors(['telegram' => 'Incomplete Telegram authentication data.']);
         }
@@ -35,8 +35,9 @@ class TelegramLoginController extends Controller
                 ->withErrors(['telegram' => 'Telegram authentication could not be verified. Please try again.']);
         }
 
-        // auth_date must be within the last 24 hours
-        if ((time() - (int) $data['auth_date']) > 86400) {
+        // Keep signed widget credentials fresh to limit replay windows.
+        $authDate = (int) $data['auth_date'];
+        if ($authDate < time() - 600 || $authDate > time() + 60) {
             return redirect()->route('login')
                 ->withErrors(['telegram' => 'Telegram login has expired. Please try again.']);
         }
@@ -55,7 +56,7 @@ class TelegramLoginController extends Controller
         }
 
         // Log in
-        Auth::login($user, true);
+        Auth::login($user);
         $request->session()->regenerate();
 
         Log::info('User logged in via Telegram widget', [
@@ -74,7 +75,7 @@ class TelegramLoginController extends Controller
      */
     private function verifyTelegramHash(array $data): bool
     {
-        $token = env('KAYXCHANGE_TELEGRAM_BOT_TOKEN');
+        $token = config('services.telegram.bot_token');
         if (empty($token)) {
             Log::error('KAYXCHANGE_TELEGRAM_BOT_TOKEN is not set — Telegram login disabled.');
             return false;

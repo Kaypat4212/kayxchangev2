@@ -37,14 +37,27 @@ class VirtualCardController extends Controller
         $fundPercent = (float) AdminSetting::getSetting('virtual_card_funding_fee_percent', '0');
         $min = (float) AdminSetting::getSetting('virtual_card_funding_min_usd', '3');
         $max = (float) AdminSetting::getSetting('virtual_card_funding_max_usd', '2500');
-        return view('virtual-cards.index', compact('cards', 'orders', 'activities', 'fee', 'rate', 'fundFee', 'fundPercent', 'min', 'max'));
+        $customNamesAllowed = \App\Services\VirtualCardNamePolicy::enabled();
+        return view('virtual-cards.index', compact('customNamesAllowed', 'cards', 'orders', 'activities', 'fee', 'rate', 'fundFee', 'fundPercent', 'min', 'max'));
     }
 
     public function create(Request $request)
     {
         abort_unless($this->enabled(), 404);
-        $data = $request->validate(['card_name' => ['required', 'string', 'min:2', 'max:80'], 'pin' => ['required', 'digits:4']]);
-        $order = $this->makeOrder($request, 'issue', 0, trim($data['card_name']), $data['pin']);
+        $data = $request->validate([
+            'card_name' => ['required', 'string', 'min:2', 'max:80'],
+            'pin' => ['required', 'digits:4'],
+            'billing_address.line1' => ['required', 'string', 'min:3', 'max:160'],
+            'billing_address.line2' => ['nullable', 'string', 'max:160'],
+            'billing_address.city' => ['required', 'string', 'min:2', 'max:80'],
+            'billing_address.state' => ['required', 'string', 'min:2', 'max:80'],
+            'billing_address.postal_code' => ['required', 'string', 'min:2', 'max:20'],
+            'billing_address.country' => ['required', 'string', 'size:2', 'alpha'],
+        ]);
+        $requestedName = \App\Services\VirtualCardNamePolicy::validateRequestedName($request->input('cardholder_name'));
+        $address = array_map('trim', $data['billing_address']);
+        $address['country'] = strtoupper($address['country']);
+        $order = $this->makeOrder($request, 'issue', 0, trim($data['card_name']), $data['pin'], null, $requestedName, $address);
         return back()->with('success', 'Card request ' . $order->reference . ' submitted. The issue fee was charged; an admin will prepare your card.');
     }
 
@@ -64,10 +77,10 @@ class VirtualCardController extends Controller
         return back()->with('success', 'Funding request ' . $order->reference . ' submitted. ₦' . number_format((float) $order->total_ngn, 2) . ' was charged while the admin processes it.');
     }
 
-    private function makeOrder(Request $request, string $type, float $usd, ?string $cardName, string $pin, ?VirtualCard $card = null): VirtualCardOrder
+    private function makeOrder(Request $request, string $type, float $usd, ?string $cardName, string $pin, ?VirtualCard $card = null, ?string $requestedName = null, ?array $billingAddress = null): VirtualCardOrder
     {
         $ref = 'VC-' . now()->format('ymd') . '-' . Str::upper(Str::random(8));
-        $result = DB::transaction(function () use ($request, $type, $usd, $cardName, $pin, $card, $ref) {
+        $result = DB::transaction(function () use ($request, $type, $usd, $cardName, $pin, $card, $ref, $requestedName, $billingAddress) {
             $user = $request->user()->newQuery()->lockForUpdate()->findOrFail($request->user()->id);
             if ($user->pin_locked_until && Carbon::now()->lt($user->pin_locked_until)) {
                 $minutes = max(1, (int) ceil(Carbon::now()->diffInSeconds($user->pin_locked_until) / 60));
@@ -94,7 +107,8 @@ class VirtualCardController extends Controller
             if ((float) $user->balance < $total) throw ValidationException::withMessages(['order' => 'Insufficient Naira wallet balance. Required: ₦' . number_format($total, 2) . '.']);
             $order = VirtualCardOrder::create([
                 'user_id' => $user->id, 'virtual_card_id' => $card?->id, 'reference' => $ref, 'type' => $type,
-                'status' => 'pending', 'requested_card_name' => $cardName, 'requested_usd' => $usd,
+                'status' => 'pending', 'requested_card_name' => $cardName, 'requested_cardholder_name' => $requestedName,
+                'requested_billing_address' => $billingAddress, 'requested_usd' => $usd,
                 'fx_rate_ngn' => $rate, 'service_fee_ngn' => $issueFee, 'funding_fee_ngn' => $fundingFee,
                 'total_ngn' => $total,
             ]);

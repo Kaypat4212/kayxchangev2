@@ -108,6 +108,7 @@ Route::get('/file/{path}', function (string $path) {
 
 // Public Blog Routes
 Route::get('/blog', [\App\Http\Controllers\BlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/{slug}/cover', [\App\Http\Controllers\BlogController::class, 'cover'])->where('slug', '[A-Za-z0-9-]+')->name('blog.cover');
 Route::get('/blog/{slug}', [\App\Http\Controllers\BlogController::class, 'show'])->name('blog.show');
 Route::get('/offline', fn() => view('offline'))->name('offline');
 Route::get('/privacy', fn() => view('privacy'))->name('privacy');
@@ -127,7 +128,7 @@ Route::middleware(['auth', 'verified_or_backdoor'])->prefix('forum')->name('foru
 });
 
 // ── Telegram Login Widget callback (no auth required) ───────────────────────
-Route::match(['get', 'post'], '/auth/telegram/callback', [TelegramLoginController::class, 'callback'])->name('telegram.login.callback');
+Route::post('/auth/telegram/callback', [TelegramLoginController::class, 'callback'])->middleware('throttle:10,1')->name('telegram.login.callback');
 
 // ── Telegram proof upload (no auth — token-gated) ────────────────────────────
 Route::prefix('tg')->name('tg.')->group(function () {

@@ -223,6 +223,18 @@
             <span class="lx-spin"></span>
           </button>
         </form>
+        @error('google')<p class="lx-error" role="alert">{{ $message }}</p>@enderror
+        @if(config('services.google.client_id') && config('services.google.client_secret'))
+            <a class="btn btn-outline-light w-100 mt-3" href="{{ route('auth.google.start', 'login') }}"><i class="bi bi-google me-2" aria-hidden="true"></i>Continue with Google</a>
+        @endif
+        @if(config('passkeys.enabled'))
+            <button type="button" class="btn btn-outline-light w-100 mt-2" hidden data-passkey="get"
+                data-options="{{ route('auth.passkeys.options') }}" data-submit="{{ route('auth.passkeys.login') }}" data-csrf="{{ csrf_token() }}">
+                <i class="bi bi-fingerprint me-2" aria-hidden="true"></i>Sign in with a passkey
+            </button>
+            <p class="lx-error" data-passkey-status role="status" hidden></p>
+            <script src="{{ asset('js/customer-passkeys.js') }}" defer></script>
+        @endif
 
         {{-- Telegram Login --}}
         @error('telegram')
@@ -239,6 +251,7 @@
           Requires: BotFather → /setdomain → set to your app domain (tradewithkay.com).
           Step: open @BotFather → /mybots → your bot → Bot Settings → Domain.
         --}}
+        @if(config('services.telegram.bot_token') && config('services.telegram.bot_username'))
         <div class="lx-tg-login-wrap" id="tg-widget-wrap">
           <script
             async
@@ -267,6 +280,9 @@
           <input type="hidden" name="auth_date"  id="tg_f_auth_date">
           <input type="hidden" name="hash"       id="tg_f_hash">
         </form>
+        @else
+        <p class="lx-error mt-2" role="status">Telegram sign-in is temporarily unavailable. Use your email or passkey.</p>
+        @endif
 
         <div class="lx-socials">
           <a href="https://wa.me/+2349016740523" target="_blank" class="lx-social-btn">

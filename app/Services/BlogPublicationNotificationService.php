@@ -126,6 +126,6 @@ class BlogPublicationNotificationService
             return $post->cover_image;
         }
 
-        return asset('storage/' . ltrim($post->cover_image, '/'));
+        return $post->coverImageUrl();
     }
 }

@@ -54,9 +54,10 @@ use Illuminate\Support\Str;
  * @property \Carbon\Carbon|null $email_verified_at
  * @property string $kx_tag
  */
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail, \Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys
 {
     use HasApiTokens, HasFactory, Notifiable, MustVerifyEmailTrait;
+    use \Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys;
 
     public function portfolioHoldings()
     {
@@ -124,6 +125,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'google_subject',
         'transaction_pin',
     ];
 

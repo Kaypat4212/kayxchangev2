@@ -25,16 +25,15 @@ class WhatsAppController extends Controller
         $token     = $request->query('hub_verify_token');
         $challenge = $request->query('hub_challenge');
 
-        $expectedToken = config('services.whatsapp.verify_token');
+        $expectedToken = (string) config('services.whatsapp.verify_token', '');
 
-        if ($mode === 'subscribe' && $token === $expectedToken) {
+        if ($mode === 'subscribe' && $expectedToken !== '' && hash_equals($expectedToken, (string) $token)) {
             Log::info('WhatsApp webhook verified');
             return response((string) $challenge, 200)->header('Content-Type', 'text/plain');
         }
 
         Log::warning('WhatsApp webhook verification failed', [
             'mode'  => $mode,
-            'token' => $token,
         ]);
         return response('Forbidden', 403);
     }
@@ -45,8 +44,20 @@ class WhatsAppController extends Controller
      */
     public function webhook(Request $request)
     {
-        // Log raw payload for debugging (remove in production if noisy)
-        Log::debug('WhatsApp webhook payload', ['body' => $request->all()]);
+        // Validate Meta's HMAC signature against the exact raw request bytes.
+        // Fail closed until the app secret is configured to prevent forged actions.
+        $appSecret = (string) config('services.whatsapp.app_secret', '');
+        $signature = (string) $request->header('X-Hub-Signature-256', '');
+        if ($appSecret === '' || !preg_match('/^sha256=[a-f0-9]{64}$/i', $signature)) {
+            Log::warning('WhatsApp webhook rejected: signature verification is not configured or signature is missing');
+            return response()->json(['status' => 'unauthorized'], 401);
+        }
+
+        $expectedSignature = 'sha256=' . hash_hmac('sha256', $request->getContent(), $appSecret);
+        if (!hash_equals($expectedSignature, strtolower($signature))) {
+            Log::warning('WhatsApp webhook rejected: signature mismatch');
+            return response()->json(['status' => 'unauthorized'], 401);
+        }
 
         $payload = $request->all();
 

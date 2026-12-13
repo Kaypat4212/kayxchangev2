@@ -26,6 +26,7 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
+        $request->session()->forget('customer_2fa_expires_at');
 
         $user = Auth::user();
         if ($user && $user->two_factor_enabled && $user->two_factor_secret) {

@@ -471,6 +471,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
               <span><i class="bi bi-bell me-1"></i>Notifications</span>
               <button class="kx-notif-markall" id="kxMarkAll" onclick="kxMarkAllRead()">Mark all read</button>
             </div>
+            <div id="kxNotifStatus" class="visually-hidden" role="status" aria-live="polite"></div>
             <div class="kx-notif-list" id="kxNotifList">
               <div class="kx-notif-empty" id="kxNotifEmpty"><i class="bi bi-bell-slash"></i><br>No new notifications</div>
             </div>
@@ -565,6 +566,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
     const badge  = document.getElementById('kxNotifBadge');
     const list   = document.getElementById('kxNotifList');
     const empty  = document.getElementById('kxNotifEmpty');
+    const notificationDetailBase = @json(url('/notifications'));
     if (!btn) return;
 
     function timeAgo(dateStr) {
@@ -604,7 +606,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
             return;
         }
         list.innerHTML = items.map(n => `
-            <a href="${safeInternalUrl(n.data && n.data.url)}" class="kx-notif-item ${n.is_read ? '' : 'unread'}" onclick="kxReadNotif(event,${n.id})">
+            <a href="${safeInternalUrl(n.data && n.data.url) !== '#' ? safeInternalUrl(n.data && n.data.url) : notificationDetailBase + '/' + encodeURIComponent(n.id)}" class="kx-notif-item ${n.is_read ? '' : 'unread'}" onclick="kxReadNotif(event,${n.id})">
                 <i class="bi ${iconForType(n.type)} kx-notif-icon" style="color:${colorForType(n.type)}"></i>
                 <div class="kx-notif-body">
                     <div class="kx-notif-title">${escapeNotificationText(n.title)}</div>
@@ -641,11 +643,29 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
         });
     };
 
-    window.kxMarkAllRead = function() {
-        fetch('/notifications/mark-all-read', {
+    window.kxMarkAllRead = async function() {
+        const button = document.getElementById('kxMarkAll');
+        const status = document.getElementById('kxNotifStatus');
+        if (!button || button.disabled) return;
+        button.disabled = true;
+        status.classList.remove('visually-hidden');
+        status.textContent = 'Updating notifications…';
+        try {
+            const response = await fetch('/notifications/mark-all-read', {
             method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '' }
-        }).then(() => fetchNotifs());
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content || '' }
+            });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'Could not mark notifications as read. Try again.');
+            status.textContent = result.updated_count ? 'All notifications marked as read.' : 'You are all caught up.';
+            await fetchNotifs();
+        } catch (error) {
+            status.textContent = error.message || 'Could not mark notifications as read. Try again.';
+            status.classList.add('text-danger');
+        } finally {
+            button.disabled = false;
+        }
     };
 
     btn.addEventListener('click', function(e) {
