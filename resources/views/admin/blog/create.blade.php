@@ -34,5 +34,6 @@
 @endsection
 
 @push('scripts')
+@include('admin.blog._cover-preview-script')
 @include('admin.blog._editor-scripts')
 @endpush
