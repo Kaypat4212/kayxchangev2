@@ -210,6 +210,10 @@
     background: none; border: none; color: #00cc00; font-size: .72rem; cursor: pointer; padding: 0;
 }
 .kx-notif-list { overflow-y: auto; flex: 1; }
+.kx-notif-footer { flex: 0 0 auto; padding: .65rem .9rem; border-top: 1px solid rgba(255,255,255,.08); }
+.kx-notif-footer a { display:flex; align-items:center; justify-content:center; gap:.4rem; min-height:38px; border-radius:9px; color:#76e58f; font-size:.76rem; font-weight:700; text-decoration:none; }
+.kx-notif-footer a:hover { background:rgba(0,204,0,.09); color:#a2f5b2; }
+[data-bs-theme="light"] .kx-notif-footer a, body.kx-theme-campaign .kx-notif-footer a { color:#176b32; }
 .kx-notif-item {
     display: flex; gap: .7rem; padding: .8rem 1rem;
     border-bottom: 1px solid rgba(255,255,255,0.04);
@@ -227,11 +231,17 @@
 .kx-notif-empty { padding: 2rem 1rem; text-align: center; font-size: .8rem; color: #90a099; line-height: 1.9; }
 @media (max-width: 480px) {
     .kx-notif-dropdown {
-        right: 0;
-        width: min(360px, calc(100vw - 24px));
-        max-width: calc(100vw - 24px);
-        max-height: min(420px, calc(100dvh - 110px));
+        position: fixed;
+        top: calc(72px + env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - 100px - env(safe-area-inset-top));
     }
+}
+@media (min-width: 481px) and (max-width: 991.98px) {
+    .kx-notif-dropdown { position: fixed; top: calc(72px + env(safe-area-inset-top)); right: 16px; max-height: calc(100dvh - 100px); }
 }
 
 /* ── Layout: brand | links (priority+) | actions — one row, never overlapping ── */
@@ -294,6 +304,11 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
         <li class="nav-item">
           <a class="kx-nav-link @if(request()->is('dashboard')) kx-active @endif" href="{{ url('/dashboard') }}" title="Dashboard">
             <i class="bi bi-grid-1x2-fill"></i>Dashboard
+          </a>
+        </li>
+        <li class="nav-item kx-blog-link">
+          <a class="kx-nav-link @if(request()->is('blog*')) kx-active @endif" href="{{ url('/blog') }}" title="Blog">
+            <i class="bi bi-newspaper"></i>Blog
           </a>
         </li>
         <li class="nav-item dropdown">
@@ -425,6 +440,16 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
           </a>
         </li>
         @endauth
+        @foreach(($platformNavLinks ?? collect()) as $platformNavLink)
+          @if($platformNavLink->audience === 'all' || ($platformNavLink->audience === 'user' && auth()->check()) || ($platformNavLink->audience === 'guest' && !auth()->check()))
+            @php($navLinkIsExternal = preg_match('/^https?:\/\//i', $platformNavLink->url) === 1)
+            <li class="nav-item">
+              <a class="kx-nav-link {{ !$navLinkIsExternal && request()->is(ltrim(parse_url($platformNavLink->url, PHP_URL_PATH) ?: '/', '/')) ? 'kx-active' : '' }}" href="{{ $platformNavLink->url }}" title="{{ $platformNavLink->label }}" @if($navLinkIsExternal) target="_blank" rel="noopener noreferrer" @endif>
+                <i class="{{ $platformNavLink->icon }}" aria-hidden="true"></i>{{ $platformNavLink->label }}
+              </a>
+            </li>
+          @endif
+        @endforeach
         <li class="nav-item kx-more" id="kxMore">
           <button type="button" class="kx-nav-link kx-more-btn" aria-haspopup="true" aria-expanded="false" title="More">
             <i class="bi bi-three-dots"></i>More<i class="bi bi-chevron-down kx-more-caret"></i>
@@ -449,6 +474,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
             <div class="kx-notif-list" id="kxNotifList">
               <div class="kx-notif-empty" id="kxNotifEmpty"><i class="bi bi-bell-slash"></i><br>No new notifications</div>
             </div>
+            <div class="kx-notif-footer"><a href="{{ route('notifications.index') }}"><i class="bi bi-inbox"></i>View all notifications</a></div>
           </div>
         </div>
         <form method="POST" action="{{ route('logout') }}" class="d-inline m-0">

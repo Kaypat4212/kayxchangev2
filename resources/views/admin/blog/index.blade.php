@@ -1,7 +1,30 @@
 @extends('adminlayout')
 
+@push('styles')
+<style>
+.blog-admin-header { min-width:0; gap:1rem; }
+.blog-admin-header > div { min-width:0; }
+.blog-admin-header h2 { font-size:clamp(1.15rem, 3vw, 1.65rem); line-height:1.2; overflow-wrap:anywhere; }
+.blog-admin-header small { display:block; line-height:1.45; }
+.blog-title-cell { min-width:180px; max-width:480px; overflow-wrap:anywhere; }
+.blog-title-cell small { display:block; overflow-wrap:anywhere; }
+.blog-admin-table td, .blog-admin-table th { vertical-align:middle; }
+.blog-admin-actions { display:flex; flex-wrap:wrap; gap:.3rem; min-width:112px; }
+.blog-admin-actions form { margin:0; }
+@media(max-width:575.98px) {
+    .blog-admin-header { align-items:flex-start !important; flex-direction:column; }
+    .blog-admin-header .btn { align-self:stretch; }
+    .blog-admin-header h2 { font-size:1.2rem; }
+    .blog-admin-table { min-width:620px; }
+    .blog-admin-table th, .blog-admin-table td { padding:.55rem .5rem; font-size:.78rem; }
+    .blog-title-cell { min-width:170px; }
+    .blog-admin-actions .btn { min-width:34px; }
+}
+</style>
+@endpush
+
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="admin-page-header blog-admin-header d-flex justify-content-between align-items-center mb-4">
     <div>
         <h2 class="mb-0"><i class="bi bi-journal-richtext me-2 text-warning"></i>Blog Posts</h2>
         <small class="text-muted">Manage educational articles for your users</small>
@@ -22,7 +45,7 @@
     <div class="card-body p-0">
         @if($posts->count())
         <div class="table-responsive">
-            <table class="table table-hover mb-0 align-middle">
+            <table class="table table-hover mb-0 align-middle blog-admin-table">
                 <thead class="table-dark">
                     <tr>
                         <th>Title</th>
@@ -35,8 +58,8 @@
                 <tbody>
                     @foreach($posts as $post)
                     <tr>
-                        <td>
-                            <div class="fw-semibold" style="max-width:340px;">{{ $post->title }}</div>
+                        <td class="blog-title-cell">
+                            <div class="fw-semibold">{{ $post->title }}</div>
                             @if($post->excerpt)
                                 <small class="text-muted" style="font-size:.76rem;">{{ Str::limit($post->excerpt, 80) }}</small>
                             @endif
@@ -53,7 +76,7 @@
                             {{ $post->published_at ? $post->published_at->format('M d, Y') : '—' }}
                         </td>
                         <td>
-                            <div class="d-flex gap-1">
+                            <div class="blog-admin-actions">
                                 <a href="{{ url('/blog/'.$post->slug) }}" target="_blank"
                                    class="btn btn-sm btn-outline-info" title="View">
                                     <i class="bi bi-eye"></i>

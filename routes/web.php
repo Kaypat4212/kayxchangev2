@@ -269,6 +269,10 @@ use App\Http\Controllers\Admin\AdminBackupController;
 use App\Http\Controllers\Admin\AdminProfileController;
 
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
+    Route::get('navigation', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'index'])->name('admin.navigation.index');
+    Route::post('navigation', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'store'])->middleware('throttle:20,1')->name('admin.navigation.store');
+    Route::put('navigation/{platformNavLink}', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'update'])->whereNumber('platformNavLink')->middleware('throttle:20,1')->name('admin.navigation.update');
+    Route::delete('navigation/{platformNavLink}', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'destroy'])->whereNumber('platformNavLink')->middleware('throttle:20,1')->name('admin.navigation.destroy');
     Route::get('dashboard-layout', [\App\Http\Controllers\DashboardLayoutController::class, 'adminIndex'])->name('admin.dashboard-layout.index');
     Route::put('dashboard-layout', [\App\Http\Controllers\DashboardLayoutController::class, 'saveAdminDefault'])->name('admin.dashboard-layout.update');
     Route::get('logs', [\App\Http\Controllers\Admin\AdminLogController::class, 'index'])->name('admin.logs.index');

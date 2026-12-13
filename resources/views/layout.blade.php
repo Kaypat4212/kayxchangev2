@@ -146,7 +146,7 @@
         z-index: 9999;
     }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-more-20261129-v1">
+    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-more-20261213-v2">
     <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     @include('components.loading-overlay-styles')
     @stack('styles')
@@ -189,6 +189,7 @@
                 <i class="bi bi-three-dots"></i><span>More</span>
             </button>
             <div class="kx-bnav-more-menu" id="kxMobileMoreMenu" role="menu" hidden>
+                <a role="menuitem" href="{{ route('notifications.index') }}"><i class="bi bi-bell"></i><span>Notifications</span></a>
                 <a role="menuitem" href="{{ url('/sell') }}"><i class="bi bi-arrow-up-circle"></i><span>Sell crypto</span></a>
                 <a role="menuitem" href="{{ route('wallet.send') }}"><i class="bi bi-send"></i><span>Send crypto</span></a>
                 <a role="menuitem" href="{{ route('wallet.index') }}"><i class="bi bi-wallet2"></i><span>Wallet overview</span></a>

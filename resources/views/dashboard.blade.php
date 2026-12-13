@@ -354,6 +354,7 @@
         .kx-sec-title { flex-direction:column; align-items:flex-start; gap:8px; }
     }
 .kx-dashboard-stacks{display:flex;flex-direction:column;gap:0}.kx-stack-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid rgba(95,220,136,.16);border-radius:16px;background:linear-gradient(110deg,rgba(13,43,26,.72),rgba(15,24,30,.78))}.kx-stack-eyebrow{color:#59df84;text-transform:uppercase;font-size:.63rem;font-weight:850;letter-spacing:.14em}.kx-stack-toolbar-title{font-size:.9rem;font-weight:800;color:#edf7f0;margin-top:2px}.kx-stack-toolbar-copy{color:rgba(230,245,235,.48);font-size:.72rem;margin-top:2px}.kx-stack-button{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(255,255,255,.13);border-radius:10px;padding:9px 12px;background:rgba(255,255,255,.045);color:#eaf5ed;font-size:.74rem;font-weight:750}.kx-stack-button:hover{border-color:rgba(74,222,128,.46);background:rgba(74,222,128,.09)}.kx-stack-button.kx-stack-save{background:linear-gradient(135deg,#22c55e,#0c9b43);color:#06160b;border-color:transparent}.kx-stack-visibility{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:15px;background:rgba(6,13,10,.38)}.kx-stack-check{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid rgba(255,255,255,.075);border-radius:10px;color:#cfddd4;font-size:.74rem;cursor:pointer}.kx-stack-check input{accent-color:#20c55a}.kx-dashboard-stacks.is-editing [data-dashboard-stack]{position:relative;border-style:dashed!important;border-color:rgba(74,222,128,.38)!important;cursor:grab}.kx-dashboard-stacks.is-editing [data-dashboard-stack]:active{cursor:grabbing}.kx-stack-card-tools{display:flex;justify-content:flex-end;gap:5px;margin:-3px 0 10px}.kx-stack-tool{width:30px;height:29px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.06);color:#e2f1e7}.kx-stack-drag{cursor:grab}.kx-dashboard-stacks [data-dashboard-stack][hidden]{display:none!important}.kx-dashboard-stacks.is-editing [data-dashboard-stack].is-dragging{opacity:.42;transform:scale(.99)}body.light-mode .kx-stack-toolbar{background:linear-gradient(110deg,#f0faf2,#fff);border-color:#d8ebdc}body.light-mode .kx-stack-toolbar-title{color:#17251c}body.light-mode .kx-stack-toolbar-copy{color:#64766b}body.light-mode .kx-stack-button{color:#26392d;border-color:#d8e2da;background:#fff}body.light-mode .kx-stack-visibility{background:#f8fbf8;border-color:#dce8df}body.light-mode .kx-stack-check{color:#26392d;border-color:#e0e9e2}body.light-mode .kx-stack-tool{color:#24372b;background:#fff;border-color:#dce8df}@media(max-width:620px){.kx-stack-toolbar{align-items:flex-start;flex-direction:column}.kx-stack-toolbar>div:last-child{width:100%;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))}.kx-stack-button{justify-content:center;padding:9px 7px}.kx-stack-visibility{grid-template-columns:1fr 1fr}}@media(prefers-reduced-motion:reduce){.kx-stack-button,.kx-stack-tool{transition:none!important}}
+.kx-windows-promo{display:flex;align-items:center;gap:1rem;margin:0 0 1.25rem;padding:clamp(.9rem,2.2vw,1.25rem);border:1px solid rgba(87,220,126,.3);border-radius:16px;background:radial-gradient(circle at 0% 0%,rgba(34,197,94,.15),transparent 45%),linear-gradient(120deg,rgba(13,32,22,.98),rgba(12,19,23,.98));box-shadow:0 12px 32px rgba(0,0,0,.16)}.kx-windows-promo[hidden]{display:none!important}.kx-windows-promo-mark{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border-radius:14px;background:rgba(52,211,108,.14);color:#51e47d;font-size:1.4rem}.kx-windows-promo-copy{min-width:0;flex:1}.kx-windows-promo-kicker{color:#65e68b;font-size:.64rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase}.kx-windows-promo h2{color:#f1f8f2;font-size:clamp(.95rem,2vw,1.12rem);font-weight:800;line-height:1.25;margin:.15rem 0 .25rem;overflow-wrap:anywhere}.kx-windows-promo p{color:rgba(232,245,235,.66);font-size:.76rem;line-height:1.45;margin:0}.kx-windows-promo-action{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:42px;padding:.65rem .95rem;border-radius:11px;background:linear-gradient(135deg,#4ade80,#16a34a);color:#06200e!important;font-size:.76rem;font-weight:800;text-decoration:none;white-space:nowrap;transition:transform .2s,box-shadow .2s}.kx-windows-promo-action:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(34,197,94,.25)}body.light-mode .kx-windows-promo{background:linear-gradient(120deg,#f1fff4,#fff);border-color:#ccebd4}body.light-mode .kx-windows-promo h2{color:#17271c}body.light-mode .kx-windows-promo p{color:#5d7063}body.kx-theme-campaign .kx-windows-promo{background:linear-gradient(120deg,#effcf2,#f8fcf8);border-color:#c9ddcd}body.kx-theme-campaign .kx-windows-promo h2{color:#203328}body.kx-theme-campaign .kx-windows-promo p{color:#53645a}@media(max-width:575.98px){.kx-windows-promo{align-items:flex-start;gap:.7rem;border-radius:13px}.kx-windows-promo-mark{width:40px;height:40px;flex-basis:40px;font-size:1.15rem}.kx-windows-promo-action{flex:0 0 auto;padding:.58rem .7rem;font-size:.7rem}}
 </style>
 
 <div class="kx-db">
@@ -690,7 +691,6 @@
                 <div>
                     <div class="kx-db-label">Dashboard</div>
                     <h1 class="kx-db-name">{{ Auth::user()->name }}</h1>
-                    <a class="btn btn-outline-success btn-sm mt-2" href="{{ \App\Support\WindowsInstaller::link() }}"><i class="bi bi-windows me-1" aria-hidden="true"></i> Windows app</a>
                     <div class="d-flex align-items-center gap-2 flex-wrap">
                         @if(Auth::user()->kyc_verified)
                             <span class="kx-db-badge kx-db-badge-ok"><i class="bi bi-patch-check-fill"></i>KYC Verified</span>
@@ -706,6 +706,23 @@
                 <button type="button" class="kx-tour-trigger" id="kx-start-dashboard-tour"><i class="bi bi-magic"></i>Dashboard guide</button>
             </div>
         </div>
+
+        <aside class="kx-windows-promo" id="kxWindowsAppPromo" hidden aria-label="KayXchange Windows app">
+            <div class="kx-windows-promo-mark"><i class="bi bi-windows" aria-hidden="true"></i></div>
+            <div class="kx-windows-promo-copy">
+                <div class="kx-windows-promo-kicker">Windows desktop</div>
+                <h2>KayXchange on your PC</h2>
+                <p>Open your trading dashboard in a dedicated Windows app.</p>
+            </div>
+            <a class="kx-windows-promo-action" href="{{ route('app.windows.download') }}"><i class="bi bi-download" aria-hidden="true"></i>Get the app</a>
+        </aside>
+        <script>
+        (() => {
+            const platform = navigator.userAgentData?.platform || navigator.platform || '';
+            const isWindowsDesktop = /windows|win32|win64/i.test(platform) && navigator.userAgentData?.mobile !== true;
+            if (isWindowsDesktop) document.getElementById('kxWindowsAppPromo')?.removeAttribute('hidden');
+        })();
+        </script>
 
         <section id="kxDashboardStacks" class="kx-dashboard-stacks" aria-label="Customizable dashboard stacks">
             <div class="kx-stack-toolbar mb-3">

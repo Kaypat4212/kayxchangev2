@@ -285,6 +285,11 @@
               </a>
             </li>
             <li>
+              <a class="dropdown-item @if(request()->is('admin/navigation*')) active @endif" href="{{ route('admin.navigation.index') }}">
+                <i class="bi bi-list-ul me-2"></i>Navigation Links
+              </a>
+            </li>
+            <li>
               <a class="dropdown-item" href="{{ url('/admin/site-content#content-group-footer') }}">
                 <i class="bi bi-layout-text-window me-2"></i>Footer Links &amp; Contact
               </a>

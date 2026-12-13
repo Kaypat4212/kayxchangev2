@@ -188,3 +188,8 @@ body.kx-theme-campaign .kx-bnav-more-menu i { color: #176b32; }
     .kx-bnav-item i { font-size: 1.05rem; }
     .kx-bnav-center-btn { top: -15px; width: 44px; height: 44px; font-size: 1.3rem; }
 }
+
+@media (max-width: 991.98px) {
+    .kx-bnav-more-wrap { flex: 0 0 clamp(58px, 17vw, 76px); max-width: none; margin-left: auto; justify-content: flex-end; }
+    .kx-bnav-more { width: 100%; }
+}

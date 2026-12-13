@@ -7,6 +7,7 @@ use App\Observers\AdminAuditedModelObserver;
 use App\Observers\AdminDepositObserver;
 use App\Models\User;
 use App\Models\AdminSetting;
+use App\Models\PlatformNavLink;
 use App\Models\CryptoRate;
 use App\Models\GiftCardRate;
 use App\Models\GiftCardOrder;
@@ -121,6 +122,14 @@ class AppServiceProvider extends ServiceProvider
         // The public footer is included across layouts; make its editable
         // content available everywhere as well as on the homepage.
         View::composer('*', SiteContentComposer::class);
+        View::composer('components.navbar', function ($view): void {
+            try {
+                $links = PlatformNavLink::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+            } catch (\Throwable $exception) {
+                $links = collect();
+            }
+            $view->with('platformNavLinks', $links);
+        });
         View::composer([
             'layout', 'layouts.app', 'buylayout', 'selllayout', 'usertransactionlayout',
             'kyclayout', 'buytradenavlayout', 'layouts.header', 'layouts.guest',
