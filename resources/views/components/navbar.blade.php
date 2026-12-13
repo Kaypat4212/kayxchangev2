@@ -224,7 +224,14 @@
 .kx-notif-time { font-size: .65rem; color: #90a099; margin-top: .2rem; }
 .kx-notif-dot { width: 7px; height: 7px; border-radius: 50%; background: #00cc00; flex-shrink:0; margin-top:.35rem; }
 .kx-notif-empty { padding: 2rem 1rem; text-align: center; font-size: .8rem; color: #90a099; line-height: 1.9; }
-@media (max-width: 480px) { .kx-notif-dropdown { width: calc(100vw - 30px); right: -40px; } }
+@media (max-width: 480px) {
+    .kx-notif-dropdown {
+        right: 0;
+        width: min(360px, calc(100vw - 24px));
+        max-width: calc(100vw - 24px);
+        max-height: min(420px, calc(100dvh - 110px));
+    }
+}
 
 /* ── Layout: brand | links (priority+) | actions — one row, never overlapping ── */
 #kxMainNav .container { max-width: 1600px; }
