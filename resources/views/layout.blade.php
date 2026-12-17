@@ -146,7 +146,7 @@
         z-index: 9999;
     }
     </style>
-    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-more-20261213-v2">
+    <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-modern-20261217-v1">
     <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
     @include('components.loading-overlay-styles')
     @stack('styles')
@@ -171,26 +171,25 @@
             <i class="bi bi-arrow-left-right"></i><span>Swap</span>
         </a>
         @endif
-        <!-- Centre FAB: KayBot AI -->
-        <div class="kx-bnav-item kx-bnav-center" id="bnav-kaybot-wrap">
-            <button type="button" onclick="kaybotToggle()" id="bnav-kaybot-btn"
-               class="kx-bnav-center-btn" title="KayBot AI Assistant"
-               style="background:linear-gradient(135deg,#00cc00,#007a0c);border:none;cursor:pointer;">
-                <i class="bi bi-robot"></i>
-            </button>
-            <span class="kx-bnav-center-lbl">KayBot</span>
-        </div>
+        <a href="{{ url('/sell') }}"
+           class="kx-bnav-item kx-bnav-primary @if(request()->is('sell*')) kx-bnav-active @endif"
+           aria-label="Sell crypto">
+            <span class="kx-bnav-sell-icon" aria-hidden="true"><i class="bi bi-currency-bitcoin"></i><i class="bi bi-arrow-up-right"></i></span>
+            <span>Sell</span>
+        </a>
         <a href="{{ Auth::user()->kyc_verified ? url('/buy') : url('/kyc') }}"
            class="kx-bnav-item @if(request()->is('buy*')) kx-bnav-active @endif">
             <i class="bi bi-arrow-down-circle-fill"></i><span>Buy</span>
         </a>
         <div class="kx-bnav-more-wrap">
-            <button type="button" class="kx-bnav-item kx-bnav-more @if(request()->is('sell*','wallet*','settings*','support*')) kx-bnav-active @endif" id="kxMobileMoreButton" aria-expanded="false" aria-controls="kxMobileMoreMenu">
+            <button type="button" class="kx-bnav-item kx-bnav-more @if(request()->is('wallet*','settings*','support*','notifications*','deposits*','withdraw*','profile*')) kx-bnav-active @endif" id="kxMobileMoreButton" aria-expanded="false" aria-controls="kxMobileMoreMenu">
                 <i class="bi bi-three-dots"></i><span>More</span>
             </button>
             <div class="kx-bnav-more-menu" id="kxMobileMoreMenu" role="menu" hidden>
                 <a role="menuitem" href="{{ route('notifications.index') }}"><i class="bi bi-bell"></i><span>Notifications</span></a>
-                <a role="menuitem" href="{{ url('/sell') }}"><i class="bi bi-arrow-up-circle"></i><span>Sell crypto</span></a>
+                @if(\\App\\Models\\AdminSetting::getSetting('ai_chatbot_enabled', '1') !== '0')
+                <button id="kxMobileMoreKaybotAction" type="button" class="kx-kaybot-bottom-menu-launch" role="menuitem" onclick="kaybotToggle()"><i class="bi bi-robot"></i><span>Open KayBot</span></button>
+                @endif
                 <a role="menuitem" href="{{ route('wallet.send') }}"><i class="bi bi-send"></i><span>Send crypto</span></a>
                 <a role="menuitem" href="{{ route('wallet.index') }}"><i class="bi bi-wallet2"></i><span>Wallet overview</span></a>
                 <a role="menuitem" href="{{ route('wallet.deposit') }}"><i class="bi bi-download"></i><span>Deposit</span></a>

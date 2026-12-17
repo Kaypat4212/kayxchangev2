@@ -194,7 +194,84 @@ body.kx-theme-campaign .kx-bnav-more-menu i { color: #176b32; }
     .kx-bnav-center-btn { top: -15px; width: 44px; height: 44px; font-size: 1.3rem; }
 }
 
+/* Compact floating customer dock. Keep five actions evenly spaced on phones. */
 @media (max-width: 991.98px) {
+    body { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
     .kx-bnav-more-wrap { flex: 0 0 clamp(56px, 16vw, 70px); max-width: none; margin-left: auto; margin-right: clamp(56px, 16vw, 70px); justify-content: flex-end; }
-    .kx-bnav-more { width: 100%; }
+    .kx-bottom-nav {
+        left: max(10px, env(safe-area-inset-left));
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        width: auto;
+        height: 70px;
+        min-height: 70px;
+        padding: 5px 7px;
+        gap: 2px;
+        justify-content: space-between;
+        border: 1px solid rgba(95, 211, 119, .23);
+        border-radius: 22px;
+        background: rgba(9, 17, 12, .96);
+        box-shadow: 0 12px 36px rgba(0, 0, 0, .36), inset 0 1px rgba(255,255,255,.045);
+    }
+    .kx-bnav-item,
+    .kx-bnav-more-wrap {
+        flex: 1 1 0;
+        width: auto;
+        max-width: none;
+        min-width: 0;
+        margin: 0;
+    }
+    .kx-bnav-item {
+        min-height: 58px;
+        padding: 5px 2px;
+        gap: 5px;
+        border: 0;
+        border-radius: 15px;
+        color: rgba(235, 245, 237, .58);
+        font-size: clamp(.58rem, 2.65vw, .68rem);
+        font-weight: 600;
+        line-height: 1;
+        transition: color .18s ease, background .18s ease, transform .18s ease;
+    }
+    .kx-bnav-item i { font-size: 1.22rem; }
+    .kx-bnav-item.kx-bnav-active { color: #69e787; background: rgba(54, 188, 85, .11); }
+    .kx-bnav-item.kx-bnav-active { border: 0; }
+    .kx-bnav-item:active { transform: scale(.94); }
+    .kx-bnav-primary .kx-bnav-sell-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 13px;
+        background: linear-gradient(145deg, #36db68, #138635);
+        color: #fff;
+        box-shadow: 0 5px 15px rgba(36, 194, 78, .26);
+    }
+    .kx-bnav-primary .kx-bnav-sell-icon > .bi-currency-bitcoin { font-size: 1.15rem; }
+    .kx-bnav-primary .kx-bnav-sell-icon > .bi-arrow-up-right { right: -2px; top: -2px; font-size: .56rem; }
+    .kx-bnav-primary.kx-bnav-active { background: transparent; color: #75eb8e; }
+    .kx-bnav-more-wrap { display: flex; justify-content: stretch; }
+    .kx-bnav-more { width: 100%; font-family: inherit; cursor: pointer; }
+    .kx-bnav-more[aria-expanded="true"] { color: #69e787; background: rgba(54, 188, 85, .11); }
+    .kx-bnav-center { display: none !important; }
+    .kx-bnav-more-menu { right: 0; bottom: calc(100% + 10px); }
+    body.light-mode .kx-bottom-nav {
+        background: rgba(255,255,255,.97);
+        border-color: rgba(28, 112, 51, .16);
+        box-shadow: 0 12px 36px rgba(18, 46, 25, .18), inset 0 1px rgba(255,255,255,.8);
+    }
+    body.light-mode .kx-bnav-item { color: rgba(32, 48, 36, .62); }
+    body.light-mode .kx-bnav-item.kx-bnav-active,
+    body.light-mode .kx-bnav-more[aria-expanded="true"] { color: #137331; background: rgba(50, 179, 82, .11); }
+    body.light-mode .kx-bnav-primary.kx-bnav-active { background: transparent; color: #137331; }
+    body.kx-theme-campaign .kx-bottom-nav { background: rgba(248,252,248,.98); border-color: #c9ddcd; }
+    body.kx-theme-campaign .kx-bnav-item { color: #526258; }
+    body.kx-theme-campaign .kx-bnav-item.kx-bnav-active,
+    body.kx-theme-campaign .kx-bnav-more[aria-expanded="true"] { color: #176b32; background: rgba(50,179,82,.12); }
+    body.kx-theme-campaign .kx-bnav-primary.kx-bnav-active { background: transparent; color: #176b32; }
+}
+
+@media (max-width: 360px) {
+    .kx-bottom-nav { left: 6px; right: 6px; padding-inline: 4px; gap: 0; }
+    .kx-bnav-item { font-size: .55rem; }
+    .kx-bnav-item i { font-size: 1.12rem; }
+    .kx-bnav-primary .kx-bnav-sell-icon { width: 33px; height: 33px; border-radius: 12px; }
 }
