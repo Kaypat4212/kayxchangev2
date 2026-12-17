@@ -14,6 +14,8 @@ use Laravel\Sanctum\HasApiTokens;
 // use Illuminate\Notifications\Notifiable;
 // use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Support\Str;
+use App\Models\Concerns\PasskeyContract;
+use App\Models\Concerns\PasskeyMethods;
 
 /**
  * @property int $id
@@ -54,10 +56,10 @@ use Illuminate\Support\Str;
  * @property \Carbon\Carbon|null $email_verified_at
  * @property string $kx_tag
  */
-class User extends Authenticatable implements MustVerifyEmail, \Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys
+class User extends Authenticatable implements MustVerifyEmail, PasskeyContract
 {
     use HasApiTokens, HasFactory, Notifiable, MustVerifyEmailTrait;
-    use \Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys;
+    use PasskeyMethods;
 
     public function portfolioHoldings()
     {

@@ -36,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if (!interface_exists(\Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys::class)
+            || !trait_exists(\Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys::class)) {
+            config(['passkeys.enabled' => false]);
+        }
+
         Paginator::useBootstrapFour();
         User::observe(UserObserver::class);
         AdminSetting::observe(AdminSettingObserver::class);
