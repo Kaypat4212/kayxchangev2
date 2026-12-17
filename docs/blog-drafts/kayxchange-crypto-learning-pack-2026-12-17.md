@@ -22,9 +22,14 @@ DEX Screener documents endpoints for pair search, pair details and pools for a t
 
 Before any transaction, verify the address and network again, review the swap details, understand the slippage setting and never approve a wallet prompt you do not understand. A token appearing on a charting site only means the service has detected market data for it. It does not establish legitimacy or future value.
 
-**Sources:** [DEX Screener API reference](https://docs.dexscreener.com/api/reference); [Ethereum.org guide to identifying scam tokens](https://ethereum.org/guides/).
+**Risk note:** DEX market data can be incomplete, delayed or distorted by thin liquidity and wash trading. A listing, chart, audit or liquidity figure does not guarantee that a token is legitimate or that you can sell it. Never connect a wallet or sign a transaction you do not understand.
 
-**Factuality check:** Verify current DEX Screener interface labels and API rate limits before publication. Do not imply that listing, liquidity, volume or a chart validates a token.
+**Sources:**
+- Pair-search and token-pair API details: [DEX Screener API reference](https://docs.dexscreener.com/api/reference).
+- Same-name tokens, contract-address verification and liquidity limits: [Ethereum.org — How to identify scam tokens](https://ethereum.org/guides/how-to-id-scam-tokens/).
+- Token-approval safety and revocation: [Ethereum.org — How to revoke token access](https://ethereum.org/guides/how-to-revoke-token-access/).
+
+**Fact-check before publishing:** Confirm the current DEX Screener endpoint names and rate limits against its live API reference. Its market-data endpoints do not independently verify token legitimacy. Treat the Ethereum.org examples as educational guidance, and avoid reusing any time-sensitive sample prices or liquidity values.
 
 ## 2. How to research a crypto coin without chasing hype
 
@@ -48,9 +53,15 @@ Finally, consider your own situation: time horizon, ability to absorb a loss, cu
 
 Use this checklist to ask better questions, not to produce a buy signal. If you cannot explain how the project works, how the token is used and what could go wrong, it is reasonable to wait.
 
-**Sources:** [Investor.gov: Crypto Asset-Related Investments](https://www.investor.gov/introduction-investing/investing-basics/investment-products/crypto-asset-related-investments); [Investor.gov: Crypto Asset Securities risk alert](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/crypto-asset-securities); [Ethereum.org guides](https://ethereum.org/guides/).
+**Risk note:** Crypto assets are volatile and speculative; you can lose some or all of the money you put at risk. This checklist is general education, not personalized financial, tax or legal advice and not a recommendation to buy or sell any asset. Consider your own circumstances and consult a qualified professional if needed.
 
-**Factuality check:** Keep this educational and non-personalized. Do not name “best coins,” imply expected returns, or describe this checklist as financial advice.
+**Sources:**
+- Risk tolerance, volatility and custody considerations: [Investor.gov — Crypto Asset-Related Investments](https://www.investor.gov/introduction-investing/investing-basics/investment-products/crypto-asset-related-investments).
+- Custody risks and questions about fees: [Investor.gov — Crypto Asset Custody Basics](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/crypto-asset-custody-basics-retail-investors-investor-bulletin-0).
+- Market-cap formula and its limitations: [CoinGecko — What Is Market Cap in Crypto?](https://www.coingecko.com/learn/what-is-market-cap-in-crypto).
+- Fraud, volatility and risk of loss: [Investor.gov — Exercise Caution with Crypto Asset Securities](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-alerts/crypto-asset-securities).
+
+**Fact-check before publishing:** Token supply, unlocks, administrator permissions and liquidity vary by project; verify each example against the project’s official documentation and the relevant chain explorer at publication time. CoinGecko’s market-cap definition is a metric description, not a quality or investment signal. The Investor.gov material concerns US investor protection and should not be presented as Nigerian legal advice or as proof that a particular asset is regulated.
 
 ## 3. Web3 for beginners: wallets, apps, networks and safer first steps
 
@@ -72,6 +83,12 @@ When an app requests a signature, read what is being requested. A simple sign-in
 
 Web3 can support payments, games, markets, identity experiments and other applications. It also brings new responsibilities: transactions may be irreversible, support channels can be impersonated, and wallet access can be lost. Learn with small amounts, verify information through primary channels and avoid sharing sensitive credentials.
 
-**Sources:** [Ethereum.org: What is Web3?](https://ethereum.org/web3/); [Ethereum.org: beginner and security guides](https://ethereum.org/guides/); [Ethereum.org: developer documentation](https://ethereum.org/developers/docs/).
+**Risk note:** Blockchain transactions may be irreversible, smart contracts can contain vulnerabilities, and losing a recovery phrase can permanently remove access to funds. This guide is educational, not a recommendation to use a particular wallet, app, network or investment product. Never share a recovery phrase or sign an unfamiliar request.
 
-**Factuality check:** Explain Web3 as a broad and contested term, not a single technical standard. Recheck linked wallet-security guides and never state that an app is fully decentralized without evidence.
+**Sources:**
+- Web3 overview and its broad definition: [Ethereum.org — What is Web3?](https://ethereum.org/web3/).
+- Wallet, token and safety guides: [Ethereum.org — Practical guides](https://ethereum.org/guides/).
+- Smart-contract approvals and revocation: [Ethereum.org — How to revoke token access](https://ethereum.org/guides/how-to-revoke-token-access/).
+- Technical background on Ethereum and dApps: [Ethereum.org — Developer documentation](https://ethereum.org/developers/docs/).
+
+**Fact-check before publishing:** Keep “Web3” framed as a broad term without one universally agreed definition. Clarify which responsibilities belong to a wallet, a smart contract, a website operator or the underlying network. Recheck linked security steps and never call a product fully decentralized without evidence about its control points.
