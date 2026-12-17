@@ -26,19 +26,34 @@ class AdminBlogController extends Controller
 
     public function importForm()
     {
-        return view('admin.blog.import');
+        return view('admin.blog.import', ['availablePacks' => $this->availableDraftPacks()]);
     }
 
     public function previewImport(Request $request)
     {
-        $request->validate(['draft_pack' => 'required|file|max:256']);
-        $file = $request->file('draft_pack');
-        $extension = strtolower($file->getClientOriginalExtension());
-        if (!in_array($extension, ['md', 'markdown', 'txt'], true)) {
-            throw ValidationException::withMessages(['draft_pack' => 'Choose a Markdown (.md) or text (.txt) draft pack.']);
+        $request->validate([
+            'draft_pack' => 'nullable|file|max:256',
+            'draft_file' => 'nullable|string|max:120',
+        ]);
+
+        if ($request->hasFile('draft_pack')) {
+            $file = $request->file('draft_pack');
+            $extension = strtolower($file->getClientOriginalExtension());
+            if (!in_array($extension, ['md', 'markdown', 'txt'], true)) {
+                throw ValidationException::withMessages(['draft_pack' => 'Choose a Markdown (.md) or text (.txt) draft pack.']);
+            }
+            $markdown = file_get_contents($file->getRealPath());
+            $sourceLabel = $file->getClientOriginalName();
+        } else {
+            $selectedName = trim((string) $request->input('draft_file'));
+            $selectedPack = collect($this->availableDraftPacks())->firstWhere('name', $selectedName);
+            if (!$selectedPack) {
+                throw ValidationException::withMessages(['draft_file' => 'Choose one of the detected draft packs or upload a Markdown file.']);
+            }
+            $markdown = file_get_contents($selectedPack['path']);
+            $sourceLabel = $selectedPack['name'];
         }
 
-        $markdown = file_get_contents($file->getRealPath());
         if (!is_string($markdown) || $markdown === '' || str_contains($markdown, "\0") || !mb_check_encoding($markdown, 'UTF-8')) {
             throw ValidationException::withMessages(['draft_pack' => 'The file must contain valid UTF-8 text.']);
         }
@@ -48,17 +63,27 @@ class AdminBlogController extends Controller
             throw ValidationException::withMessages(['draft_pack' => 'No numbered article drafts were found. Use headings like “## 1. Article title”.']);
         }
 
-        session(['admin_blog_import_pack' => $markdown]);
+        session(['admin_blog_import_pack' => $markdown, 'admin_blog_import_source' => $sourceLabel]);
+        $seenTitles = [];
         foreach ($articles as &$article) {
+            $normalizedTitle = Str::lower($article['title']);
             $article['exists'] = BlogPost::query()
-                ->whereRaw('LOWER(title) = ?', [Str::lower($article['title'])])
+                ->whereRaw('LOWER(title) = ?', [$normalizedTitle])
                 ->exists();
+            if (isset($seenTitles[$normalizedTitle])) {
+                $article['exists'] = true;
+                $article['duplicateInPack'] = true;
+            }
+            $seenTitles[$normalizedTitle] = true;
         }
         unset($article);
 
         return view('admin.blog.import', [
             'articles' => $articles,
             'previewed' => true,
+            'sourceLabel' => $sourceLabel,
+            'newCount' => count(array_filter($articles, fn (array $article) => !$article['exists'])),
+            'availablePacks' => $this->availableDraftPacks(),
         ]);
     }
 
@@ -97,6 +122,7 @@ class AdminBlogController extends Controller
         });
 
         session()->forget('admin_blog_import_pack');
+        session()->forget('admin_blog_import_source');
         $message = "Imported {$created} unpublished draft(s).";
         if ($skipped > 0) {
             $message .= " {$skipped} duplicate(s) were skipped.";
@@ -154,6 +180,44 @@ class AdminBlogController extends Controller
         }
 
         return $articles;
+    }
+
+    private function availableDraftPacks(): array
+    {
+        $directory = realpath(base_path('docs/blog-drafts'));
+        if ($directory === false || !is_dir($directory)) {
+            return [];
+        }
+
+        $packs = [];
+        foreach (scandir($directory) ?: [] as $filename) {
+            $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+            if (!in_array($extension, ['md', 'markdown'], true)) {
+                continue;
+            }
+
+            $path = $directory . DIRECTORY_SEPARATOR . $filename;
+            $realPath = realpath($path);
+            if ($realPath === false || dirname($realPath) !== $directory || !is_file($realPath)) {
+                continue;
+            }
+
+            $size = filesize($realPath);
+            if ($size === false || $size > 262144) {
+                continue;
+            }
+
+            $packs[] = [
+                'name' => basename($realPath),
+                'path' => $realPath,
+                'bytes' => $size,
+                'modified' => filemtime($realPath) ?: 0,
+            ];
+        }
+
+        usort($packs, fn (array $a, array $b) => $b['modified'] <=> $a['modified']);
+
+        return $packs;
     }
 
     public function store(Request $request)
