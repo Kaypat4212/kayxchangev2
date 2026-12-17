@@ -13,7 +13,8 @@
 .blog-admin-actions form { margin:0; }
 @media(max-width:575.98px) {
     .blog-admin-header { align-items:flex-start !important; flex-direction:column; }
-    .blog-admin-header .btn { align-self:stretch; }
+    .blog-admin-header .blog-header-actions { width:100%; }
+    .blog-admin-header .blog-header-actions .btn { flex:1 1 auto; }
     .blog-admin-header h2 { font-size:1.2rem; }
     .blog-admin-table { min-width:620px; }
     .blog-admin-table th, .blog-admin-table td { padding:.55rem .5rem; font-size:.78rem; }
@@ -29,9 +30,14 @@
         <h2 class="mb-0"><i class="bi bi-journal-richtext me-2 text-warning"></i>Blog Posts</h2>
         <small class="text-muted">Manage educational articles for your users</small>
     </div>
-    <a href="{{ route('admin.blog.create') }}" class="btn btn-success">
-        <i class="bi bi-plus-lg me-1"></i>New Post
-    </a>
+    <div class="blog-header-actions d-flex flex-wrap gap-2">
+        <a href="{{ route('admin.blog.import') }}" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-arrow-up me-1"></i>Import drafts
+        </a>
+        <a href="{{ route('admin.blog.create') }}" class="btn btn-success">
+            <i class="bi bi-plus-lg me-1"></i>New Post
+        </a>
+    </div>
 </div>
 
 @if(session('success'))

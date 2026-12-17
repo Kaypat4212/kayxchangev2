@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
 use App\Services\SafeImageUpload;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,6 +22,138 @@ class AdminBlogController extends Controller
     public function create()
     {
         return view('admin.blog.create');
+    }
+
+    public function importForm()
+    {
+        return view('admin.blog.import');
+    }
+
+    public function previewImport(Request $request)
+    {
+        $request->validate(['draft_pack' => 'required|file|max:256']);
+        $file = $request->file('draft_pack');
+        $extension = strtolower($file->getClientOriginalExtension());
+        if (!in_array($extension, ['md', 'markdown', 'txt'], true)) {
+            throw ValidationException::withMessages(['draft_pack' => 'Choose a Markdown (.md) or text (.txt) draft pack.']);
+        }
+
+        $markdown = file_get_contents($file->getRealPath());
+        if (!is_string($markdown) || $markdown === '' || str_contains($markdown, "\0") || !mb_check_encoding($markdown, 'UTF-8')) {
+            throw ValidationException::withMessages(['draft_pack' => 'The file must contain valid UTF-8 text.']);
+        }
+
+        $articles = $this->parseDraftPack($markdown);
+        if ($articles === []) {
+            throw ValidationException::withMessages(['draft_pack' => 'No numbered article drafts were found. Use headings like “## 1. Article title”.']);
+        }
+
+        session(['admin_blog_import_pack' => $markdown]);
+        foreach ($articles as &$article) {
+            $article['exists'] = BlogPost::query()
+                ->whereRaw('LOWER(title) = ?', [Str::lower($article['title'])])
+                ->exists();
+        }
+        unset($article);
+
+        return view('admin.blog.import', [
+            'articles' => $articles,
+            'previewed' => true,
+        ]);
+    }
+
+    public function saveImportedDrafts(Request $request)
+    {
+        $markdown = session('admin_blog_import_pack');
+        if (!is_string($markdown) || $markdown === '') {
+            return redirect()->route('admin.blog.import')->withErrors(['draft_pack' => 'Your preview expired. Upload the draft pack again.']);
+        }
+
+        $articles = $this->parseDraftPack($markdown);
+        $created = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($articles, &$created, &$skipped) {
+            foreach ($articles as $article) {
+                $duplicate = BlogPost::query()
+                    ->whereRaw('LOWER(title) = ?', [Str::lower($article['title'])])
+                    ->exists();
+                if ($duplicate) {
+                    $skipped++;
+                    continue;
+                }
+
+                BlogPost::create([
+                    'title' => $article['title'],
+                    'slug' => BlogPost::uniqueSlug($article['title']),
+                    'category' => $article['category'],
+                    'excerpt' => $article['excerpt'],
+                    'content' => $article['content'],
+                    'is_published' => false,
+                    'published_at' => null,
+                ]);
+                $created++;
+            }
+        });
+
+        session()->forget('admin_blog_import_pack');
+        $message = "Imported {$created} unpublished draft(s).";
+        if ($skipped > 0) {
+            $message .= " {$skipped} duplicate(s) were skipped.";
+        }
+
+        return redirect()->route('admin.blog.index')->with('success', $message);
+    }
+
+    private function parseDraftPack(string $markdown): array
+    {
+        preg_match_all('/^##\s+\d+\.\s+(.+)\s*$/m', $markdown, $matches, PREG_OFFSET_CAPTURE);
+        $articles = [];
+        $count = count($matches[0]);
+
+        for ($index = 0; $index < $count; $index++) {
+            $start = $matches[0][$index][1];
+            $end = $index + 1 < $count ? $matches[0][$index + 1][1] : strlen($markdown);
+            $chunk = substr($markdown, $start, $end - $start);
+            if (!preg_match('/^##\s+\d+\.\s+(.+)\s*$/m', $chunk, $heading)) {
+                continue;
+            }
+
+            preg_match('/^\*\*SEO title:\*\*\s*(.+)$/m', $chunk, $seo);
+            preg_match('/^\*\*Excerpt:\*\*\s*(.+)$/m', $chunk, $excerpt);
+            preg_match('/\*\*Draft\*\*\s*(.*?)(?=\n\*\*Sources:\*\*)/s', $chunk, $body);
+            preg_match('/\*\*Sources:\*\*\s*(.*?)(?=\n\*\*Factuality check:\*\*)/s', $chunk, $sources);
+
+            $title = trim($seo[1] ?? $heading[1]);
+            $draftBody = trim($body[1] ?? '');
+            $sourceNotes = trim($sources[1] ?? '');
+            if ($title === '' || $draftBody === '') {
+                continue;
+            }
+
+            $contentMarkdown = $draftBody;
+            if ($sourceNotes !== '') {
+                $contentMarkdown .= "\n\n## Sources\n\n" . $sourceNotes;
+            }
+
+            $category = match ($index) {
+                0 => 'Crypto News',
+                1 => 'Ethereum',
+                2 => 'Market Insights',
+                3 => 'Global Regulation',
+                4 => 'Security',
+                default => 'Crypto News',
+            };
+
+            $articles[] = [
+                'title' => Str::limit($title, 255, ''),
+                'category' => $category,
+                'excerpt' => Str::limit(trim($excerpt[1] ?? ''), 500, ''),
+                'content' => Str::markdown($contentMarkdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
+            ];
+        }
+
+        return $articles;
     }
 
     public function store(Request $request)

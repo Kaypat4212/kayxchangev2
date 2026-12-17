@@ -657,6 +657,9 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
     Route::prefix('blog')->name('admin.blog.')->group(function () {
         Route::get('/',                [\App\Http\Controllers\Admin\AdminBlogController::class, 'index'])  ->name('index');
         Route::get('/create',          [\App\Http\Controllers\Admin\AdminBlogController::class, 'create']) ->name('create');
+        Route::get('/import',          [\App\Http\Controllers\Admin\AdminBlogController::class, 'importForm'])->name('import');
+        Route::post('/import/preview', [\App\Http\Controllers\Admin\AdminBlogController::class, 'previewImport'])->middleware('throttle:10,1')->name('import.preview');
+        Route::post('/import/save',    [\App\Http\Controllers\Admin\AdminBlogController::class, 'saveImportedDrafts'])->middleware('throttle:10,1')->name('import.save');
         Route::post('/',               [\App\Http\Controllers\Admin\AdminBlogController::class, 'store'])  ->name('store');
         Route::get('/{post}/edit',     [\App\Http\Controllers\Admin\AdminBlogController::class, 'edit'])   ->name('edit');
         Route::put('/{post}',          [\App\Http\Controllers\Admin\AdminBlogController::class, 'update']) ->name('update');
