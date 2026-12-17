@@ -767,6 +767,31 @@ class SellController extends Controller
         return view('sell.summary', compact('trade'));
     }
 
+    /** Serve only this authenticated user's sell-trade receipt. */
+    public function proof(int $tradeId): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $trade = SellTrade::query()->whereKey($tradeId)->where('user_id', Auth::id())->firstOrFail();
+        $relative = str_replace('\\', '/', trim((string) $trade->proof));
+        abort_unless(str_starts_with($relative, 'payment_proofs/')
+            && preg_match('#^payment_proofs/[A-Za-z0-9_./-]+$#', $relative)
+            && ! str_contains($relative, '..'), 404);
+
+        $disk = Storage::disk('public');
+        $root = realpath($disk->path('payment_proofs'));
+        $path = realpath($disk->path($relative));
+        abort_unless($root && $path && is_file($path)
+            && str_starts_with($path, $root . DIRECTORY_SEPARATOR), 404);
+
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'], true), 404);
+
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
     /**
      * Show the legacy sell confirmation page for the authenticated trade owner.
      */

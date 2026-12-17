@@ -377,7 +377,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
         </li>
         <li class="nav-item dropdown">
           <a class="kx-nav-link dropdown-toggle @if(request()->is('settings*') || request()->is('support*') || request()->is('referrals')) kx-active @endif" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Account">
-            @if(auth()->user()?->profile_picture && str_starts_with(auth()->user()->profile_picture, 'user-profile/'))<img class="kx-account-avatar" src="{{ route('profile.photo', auth()->user()) }}" alt="">@else<i class="bi bi-person-circle"></i>@endif Account
+            @if(auth()->user()?->profilePhotoUrl())<img class="kx-account-avatar" src="{{ auth()->user()->profilePhotoUrl() }}" alt="">@else<i class="bi bi-person-circle"></i>@endif Account
           </a>
           <ul class="dropdown-menu dropdown-menu-dark kx-nav-category-menu">
             <li class="kx-wallet-menu-head">Account & help</li>

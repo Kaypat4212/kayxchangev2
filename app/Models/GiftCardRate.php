@@ -29,6 +29,12 @@ class GiftCardRate extends Model
         'usd_exchange_rate' => 'float',
     ];
 
+    /** Gift-card artwork is public but served through a scoped route without requiring storage:link. */
+    public function artworkUrl(): ?string
+    {
+        return filled($this->image_path) ? route('gift-cards.artwork', $this) : null;
+    }
+
     /** Default gift cards seeded on first setup */
     public static function defaultCards(): array
     {

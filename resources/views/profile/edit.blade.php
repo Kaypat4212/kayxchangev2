@@ -24,7 +24,7 @@ body.kx-theme-campaign .kx-profile-page{color:#203328}body.kx-theme-campaign .kx
 
     <div class="row g-3">
         <div class="col-12"><section class="kx-profile-card"><div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3">
-            @if($user->profile_picture && str_starts_with($user->profile_picture, 'user-profile/'))<img src="{{ route('profile.photo', $user) }}" class="kx-profile-avatar" alt="Profile photo">@else<div class="kx-profile-avatar d-flex align-items-center justify-content-center bg-success text-dark fw-bold fs-2" aria-hidden="true">{{ strtoupper(substr($user->name, 0, 1)) }}</div>@endif
+            @if($user->profilePhotoUrl())<img src="{{ $user->profilePhotoUrl() }}" class="kx-profile-avatar" alt="Profile photo">@else<div class="kx-profile-avatar d-flex align-items-center justify-content-center bg-success text-dark fw-bold fs-2" aria-hidden="true">{{ strtoupper(substr($user->name, 0, 1)) }}</div>@endif
             <div class="flex-grow-1"><h2>Profile photo</h2><p class="kx-profile-muted mb-2">Choose a JPG, PNG, or WebP image up to 3 MB. Uploads are re-encoded before storage.</p><form method="post" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data" class="d-flex flex-column flex-sm-row gap-2">@csrf<input class="form-control" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required><button class="btn btn-outline-success fw-bold" type="submit">Save photo</button></form>@error('profile_photo')<div class="kx-profile-error">{{ $message }}</div>@enderror</div>
         </div></section></div>
 

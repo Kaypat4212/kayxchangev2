@@ -97,11 +97,25 @@ class ProfileController extends Controller
     public function photo(Request $request, User $user): BinaryFileResponse
     {
         abort_unless($request->user(), 401);
-        abort_unless($user->profile_picture && str_starts_with($user->profile_picture, 'user-profile/'), 404);
-        $path = Storage::disk('local')->path($user->profile_picture);
-        abort_unless(is_file($path), 404);
+        $relativePath = str_replace('\\', '/', trim((string) $user->profile_picture));
+        $expectedPrefix = 'user-profile/' . $user->getKey() . '/';
+        abort_unless(str_starts_with($relativePath, $expectedPrefix)
+            && preg_match('#^user-profile/\d+/[^/]+\.(?:jpe?g|png|webp)$#i', $relativePath), 404);
 
-        return response()->file($path, ['Content-Type' => 'image/jpeg', 'X-Content-Type-Options' => 'nosniff', 'Cache-Control' => 'private, max-age=300']);
+        $disk = Storage::disk('local');
+        $directory = realpath($disk->path($expectedPrefix));
+        $path = realpath($disk->path($relativePath));
+        abort_unless($directory && $path && is_file($path)
+            && str_starts_with($path, $directory . DIRECTORY_SEPARATOR), 404);
+
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
+        abort_unless(in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true), 404);
+
+        return response()->file($path, [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
     }
 
     /**

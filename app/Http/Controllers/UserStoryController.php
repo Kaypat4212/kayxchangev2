@@ -76,11 +76,18 @@ class UserStoryController extends Controller
         $isLive = $story->status === 'approved' && $story->expires_at?->isFuture();
         $isReviewItem = in_array($story->status, ['pending', 'rejected'], true);
         abort_unless($isLive || (($isAdmin || $isOwner) && $isReviewItem), 404);
-        $path = Storage::disk('local')->path($story->image_path);
-        abort_unless(is_file($path), 404);
+        $relative = str_replace('\\', '/', trim((string) $story->image_path));
+        abort_unless(preg_match('#^user-stories/[A-Za-z0-9_-]+\.jpg$#i', $relative), 404);
+        $disk = Storage::disk('local');
+        $root = realpath($disk->path('user-stories'));
+        $path = realpath($disk->path($relative));
+        abort_unless($root && $path && is_file($path)
+            && str_starts_with($path, $root . DIRECTORY_SEPARATOR), 404);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($path);
+        abort_unless($mime === 'image/jpeg', 404);
 
         return response()->file($path, [
-            'Content-Type' => 'image/jpeg',
+            'Content-Type' => $mime,
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=300',
         ]);

@@ -10,7 +10,7 @@
 <style>
 .admin-profile-page{max-width:1100px;margin-inline:auto;padding:1.5rem;color:var(--bs-body-color)}
 .admin-profile-hero{position:relative;overflow:hidden;border:1px solid rgba(148,163,184,.2);border-radius:24px;padding:clamp(1.25rem,3vw,2.25rem);margin-bottom:1.4rem;background:radial-gradient(ellipse at 92% 0,rgba(37,211,102,.15),transparent 38%),linear-gradient(135deg,rgba(15,23,42,.96),rgba(17,31,40,.96));color:#f8fafc;box-shadow:0 18px 55px rgba(2,8,23,.18)}
-.admin-profile-hero-row{display:flex;align-items:center;gap:1rem}.admin-profile-avatar{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#25d366,#14a44d);color:#07150c;font-weight:900;font-size:1.55rem;box-shadow:0 8px 24px rgba(37,211,102,.2)}
+.admin-profile-hero-row{display:flex;align-items:center;gap:1rem}.admin-profile-avatar{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#25d366,#14a44d);color:#07150c;font-weight:900;font-size:1.55rem;box-shadow:0 8px 24px rgba(37,211,102,.2);overflow:hidden;flex:0 0 auto}.admin-profile-avatar img{width:100%;height:100%;object-fit:cover;display:block}.admin-profile-photo{max-width:720px;margin:0 0 1.3rem;border-radius:16px}.admin-profile-photo .card-body{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.admin-profile-photo form{display:flex;gap:9px;align-items:center;flex:1;min-width:min(100%,320px)}.admin-profile-photo input[type=file]{min-width:0;flex:1}
 .admin-profile-eyebrow{color:#7ee6a3;font-size:.72rem;font-weight:800;letter-spacing:.14em;margin-bottom:.3rem}.admin-profile-heading{color:#fff;font-weight:800;letter-spacing:-.03em;margin:0}.admin-profile-subtitle{color:#afbdc8;margin:.35rem 0 0;font-size:.92rem}
 .admin-profile-card{border:1px solid rgba(148,163,184,.2)!important;border-radius:19px!important;overflow:hidden;box-shadow:0 12px 38px rgba(2,8,23,.08)!important}.admin-profile-card>.card-header{padding:1.15rem 1.35rem!important;border-bottom:1px solid rgba(148,163,184,.14)!important}.admin-profile-card>.card-body{padding:clamp(1rem,3vw,1.7rem)!important}
 .admin-profile-tabs{gap:.45rem;border:0!important;overflow-x:auto;flex-wrap:nowrap;padding:.2rem}.admin-profile-tabs .nav-link{white-space:nowrap;border:1px solid rgba(148,163,184,.22)!important;border-radius:12px!important;color:var(--bs-secondary-color);font-weight:700;padding:.72rem 1rem}.admin-profile-tabs .nav-link.active{background:#10271a!important;border-color:rgba(37,211,102,.45)!important;color:#40d978!important}
@@ -22,7 +22,7 @@
     <div class="admin-profile-hero">
       <div class="admin-profile-hero-row">
         <div class="admin-profile-avatar">
-            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+            @if($admin->profilePhotoUrl())<img src="{{ $admin->profilePhotoUrl() }}" alt="Admin profile photo">@else{{ strtoupper(substr($admin->name, 0, 1)) }}@endif
         </div>
         <div>
             <div class="admin-profile-eyebrow">ACCOUNT SECURITY</div>
@@ -31,6 +31,19 @@
         </div>
       </div>
     </div>
+
+    <section class="card admin-profile-card admin-profile-photo border-0 shadow-sm" aria-label="Admin profile photo">
+        <div class="card-body">
+            <div><div class="fw-bold">Profile photo</div><div class="text-muted small">Upload a JPG, PNG, or WebP image up to 3 MB.</div></div>
+            <form method="POST" action="{{ route('profile.photo.update') }}" enctype="multipart/form-data">
+                @csrf
+                <input class="form-control @error('profile_photo') is-invalid @enderror" type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp" required aria-label="Choose a profile photo">
+                <button class="btn btn-success fw-bold" type="submit">Save photo</button>
+            </form>
+            @error('profile_photo')<div class="invalid-feedback d-block w-100">{{ $message }}</div>@enderror
+            @if(session('status') === 'profile-photo-updated')<div class="text-success small w-100" role="status">Profile photo updated.</div>@endif
+        </div>
+    </section>
 
     {{-- Tab Nav --}}
     <ul class="nav nav-tabs admin-profile-tabs mb-4" id="profileTabs" role="tablist">

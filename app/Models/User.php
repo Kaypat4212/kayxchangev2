@@ -61,6 +61,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyContract
     use HasApiTokens, HasFactory, Notifiable, MustVerifyEmailTrait;
     use PasskeyMethods;
 
+    /** Return a cache-busted, authenticated URL for the user's private profile photo. */
+    public function profilePhotoUrl(): ?string
+    {
+        $path = str_replace('\\', '/', trim((string) $this->profile_picture));
+        if (! preg_match('#^user-profile/' . preg_quote((string) $this->getKey(), '#') . '/[^/]+\.(?:jpe?g|png|webp)$#i', $path)) {
+            return null;
+        }
+
+        $version = substr(hash('sha256', $path . '|' . (string) $this->updated_at), 0, 16);
+        return route('profile.photo', $this) . '?v=' . $version;
+    }
+
     public function portfolioHoldings()
     {
         return $this->hasMany(PortfolioHolding::class);

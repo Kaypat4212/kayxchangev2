@@ -159,7 +159,7 @@
         </div>
         @php
             $proofExt = strtolower(pathinfo($trade->proof, PATHINFO_EXTENSION));
-            $proofUrl = route('storage.file', $trade->proof);
+            $proofUrl = route('sell.proof', $trade->id);
         @endphp
         <div class="kx-proof-box">
             @if(in_array($proofExt, ['jpg','jpeg','png','webp','gif']))

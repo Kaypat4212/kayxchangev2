@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Models\AdminSetting;
 use App\Services\SafeImageUpload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -84,6 +86,7 @@ class AdminBlogController extends Controller
             'sourceLabel' => $sourceLabel,
             'newCount' => count(array_filter($articles, fn (array $article) => !$article['exists'])),
             'availablePacks' => $this->availableDraftPacks(),
+            'openAiImageKeyConfigured' => (bool) AdminSetting::getSetting('openai_api_key'),
         ]);
     }
 
@@ -95,11 +98,38 @@ class AdminBlogController extends Controller
         }
 
         $articles = $this->parseDraftPack($markdown);
+        $selectedCoverIndices = $request->input('generate_cover_indices', []);
+        if (!is_array($selectedCoverIndices) || count($selectedCoverIndices) > 2) {
+            throw ValidationException::withMessages(['generate_cover_indices' => 'Choose no more than two covers per import to control image usage.']);
+        }
+        foreach ($selectedCoverIndices as $index) {
+            if (!is_string($index) && !is_int($index)) {
+                throw ValidationException::withMessages(['generate_cover_indices' => 'One of the selected cover articles is invalid. Preview the pack again.']);
+            }
+            if (!preg_match('/^\d+$/', (string) $index) || (int) $index >= count($articles)) {
+                throw ValidationException::withMessages(['generate_cover_indices' => 'One of the selected cover articles is invalid. Preview the pack again.']);
+            }
+        }
+        $apiKey = AdminSetting::getSetting('openai_api_key');
+        if ($selectedCoverIndices && !$apiKey) {
+            throw ValidationException::withMessages(['generate_cover_indices' => 'Add the OpenAI API key in Admin Settings → AI before generating covers.']);
+        }
+
+        $generatedCovers = [];
+        $coverWarnings = [];
+        foreach (array_unique(array_map('intval', $selectedCoverIndices)) as $index) {
+            try {
+                $generatedCovers[$index] = $this->generateDraftCover($articles[$index], (string) $apiKey);
+            } catch (\Throwable $exception) {
+                report($exception);
+                $coverWarnings[] = 'Cover generation failed for “' . $articles[$index]['title'] . '”; the text draft was imported without a cover.';
+            }
+        }
         $created = 0;
         $skipped = 0;
 
-        DB::transaction(function () use ($articles, &$created, &$skipped) {
-            foreach ($articles as $article) {
+        DB::transaction(function () use ($articles, $generatedCovers, &$created, &$skipped) {
+            foreach ($articles as $index => $article) {
                 $duplicate = BlogPost::query()
                     ->whereRaw('LOWER(title) = ?', [Str::lower($article['title'])])
                     ->exists();
@@ -114,6 +144,7 @@ class AdminBlogController extends Controller
                     'category' => $article['category'],
                     'excerpt' => $article['excerpt'],
                     'content' => $article['content'],
+                    'cover_image' => $generatedCovers[$index] ?? null,
                     'is_published' => false,
                     'published_at' => null,
                 ]);
@@ -127,8 +158,32 @@ class AdminBlogController extends Controller
         if ($skipped > 0) {
             $message .= " {$skipped} duplicate(s) were skipped.";
         }
+        if ($coverWarnings) $message .= ' ' . implode(' ', $coverWarnings);
 
         return redirect()->route('admin.blog.index')->with('success', $message);
+    }
+
+    private function generateDraftCover(array $article, string $apiKey): string
+    {
+        $prompt = "Create a photorealistic editorial image for a KayXchange crypto education blog article. Topic: {$article['title']}. Context: {$article['excerpt']}. Scene should be directly relevant to that topic and look like a genuine financial technology newsroom photograph, with natural lighting, restrained KayXchange dark green and lime accent colors, clean composition, no text, no logos, no charts with readable numbers, no coins used as generic decoration, no promises of profit. Landscape crop suitable for a blog cover.";
+        $response = Http::withToken($apiKey)->acceptJson()->timeout(90)->post('https://api.openai.com/v1/images/generations', [
+            'model' => 'gpt-image-2.6-flare',
+            'prompt' => $prompt,
+            'n' => 1,
+            'size' => '1536x1024',
+            'quality' => 'low',
+            'output_format' => 'jpeg',
+            'output_compression' => 78,
+        ]);
+        if (!$response->successful()) {
+            throw new \RuntimeException('Image API returned HTTP ' . $response->status());
+        }
+        $encoded = $response->json('data.0.b64_json');
+        $bytes = is_string($encoded) ? base64_decode($encoded, true) : false;
+        if (!is_string($bytes) || $bytes === '' || strlen($bytes) > 20 * 1024 * 1024) {
+            throw new \RuntimeException('Image API returned an invalid or oversized image.');
+        }
+        return app(SafeImageUpload::class)->storeJpegBytes($bytes, 'blog-covers', 82, 'public');
     }
 
     private function parseDraftPack(string $markdown): array

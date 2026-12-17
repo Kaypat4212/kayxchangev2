@@ -386,12 +386,12 @@
                     <div class="kx-story-avatar-stack">
                     @if($myLiveStory)
                     <button class="kx-story-ring kx-story-own-ring kx-story-open" type="button" data-story-src="{{ route('stories.image', $myLiveStory) }}" data-story-owner="{{ Auth::user()->name }}" data-story-caption="{{ $myLiveStory->caption ?? '' }}" aria-label="View your live story">
-                        @if(Auth::user()->profile_picture && str_starts_with(Auth::user()->profile_picture, 'user-profile/'))<img class="kx-story-own-avatar" src="{{ route('profile.photo', Auth::user()) }}" alt="">@else<span class="kx-story-own-fallback" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>@endif
+                        @if(Auth::user()->profilePhotoUrl())<img class="kx-story-own-avatar" src="{{ Auth::user()->profilePhotoUrl() }}" alt="">@else<span class="kx-story-own-fallback" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>@endif
                     </button>
                     <button class="kx-story-add-badge" type="button" id="storyCreateButton" aria-label="Add another story"><i class="bi bi-plus-lg"></i></button>
                     @else
                     <button class="kx-story-ring kx-story-own-ring is-new" type="button" id="storyCreateButton" aria-label="Add to your story">
-                        @if(Auth::user()->profile_picture && str_starts_with(Auth::user()->profile_picture, 'user-profile/'))<img class="kx-story-own-avatar" src="{{ route('profile.photo', Auth::user()) }}" alt="">@else<span class="kx-story-own-fallback" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>@endif
+                        @if(Auth::user()->profilePhotoUrl())<img class="kx-story-own-avatar" src="{{ Auth::user()->profilePhotoUrl() }}" alt="">@else<span class="kx-story-own-fallback" aria-hidden="true">{{ strtoupper(substr(Auth::user()->name, 0, 1)) }}</span>@endif
                         <span class="kx-story-add-badge" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
                     </button>
                     @endif

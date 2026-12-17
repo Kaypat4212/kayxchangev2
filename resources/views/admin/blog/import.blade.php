@@ -62,10 +62,12 @@
             </div>
             <div class="alert alert-info rounded-0 mb-0 border-0 d-flex gap-2 align-items-start">
                 <i class="bi bi-info-circle mt-1"></i>
-                <div>New posts will be saved as drafts. Titles already in your blog will be skipped. Source links are included in article content; cover images can be added in the editor.</div>
+                <div>New posts will be saved as drafts. Titles already in your blog will be skipped. You can generate up to two topic-matched cover images per import at low quality using the OpenAI key saved in Admin Settings → AI. Image API usage is billed separately from ChatGPT.</div>
             </div>
+            <form method="POST" action="{{ route('admin.blog.import.save') }}">
+            @csrf
             <div class="list-group list-group-flush">
-                @foreach($articles as $article)
+                @foreach($articles as $articleIndex => $article)
                     <article class="blog-import-article list-group-item p-3 p-md-4">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                             <span class="badge text-bg-secondary">{{ $article['category'] }}</span>
@@ -77,16 +79,20 @@
                         </div>
                         <h3 class="h6 fw-bold mb-2">{{ $article['title'] }}</h3>
                         <p class="text-muted mb-0">{{ $article['excerpt'] }}</p>
+                        @unless($article['exists'])
+                            <label class="form-check mt-3 mb-0">
+                                <input class="form-check-input" type="checkbox" name="generate_cover_indices[]" value="{{ $articleIndex }}" @disabled(empty($openAiImageKeyConfigured))>
+                                <span class="form-check-label small">Generate a low-quality GPT cover image for this article</span>
+                            </label>
+                        @endunless
                     </article>
                 @endforeach
             </div>
             <div class="card-body d-flex flex-wrap gap-2 justify-content-between border-top">
                 <a href="{{ route('admin.blog.index') }}" class="btn btn-outline-secondary">Back to posts</a>
-                <form method="POST" action="{{ route('admin.blog.import.save') }}">
-                    @csrf
-                    <button type="submit" class="btn btn-success" @disabled($newCount === 0)><i class="bi bi-file-earmark-check me-1"></i>Import {{ $newCount }} new draft(s)</button>
-                </form>
+                <button type="submit" class="btn btn-success" @disabled($newCount === 0)><i class="bi bi-file-earmark-check me-1"></i>Import {{ $newCount }} new draft(s)</button>
             </div>
+            </form>
         </section>
     @else
         <section class="mb-4">

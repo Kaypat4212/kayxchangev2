@@ -6,11 +6,13 @@ use App\Models\AdminSetting;
 use App\Models\AiChatMessage;
 use App\Models\AiSupportTicket;
 use App\Models\CryptoRate;
+use App\Models\EmailSetting;
 use App\Models\GiftCardRate;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class AiChatController extends Controller
@@ -636,7 +638,7 @@ class AiChatController extends Controller
     private function createSupportTicket(User $user, string $sessionId, string $question, string $context, ?string $aiReply = null): string
     {
         try {
-            [$ticket, $created] = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $sessionId, $question, $context) {
+            [$ticket, $created, $shouldNotifyAdmin] = \Illuminate\Support\Facades\DB::transaction(function () use ($user, $sessionId, $question, $context) {
                 // Serialize support escalations per account so repeated chatbot
                 // retries cannot create a stack of simultaneous open tickets.
                 \App\Models\User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
@@ -652,7 +654,7 @@ class AiChatController extends Controller
                         $ticket->context = mb_substr(trim($existingContext . "\n\n--- Latest conversation context ---\n" . $context), -30000);
                         $ticket->save();
                     }
-                    return [$ticket, false];
+                    return [$ticket, false, !$isRecentDuplicate];
                 }
 
                 return [AiSupportTicket::create([
@@ -661,9 +663,12 @@ class AiChatController extends Controller
                     'question' => $question,
                     'context' => $context,
                     'status' => 'open',
-                ]), true];
+                ]), true, true];
             });
-            if ($created) $this->notifyAdminTelegram($user, $question);
+            if ($shouldNotifyAdmin) {
+                $this->notifyAdminTelegram($user, $question, $ticket->id);
+                $this->notifyAdminEmail($user, $question, $ticket->id);
+            }
         } catch (\Throwable $e) {
             Log::error('Support ticket creation failed: ' . $e->getMessage());
         }
@@ -683,19 +688,51 @@ class AiChatController extends Controller
         return "**Reply from KayXchange Support:**\n\n{$ticket->admin_reply}\n\n_- KayXchange Team_";
     }
 
-    private function notifyAdminTelegram(User $user, string $question): void
+    private function notifyAdminTelegram(User $user, string $question, int $ticketId): void
     {
         try {
             $token  = AdminSetting::getSetting('telegram_token') ?: env('KAYXCHANGE_TELEGRAM_BOT_TOKEN');
             $chatId = AdminSetting::getSetting('telegram_owner_chat_id') ?: env('TELEGRAM_CHAT_ID') ?: env('KAYXCHANGE_TELEGRAM_CHAT_ID');
             if (! $token || ! $chatId) return;
-            Http::post("https://api.telegram.org/bot{$token}/sendMessage", [
+            $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            $response = Http::timeout(10)->post("https://api.telegram.org/bot{$token}/sendMessage", [
                 'chat_id'    => $chatId,
-                'text'       => "*KayBot Support Ticket*\n\nUser: {$user->name} (#{$user->id})\nEmail: {$user->email}\nQuestion:\n_{$question}_\n\nAdmin reply: " . url('/admin/kaybot/tickets'),
-                'parse_mode' => 'Markdown',
+                'text'       => "<b>KayBot · Agent requested</b>\n\n<b>Ticket:</b> #{$ticketId}\n<b>User:</b> {$escape((string) $user->name)} (#{$user->id})\n<b>Email:</b> {$escape((string) $user->email)}\n<b>Message:</b> {$escape(Str::limit($question, 2500))}\n\n<a href=\"" . e(url('/admin/kaybot/tickets')) . "\">Open support inbox</a>",
+                'parse_mode' => 'HTML',
+                'link_preview_options' => ['is_disabled' => true],
             ]);
+            if (!$response->successful() || !$response->json('ok')) {
+                Log::warning('KayBot Telegram agent alert was rejected', ['ticket_id' => $ticketId, 'status' => $response->status()]);
+            }
         } catch (\Throwable $e) {
-            Log::warning('KayBot Telegram notify: ' . $e->getMessage());
+            Log::warning('KayBot Telegram agent alert failed', ['ticket_id' => $ticketId, 'error' => $e->getMessage()]);
+        }
+    }
+
+    private function notifyAdminEmail(User $user, string $question, int $ticketId): void
+    {
+        try {
+            $settings = EmailSetting::query()->first();
+            $supportEmail = trim((string) ($settings?->support_email ?: $settings?->security_email ?: config('app.support_email')));
+            if ($supportEmail === '') return;
+            if ($settings && $settings->mail_host) {
+                config([
+                    'mail.default' => $settings->mail_mailer ?: 'smtp',
+                    'mail.mailers.smtp.host' => $settings->mail_host,
+                    'mail.mailers.smtp.port' => $settings->mail_port,
+                    'mail.mailers.smtp.username' => $settings->mail_username,
+                    'mail.mailers.smtp.password' => $settings->mail_password ? decrypt($settings->mail_password) : null,
+                    'mail.mailers.smtp.encryption' => $settings->mail_encryption ?: null,
+                    'mail.from.address' => $settings->mail_from_address,
+                    'mail.from.name' => $settings->mail_from_name ?: config('app.name'),
+                ]);
+            }
+            Mail::raw(
+                "A user asked to speak with a KayBot agent.\n\nTicket: #{$ticketId}\nUser: {$user->name} (#{$user->id})\nEmail: {$user->email}\n\nMessage:\n{$question}\n\nReview and reply: " . url('/admin/kaybot/tickets'),
+                fn ($message) => $message->to($supportEmail)->subject("[KayXchange] KayBot agent requested · Ticket #{$ticketId}")
+            );
+        } catch (\Throwable $e) {
+            Log::warning('KayBot email agent alert failed', ['ticket_id' => $ticketId, 'error' => $e->getMessage()]);
         }
     }
 

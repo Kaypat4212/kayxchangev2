@@ -94,18 +94,6 @@ Route::get('/app/android.apk', function () {
     return response()->download($apk, 'Tradewithkay.apk', ['Content-Type' => 'application/vnd.android.package-archive']);
 })->name('app.android.download');
 
-// Secure file serving — serves files from storage/app/public without requiring a symlink
-Route::get('/file/{path}', function (string $path) {
-    /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
-    $disk = \Illuminate\Support\Facades\Storage::disk('public');
-    // Prevent directory traversal
-    $path = ltrim($path, '/');
-    if (!$disk->exists($path)) {
-        abort(404);
-    }
-    return $disk->response($path);
-})->where('path', '.*')->name('storage.file');
-
 // Public Blog Routes
 Route::get('/blog', [\App\Http\Controllers\BlogController::class, 'index'])->name('blog.index');
 Route::get('/blog/{slug}/cover', [\App\Http\Controllers\BlogController::class, 'cover'])->where('slug', '[A-Za-z0-9-]+')->name('blog.cover');
@@ -114,6 +102,7 @@ Route::get('/offline', fn() => view('offline'))->name('offline');
 Route::get('/privacy', fn() => view('privacy'))->name('privacy');
 Route::get('/terms', fn() => view('terms'))->name('terms');
 Route::get('/status', [\App\Http\Controllers\ServiceStatusController::class, 'index'])->name('service.status');
+Route::get('/gift-cards/artwork/{rate}', [\App\Http\Controllers\GiftCardArtworkController::class, 'show'])->whereNumber('rate')->name('gift-cards.artwork');
 
 // Member-only community forum. All user-generated content stays escaped in the views.
 Route::middleware(['auth', 'verified_or_backdoor'])->prefix('forum')->name('forum.')->group(function () {
@@ -270,6 +259,26 @@ use App\Http\Controllers\Admin\AdminBackupController;
 use App\Http\Controllers\Admin\AdminProfileController;
 
 Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
+    // Private user proofs and identity uploads are served only to authenticated admins.
+    Route::get('file/{path}', function (string $path) {
+        $path = str_replace('\\', '/', ltrim($path, '/'));
+        abort_unless($path !== '' && ! str_contains($path, '..'), 404);
+
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $root = realpath($disk->path(''));
+        $file = realpath($disk->path($path));
+        abort_unless($root && $file && is_file($file)
+            && str_starts_with($file, $root . DIRECTORY_SEPARATOR), 404);
+
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($file);
+        abort_unless(str_starts_with((string) $mime, 'image/') || $mime === 'application/pdf', 404);
+
+        return response()->file($file, [
+            'Content-Type' => $mime,
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    })->where('path', '.*')->name('storage.file');
     Route::get('navigation', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'index'])->name('admin.navigation.index');
     Route::post('navigation', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'store'])->middleware('throttle:20,1')->name('admin.navigation.store');
     Route::put('navigation/{platformNavLink}', [\App\Http\Controllers\Admin\AdminNavigationController::class, 'update'])->whereNumber('platformNavLink')->middleware('throttle:20,1')->name('admin.navigation.update');
@@ -690,6 +699,7 @@ Route::post('/admin/2fa-challenge', [AdminController::class, 'verify2faChallenge
 // Authenticated and Verified Routes
 // User AI Route
 Route::middleware(['auth', 'verified_or_backdoor'])->group(function () {
+    Route::get('/sell/trades/{trade}/proof', [SellController::class, 'proof'])->whereNumber('trade')->name('sell.proof');
     Route::get('/gift-cards', [GiftCardController::class, 'index'])->name('gift-cards.index');
     Route::post('/gift-cards/orders', [GiftCardController::class, 'store'])->middleware('throttle:5,1')->name('gift-cards.orders.store');
     Route::post('/gift-cards/sales', [GiftCardController::class, 'storeSale'])->middleware('throttle:5,1')->name('gift-cards.sales.store');
