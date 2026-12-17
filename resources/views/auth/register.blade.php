@@ -145,7 +145,7 @@
           <li><i class="bi bi-clock-fill"></i>Set up your account in under 2 minutes</li>
           <li><i class="bi bi-lightning-charge-fill"></i>Instant NGN bank settlements</li>
           <li><i class="bi bi-percent"></i>Best rates — BTC, ETH, USDT &amp; more</li>
-          <li><i class="bi bi-person-check-fill"></i>No KYC required to start trading</li>
+          <li><i class="bi bi-person-check-fill"></i>Simple signup; verification may apply to some features</li>
         </ul>
         <div class="lx-left-coins">
           <span class="lx-coin-pill"><span class="lx-ci lx-ci-btc">&#8383;</span>Bitcoin</span>

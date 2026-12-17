@@ -152,7 +152,7 @@
           <li><i class="bi bi-lightning-charge-fill"></i>Instant NGN settlements</li>
           <li><i class="bi bi-graph-up-arrow"></i>Live crypto rates — BTC, ETH, USDT &amp; more</li>
           <li><i class="bi bi-headset"></i>24/7 customer support</li>
-          <li><i class="bi bi-person-check-fill"></i>No KYC required to start</li>
+          <li><i class="bi bi-person-check-fill"></i>Quick account access with verification when needed</li>
         </ul>
         <div class="lx-left-coins">
           <span class="lx-coin-pill"><span class="lx-ci lx-ci-btc">&#8383;</span>Bitcoin</span>

@@ -741,63 +741,6 @@
     .kx-h-stat { display: flex; flex-direction: column; }
     .kx-h-snum { font-size: 1.55rem; font-weight: 800; color: #00cc00; line-height: 1; }
 
-    /* ── KYC Glitch Text ─────────────────────────────────── */
-    .kx-kyc-glitch {
-        position: relative;
-        display: inline-block;
-        color: #00cc00;
-        font-size: 1.55rem;
-        font-weight: 800;
-        line-height: 1;
-        white-space: nowrap;
-    }
-    .kx-kyc-glitch::before,
-    .kx-kyc-glitch::after {
-        content: attr(data-text);
-        position: absolute;
-        top: 0; left: 0;
-        width: 100%; height: 100%;
-        font-size: inherit;
-        font-weight: inherit;
-        line-height: inherit;
-        white-space: nowrap;
-        overflow: hidden;
-        clip-path: inset(0 100% 0 0);
-    }
-    .kx-kyc-glitch::before {
-        color: #ff2d78;
-        animation: kxGlitchTop 3.5s infinite;
-        clip-path: polygon(0 0, 100% 0, 100% 33%, 0 33%);
-    }
-    .kx-kyc-glitch::after {
-        color: #00e5ff;
-        animation: kxGlitchBot 3.5s infinite;
-        clip-path: polygon(0 67%, 100% 67%, 100% 100%, 0 100%);
-    }
-    @keyframes kxGlitchTop {
-        0%,85%,100% { transform: none; opacity: 0; }
-        87%  { transform: translate(-3px, -1px); opacity: .7; }
-        89%  { transform: translate(3px, 1px);  opacity: .7; }
-        91%  { transform: translate(-2px, 0);   opacity: .7; }
-        93%  { transform: none;                 opacity: 0; }
-    }
-    @keyframes kxGlitchBot {
-        0%,85%,100% { transform: none; opacity: 0; }
-        88%  { transform: translate(3px, 1px);  opacity: .7; }
-        90%  { transform: translate(-3px, -1px);opacity: .7; }
-        92%  { transform: translate(2px, 0);    opacity: .7; }
-        94%  { transform: none;                 opacity: 0; }
-    }
-    @keyframes kxGlitchSwap {
-        0%   { opacity: 1; transform: none; }
-        20%  { opacity: 0; transform: translate(-4px, 0) skewX(-8deg); filter: blur(1px); }
-        40%  { opacity: 0; transform: translate(4px, 0)  skewX(8deg);  filter: blur(1px); }
-        70%  { opacity: .6; transform: translate(-2px,0);  filter: none; }
-        100% { opacity: 1; transform: none; filter: none; }
-    }
-    .kx-kyc-glitching {
-        animation: kxGlitchSwap 0.18s linear forwards !important;
-    }
     .kx-h-slbl { font-size: 0.72rem; color: rgba(255,255,255,0.45); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
     .kx-h-sdiv { width: 1px; height: 36px; background: rgba(255,255,255,0.13); }
     .kx-h-ctas { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 30px; }
@@ -833,18 +776,20 @@
     .kx-h-app-download { margin-left:5px;color:#75e897;font-size:.95rem; }
     .kx-h-trust { display: flex; flex-wrap: wrap; gap: 10px; }
     .kx-h-tbadge {
-        background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09);
-        color: rgba(255,255,255,0.75); font-size: 0.8rem; font-weight: 500;
-        padding: 9px 18px; border-radius: 12px;
-        display: inline-flex; align-items: center; gap: 8px;
-        text-decoration: none; transition: all 0.25s ease;
-        backdrop-filter: blur(8px); position: relative; overflow: hidden;
+        min-width: 0; min-height: 72px; padding: 12px 13px; border-radius: 13px;
+        display: flex; align-items: center; gap: 11px;
+        background: rgba(13,21,16,.92); border: 1px solid rgba(255,255,255,.09);
+        color: #eef4ef; text-decoration: none; transition: border-color .18s ease, transform .18s ease, background .18s ease;
     }
-    .kx-h-tbadge::before { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(255,255,255,0.05),transparent); border-radius:12px; pointer-events:none; }
-    .kx-h-tbadge i { font-size: 0.9rem; }
-    .kx-h-tbadge:hover { background: rgba(0,204,0,0.1); border-color: rgba(0,204,0,0.38); color: #00cc00; text-decoration: none; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,204,0,0.18); }
-    .kx-h-twa { background: rgba(37,211,102,0.08); border-color: rgba(37,211,102,0.3); color: #25d366 !important; }
-    .kx-h-twa:hover { background: rgba(37,211,102,0.16) !important; border-color: rgba(37,211,102,0.55) !important; color: #25d366 !important; box-shadow: 0 8px 24px rgba(37,211,102,0.22) !important; }
+    .kx-h-trust { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 9px; margin-top: 24px; max-width: 760px; }
+    .kx-h-trust-icon { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(66,198,105,.11); color: #75dc91; font-size: 1rem; }
+    .kx-h-trust-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .kx-h-trust-copy strong { font-size: .8rem; line-height: 1.2; font-weight: 750; color: inherit; }
+    .kx-h-trust-copy small { color: #9da9a0; font-size: .67rem; line-height: 1.35; }
+    a.kx-h-tbadge:hover { background: #14231a; border-color: rgba(89,209,124,.42); color: #fff; text-decoration: none; transform: translateY(-2px); }
+    [data-bs-theme="light"] .kx-h-tbadge { background: #fff; border-color: #dce6de; color: #17251b; box-shadow: 0 4px 14px rgba(19,47,27,.04); }
+    [data-bs-theme="light"] .kx-h-trust-copy small { color: #637267; }
+    [data-bs-theme="light"] a.kx-h-tbadge:hover { background: #f6fbf7; }
     /* Right visual */
     .kx-h-visual { display: flex; justify-content: center; align-items: center; position: relative; padding: 30px 20px; }
     .kx-h-card-wrap { position: relative; width: 100%; max-width: 430px; margin: 0 auto; }
@@ -934,7 +879,7 @@
             padding: 12px 8px; border-radius: 14px; min-width: 0;
             background: rgba(0,204,0,0.06); border: 1px solid rgba(0,204,0,0.16);
         }
-        .kx-h-snum, .kx-kyc-glitch { font-size: clamp(1.25rem, 6vw, 1.55rem); }
+        .kx-h-snum { font-size: clamp(1.25rem, 6vw, 1.55rem); }
         .kx-h-slbl { font-size: clamp(0.62rem, 2.7vw, 0.72rem); margin-top: 6px; line-height: 1.2; }
 
         .kx-h-ctas { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr); align-items: stretch; gap: 9px; margin-bottom: 22px; }
@@ -953,13 +898,17 @@
         .kx-h-app-copy small { font-size:.57rem;margin-top:3px; }
         .kx-h-app-download { font-size:.82rem;margin-left:2px; }
 
-        .kx-h-trust { gap: 8px; }
-        .kx-h-tbadge { padding: 7px 11px; font-size: clamp(0.7rem, 3vw, 0.78rem); }
+        .kx-h-trust { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 20px auto 0; }
+        .kx-h-tbadge { min-height: 66px; padding: 10px; gap: 8px; text-align: left; }
+        .kx-h-trust-icon { width: 32px; height: 32px; flex-basis: 32px; }
+        .kx-h-trust-copy strong { font-size: .75rem; }
+        .kx-h-trust-copy small { font-size: .63rem; }
     }
     @media (max-width: 359.98px) {
         .kx-h-stats { gap: 8px; }
         .kx-h-stat { padding: 10px 6px; }
-        .kx-h-tbadge { padding: 6px 9px; }
+        .kx-h-tbadge { padding: 9px 7px; gap: 7px; }
+        .kx-h-trust-icon { width: 29px; height: 29px; flex-basis: 29px; font-size: .9rem; }
     }
     </style>
 
@@ -986,18 +935,18 @@
                 <div class="col-lg-6">
                     <div class="kx-h-badge kx-hero-anim-1">
                         <span class="kx-h-dot"></span>
-                        Nigeria's Premier Crypto Exchange
+                        KayXchange · Crypto to naira
                     </div>
                     <h1 class="kx-h-title kx-hero-anim-2">
-                        Trade Crypto<br>
-                        <span class="kx-h-grad">Instantly</span> &amp; Securely
+                        Crypto to naira,<br>
+                        <span class="kx-h-grad">made simple.</span>
                     </h1>
                     <div class="kx-sabi-lockup kx-hero-anim-3" aria-label="For traders wey sabi. Rates around one thousand four hundred Naira and above per US dollar.">
                         <span class="kx-sabi-wordmark">For traders <em>wey sabi.</em></span>
                         <span class="kx-sabi-rate"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i><strong>₦1,400+ / $1</strong><small>indicative platform rate</small></span>
                     </div>
                     <p class="kx-h-sub kx-hero-anim-3">
-                        Buy, sell &amp; exchange BTC, USDT, ETH, LTC and XRP to NGN at the best rates. Fast settlements, zero hidden fees, 24/7 support.
+                        Buy or sell crypto with clear Naira quotes, a guided process, and a real support team when you need help.
                     </p>
                     <!-- Stats -->
                     <div class="kx-h-stats kx-hero-anim-4">
@@ -1017,10 +966,8 @@
                         </div>
                         <div class="kx-h-sdiv"></div>
                         <div class="kx-h-stat">
-                            <span class="kx-h-snum">
-                                <span class="kx-kyc-glitch" id="kycGlitch" data-text="No KYC">No KYC</span>
-                            </span>
-                            <span class="kx-h-slbl">Required</span>
+                            <span class="kx-h-snum">Simple signup</span>
+                            <span class="kx-h-slbl">KYC only when needed</span>
                         </div>
                     </div>
                     <!-- CTAs -->
@@ -1048,15 +995,22 @@
                         </a>
                     </div>
                     <!-- Trust badges -->
-                    <div class="kx-h-trust kx-hero-anim-5">
-                        <span class="kx-h-tbadge"><i class="bi bi-shield-check-fill" style="color:#00cc00"></i>Secure</span>
-                        <span class="kx-h-tbadge"><i class="bi bi-lightning-charge-fill" style="color:#fbbf24"></i>Instant</span>
-                        <span class="kx-h-tbadge"><i class="bi bi-star-fill" style="color:#f59e0b"></i>Best Rates</span>
-                        <a href="https://wa.me/+2349016740523" class="kx-h-tbadge kx-h-twa" target="_blank" rel="noopener">
-                            <i class="bi bi-whatsapp"></i>Quick Trade
+                    <div class="kx-h-trust kx-hero-anim-5" aria-label="KayXchange trading benefits">
+                        <div class="kx-h-tbadge">
+                            <span class="kx-h-trust-icon"><i class="bi bi-shield-lock" aria-hidden="true"></i></span>
+                            <span class="kx-h-trust-copy"><strong>Secure</strong><small>PIN-protected trade actions</small></span>
+                        </div>
+                        <a href="{{ url('/rate') }}" class="kx-h-tbadge">
+                            <span class="kx-h-trust-icon"><i class="bi bi-lightning-charge" aria-hidden="true"></i></span>
+                            <span class="kx-h-trust-copy"><strong>Instant</strong><small>See your quote before you trade</small></span>
                         </a>
                         <a href="{{ url('/rate') }}" class="kx-h-tbadge">
-                            <i class="bi bi-graph-up-arrow" style="color:#00cc00"></i>Check Rates
+                            <span class="kx-h-trust-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+                            <span class="kx-h-trust-copy"><strong>Best Rates</strong><small>Clear rates and fees upfront</small></span>
+                        </a>
+                        <a href="https://wa.me/2349016740523" class="kx-h-tbadge" target="_blank" rel="noopener">
+                            <span class="kx-h-trust-icon"><i class="bi bi-whatsapp" aria-hidden="true"></i></span>
+                            <span class="kx-h-trust-copy"><strong>Quick Trade</strong><small>Chat with our support team</small></span>
                         </a>
                     </div>
                 </div>
@@ -1821,7 +1775,7 @@
                     <div class="kx-card kx-how-step">
                         <div class="kx-how-num">1</div>
                         <h4 class="kx-how-t">Create Your Account</h4>
-                        <p class="kx-how-d">Sign up in minutes — no KYC required. Just your email and a secure password.</p>
+        <p class="kx-how-d">Create an account with your email and a secure password. Identity checks may be needed for some features or limits.</p>
                     </div>
                 </div>
                 <div class="col-md-4 col-sm-12">
@@ -2230,31 +2184,6 @@
         }
     });
 
-    // ── KYC glitch cycling text ────────────────────────────
-    (function() {
-        const el = document.getElementById('kycGlitch');
-        if (!el) return;
-        const phrases = [
-            'No KYC',
-            'Easy Sign-Up',
-            'No KYC',
-            'Minimal Docs',
-            'No KYC',
-            'Simple KYC',
-        ];
-        let i = 0;
-        function glitchSwap() {
-            // Trigger glitch flicker
-            el.classList.add('kx-kyc-glitching');
-            setTimeout(function() {
-                i = (i + 1) % phrases.length;
-                el.setAttribute('data-text', phrases[i]);
-                el.textContent = phrases[i];
-                el.classList.remove('kx-kyc-glitching');
-            }, 180);
-        }
-        setInterval(glitchSwap, 2800);
-    })();
     </script>
 
 @endsection
