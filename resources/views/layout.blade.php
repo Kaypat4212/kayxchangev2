@@ -187,7 +187,7 @@
             </button>
             <div class="kx-bnav-more-menu" id="kxMobileMoreMenu" role="menu" hidden>
                 <a role="menuitem" href="{{ route('notifications.index') }}"><i class="bi bi-bell"></i><span>Notifications</span></a>
-                @if(\\App\\Models\\AdminSetting::getSetting('ai_chatbot_enabled', '1') !== '0')
+                @if(\App\Models\AdminSetting::getSetting('ai_chatbot_enabled', '1') !== '0')
                 <button id="kxMobileMoreKaybotAction" type="button" class="kx-kaybot-bottom-menu-launch" role="menuitem" onclick="kaybotToggle()"><i class="bi bi-robot"></i><span>Open KayBot</span></button>
                 @endif
                 <a role="menuitem" href="{{ route('wallet.send') }}"><i class="bi bi-send"></i><span>Send crypto</span></a>
