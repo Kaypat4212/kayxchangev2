@@ -189,8 +189,12 @@
 
             @if($walletAddress && $walletAddress !== 'N/A')
             <div class="kx-barcode mt-3">
-                <canvas id="sellAddressQr" aria-label="QR code containing the {{ $coin }} receiving address"></canvas>
-                <p class="mt-2" style="font-size:.78rem;color:var(--kx-muted)">Scan QR to send {{ $coin }}</p>
+                @if(!empty($walletQrDataUri))
+                    <img src="{{ $walletQrDataUri }}" width="220" height="220" alt="QR code containing the exact {{ strtoupper($coin) }} receiving address" decoding="sync">
+                    <p class="mt-2" style="font-size:.78rem;color:var(--kx-muted)">Scan with a wallet that supports {{ strtoupper($coin) }} on {{ strtoupper((string) $network) }}. Verify the network before sending.</p>
+                @else
+                    <p class="small text-warning mb-0">QR preview is unavailable. Copy the receiving address above to continue.</p>
+                @endif
             </div>
             @endif
         </div>
@@ -357,15 +361,4 @@ function showToast(msg, type='err') {
 </script>
 @endpush
 @endif
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js" defer></script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const canvas = document.getElementById('sellAddressQr');
-    if (!canvas) return;
-    if (!window.QRCode || typeof window.QRCode.toCanvas !== 'function') return;
-    window.QRCode.toCanvas(canvas, @json($walletAddress), { width: 220, margin: 2, color: { dark: '#101820', light: '#ffffff' } }, function (error) {
-        if (error) canvas.replaceWith(Object.assign(document.createElement('p'), { className: 'small text-warning', textContent: 'QR unavailable. You can still copy the address above.' }));
-    });
-});
-</script>
 

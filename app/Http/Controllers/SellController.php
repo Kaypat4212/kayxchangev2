@@ -433,10 +433,11 @@ class SellController extends Controller
         if ($walletAddress === '') return redirect()->route('sell.step1')->with('error', 'The receiving address is unavailable. Please start again.');
         $providerPayAmount = $sellSession['provider_pay_amount'] ?? null;
         $providerPayCurrency = $sellSession['provider_pay_currency'] ?? null;
+        $walletQrDataUri = \App\Services\WalletAddressQr::dataUri($walletAddress);
         $proofPath = Session::get('sell.proof');
         $proofUrl = $proofPath ? asset('storage/' . $proofPath) : null;
 
-        return view('sell.step2', compact('coin', 'amountInUsd', 'nairaAmount', 'walletAddress', 'proofUrl', 'automaticAddress', 'providerPayAmount', 'providerPayCurrency'));
+        return view('sell.step2', compact('coin', 'amountInUsd', 'nairaAmount', 'walletAddress', 'walletQrDataUri', 'proofUrl', 'automaticAddress', 'providerPayAmount', 'providerPayCurrency'));
     }
 
     /**
@@ -819,7 +820,8 @@ class SellController extends Controller
         $walletAddress = !$networkValid
             ? null
             : ($storedAddress !== '' && strtoupper($storedAddress) !== 'N/A' ? $storedAddress : app(\App\Services\CryptoDepositConfiguration::class)->fallbackAddress($coin, $network));
-        return view('sell.payment', compact('trade', 'walletAddress', 'network', 'networkValid'));
+        $walletQrDataUri = $walletAddress ? \App\Services\WalletAddressQr::dataUri($walletAddress) : null;
+        return view('sell.payment', compact('trade', 'walletAddress', 'walletQrDataUri', 'network', 'networkValid'));
     }
 
     /**

@@ -113,7 +113,11 @@
                 </div>
             </div>
             <div class="wallet-qr">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&amp;margin=4&amp;data={{ urlencode($walletAddress) }}" width="156" height="156" alt="QR code for {{ strtoupper($trade->coin) }} {{ $network }} receiving address" loading="eager" referrerpolicy="no-referrer" onerror="this.hidden=true;this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;color:#725b1c;font-size:.75rem;text-align:center&quot;>QR preview unavailable. Copy the address above.</span>')">
+                @if(!empty($walletQrDataUri))
+                    <img src="{{ $walletQrDataUri }}" width="156" height="156" alt="QR code containing the exact {{ strtoupper($trade->coin) }} {{ $network }} receiving address" loading="eager" decoding="sync">
+                @else
+                    <span style="color:#725b1c;font-size:.75rem;text-align:center">QR preview unavailable. Copy the receiving address above.</span>
+                @endif
             </div>
             <p class="wallet-qr-note">Scan this code with a wallet that supports <strong>{{ strtoupper($trade->coin) }} on {{ $network }}</strong>. Always verify the asset and network before sending.</p>
         </div>
