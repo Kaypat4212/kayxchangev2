@@ -146,6 +146,7 @@ class AdminBlogController extends Controller
             }
 
             preg_match('/^\*\*SEO title:\*\*\s*(.+)$/m', $chunk, $seo);
+            preg_match('/^\*\*Category:\*\*\s*(.+)$/m', $chunk, $categoryMatch);
             preg_match('/^\*\*Excerpt:\*\*\s*(.+)$/m', $chunk, $excerpt);
             preg_match('/\*\*Draft\*\*\s*(.*?)(?=\n\*\*Sources:\*\*)/s', $chunk, $body);
             preg_match('/\*\*Sources:\*\*\s*(.*?)(?=\n\*\*Factuality check:\*\*)/s', $chunk, $sources);
@@ -162,7 +163,7 @@ class AdminBlogController extends Controller
                 $contentMarkdown .= "\n\n## Sources\n\n" . $sourceNotes;
             }
 
-            $category = match ($index) {
+            $defaultCategory = match ($index) {
                 0 => 'Crypto News',
                 1 => 'Ethereum',
                 2 => 'Market Insights',
@@ -170,6 +171,7 @@ class AdminBlogController extends Controller
                 4 => 'Security',
                 default => 'Crypto News',
             };
+            $category = Str::limit(trim($categoryMatch[1] ?? $defaultCategory), 100, '');
 
             $articles[] = [
                 'title' => Str::limit($title, 255, ''),
