@@ -29,8 +29,16 @@ class CryptoRateController extends Controller
 
     public function index()
     {
-        // Example rates (replace with your actual logic, e.g., fetching from a database or API)
-      $rates = CryptoRate::all();
+        // Keep the public rates page and every rate consumer on one canonical
+        // source, so calculator values match the figures users see here.
+        $configuredRates = app(\App\Services\CryptoTradeRateService::class)->configuredRates();
+        $rates = collect($configuredRates)
+            ->map(fn (array $values, string $coin) => (object) [
+                'coin' => $coin,
+                'buy_rate' => $values['buy_rate'],
+                'sell_rate' => $values['sell_rate'],
+            ])
+            ->values();
         return view('rates.crypto', compact('rates'));
     }
     public function update(Request $request)
