@@ -27,8 +27,7 @@ class HomeController extends Controller
             $nonce = Str::random(64);
             $request->session()->put([
                 'homepage_captcha_nonce' => $nonce,
-                'homepage_captcha_issued_at' => now()->timestamp,
-                'homepage_captcha_nonce_ip' => hash('sha256', (string) $request->ip()),
+                'homepage_captcha_issued_at' => microtime(true),
             ]);
             $ipChanged = (bool) $request->session()->pull('homepage_captcha_ip_changed', false);
             return response()->view('captcha.homepage', [
@@ -48,22 +47,25 @@ class HomeController extends Controller
     public function verifyCaptcha(Request $request)
     {
         $mode = $this->captchaMode();
-        if ($mode === 'off') return redirect()->route('home');
+        if ($mode === 'off') return redirect('/');
 
         $expectedNonce = (string) $request->session()->pull('homepage_captcha_nonce', '');
-        $issuedAt = (int) $request->session()->pull('homepage_captcha_issued_at', 0);
-        $nonceIp = (string) $request->session()->pull('homepage_captcha_nonce_ip', '');
+        $issuedAt = (float) $request->session()->pull('homepage_captcha_issued_at', 0);
         $postedNonce = $request->input('captcha_nonce');
         $postedNonce = is_string($postedNonce) ? $postedNonce : '';
+        $interactionProof = $request->input('interaction_proof');
+        $interactionProof = is_string($interactionProof) ? $interactionProof : '';
         $validNonce = $expectedNonce !== '' && $postedNonce !== '' && hash_equals($expectedNonce, $postedNonce);
-        $sameIp = $nonceIp !== '' && hash_equals($nonceIp, hash('sha256', (string) $request->ip()));
+        $validInteraction = $expectedNonce !== '' && $interactionProof !== '' && hash_equals($expectedNonce, $interactionProof);
         $humanChecked = $request->input('human_check') === '1';
         $website = $request->input('website');
         $honeypotEmpty = is_string($website) && trim($website) === '';
-        $elapsed = now()->timestamp - $issuedAt;
+        $elapsed = microtime(true) - $issuedAt;
 
-        if (!$validNonce || !$sameIp || !$humanChecked || !$honeypotEmpty || $elapsed < 1 || $elapsed > 1800) {
-            return redirect()->route('home')->withErrors(['captcha' => 'Please complete the check and try again.']);
+        if (!$validNonce || !$validInteraction || !$humanChecked || !$honeypotEmpty || $elapsed < 0.25 || $elapsed > 1800) {
+            $target = (string) $request->session()->get('homepage_captcha_redirect', '/');
+            if (!in_array($target, ['/', '/home'], true)) $target = '/';
+            return redirect($target)->withErrors(['captcha' => 'Please complete the check and try again.']);
         }
 
         app(HomepageCaptchaVerification::class)->markVerified($request, $mode);
