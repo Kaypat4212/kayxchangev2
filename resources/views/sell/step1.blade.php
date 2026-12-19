@@ -4,6 +4,8 @@
     $selectedCoin = session('sell.coin', '');
     $inputType   = session('sell.input_type', 'usd');
     $amount      = $inputType === 'usd' ? session('sell.usd_amount', '') : session('sell.naira_amount', '');
+    $canWalletSell = $walletSellEnabled && $walletSellProviderReady && $walletSellMarketFresh && $walletSellNgnRate > 0
+        && $walletSellWallets->contains(fn ($wallet) => (float) $wallet->balance > 0 && (float) ($walletSellPrices[strtoupper((string) $wallet->currency)] ?? 0) > 0);
 @endphp
 
 @push('styles')
@@ -118,6 +120,31 @@
 .wallet-sell-submit{width:100%;min-height:45px;border:0;border-radius:11px;background:linear-gradient(120deg,#66e994,#29c865);color:#07150b;font-size:.82rem;font-weight:850}
 .wallet-sell-submit:disabled{opacity:.5;cursor:not-allowed}
 .wallet-sell-note{grid-column:1/-1;color:#9cb0a1;font-size:.72rem;line-height:1.5}
+.sell-method-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(3,8,5,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:sellOverlayIn .22s ease-out}
+.sell-method-overlay[hidden]{display:none!important}
+.sell-method-overlay.is-closing{opacity:0;transition:opacity .16s ease}
+.sell-method-dialog{width:min(100%,530px);max-height:calc(100svh - 32px);overflow-y:auto;padding:clamp(22px,5vw,32px);border:1px solid rgba(132,226,159,.2);border-radius:24px;background:linear-gradient(150deg,#18251c,#0d1510 68%);box-shadow:0 28px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.04);animation:sellDialogIn .36s cubic-bezier(.2,.8,.2,1)}
+.sell-method-overlay.is-closing .sell-method-dialog{transform:translateY(10px) scale(.985);transition:transform .16s ease}
+.sell-method-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;color:#f1f8f2;font-size:.87rem;font-weight:800}
+.sell-method-brand img{width:35px;height:35px;object-fit:contain;padding:4px;border:1px solid rgba(102,226,143,.25);border-radius:12px;background:rgba(58,185,98,.1)}
+.sell-method-kicker{color:#78e99b;font-size:.68rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+.sell-method-dialog h2{margin:7px 0 8px;color:#f6faf6;font-size:clamp(1.45rem,5vw,1.85rem);font-weight:800;letter-spacing:-.045em}
+.sell-method-intro{max-width:43ch;margin:0 0 20px;color:#a9b8ad;font-size:.86rem;line-height:1.6}
+.sell-method-options{display:grid;gap:10px}
+.sell-method-option{width:100%;display:flex;align-items:center;gap:14px;padding:15px;text-align:left;border:1px solid rgba(222,239,225,.12);border-radius:16px;background:rgba(255,255,255,.035);color:#edf6ef;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease}
+.sell-method-option:not(:disabled):hover{transform:translateY(-2px);border-color:rgba(111,229,151,.42);background:rgba(70,191,111,.09);box-shadow:0 10px 25px rgba(0,0,0,.18)}
+.sell-method-option:focus-visible{outline:3px solid rgba(126,237,161,.65);outline-offset:3px}
+.sell-method-option:disabled{cursor:not-allowed;opacity:.55}
+.sell-method-option-icon{width:45px;height:45px;display:grid;place-items:center;flex:0 0 45px;border:1px solid rgba(102,226,143,.24);border-radius:14px;background:rgba(58,185,98,.11);color:#7ce99d;font-size:1.15rem}
+.sell-method-option-copy{min-width:0;flex:1}
+.sell-method-option-copy strong{display:block;margin-bottom:3px;font-size:.9rem;font-weight:800}
+.sell-method-option-copy small{display:block;color:#a0b0a4;font-size:.75rem;line-height:1.45}
+.sell-method-arrow{color:#83dfa0;font-size:1rem}
+.sell-method-foot{display:flex;align-items:flex-start;gap:8px;margin:15px 2px 0;color:#89998d;font-size:.7rem;line-height:1.5}
+.sell-method-foot i{margin-top:1px;color:#83dfa0}
+body.sell-method-open{overflow:hidden}
+@keyframes sellOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes sellDialogIn{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
 
 /* ── Coin selector ── */
 .kx-coin-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.65rem; }
@@ -258,11 +285,39 @@
     .wallet-sell-form{grid-template-columns:1fr}
     .wallet-sell-full,.wallet-sell-note{grid-column:auto}
 }
-@media(prefers-reduced-motion:reduce){.wallet-sell-action{transition:none}}
+@media(max-width:420px){.sell-method-overlay{padding:12px}.sell-method-dialog{border-radius:20px}.sell-method-option{padding:13px;gap:11px}.sell-method-option-icon{width:40px;height:40px;flex-basis:40px}}
+@media(prefers-reduced-motion:reduce){.wallet-sell-action,.sell-method-overlay,.sell-method-dialog,.sell-method-option{transition:none!important;animation:none!important}}
 </style>
 @endpush
 
 @section('content')
+@if($errors->isEmpty() && empty(session('sell')))
+<div class="sell-method-overlay" id="sellMethodOverlay" hidden>
+    <section class="sell-method-dialog" role="dialog" aria-modal="true" aria-labelledby="sellMethodTitle" aria-describedby="sellMethodIntro">
+        <div class="sell-method-brand"><img src="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}" alt="">KayXchange</div>
+        <div class="sell-method-kicker">Choose your sell method</div>
+        <h2 id="sellMethodTitle">Where is your crypto?</h2>
+        <p class="sell-method-intro" id="sellMethodIntro">Choose the option that matches where you’re holding it. We’ll guide you through the right steps.</p>
+        <div class="sell-method-options">
+            <button type="button" class="sell-method-option" id="choosePlatformWallet" @disabled(!$canWalletSell)>
+                <span class="sell-method-option-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+                <span class="sell-method-option-copy"><strong>My KayXchange crypto wallet</strong><small>Sell crypto already in your account. Naira proceeds go to your KayXchange Naira wallet.</small></span>
+                <i class="bi bi-arrow-right sell-method-arrow" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="sell-method-option" id="chooseExternalWallet">
+                <span class="sell-method-option-icon"><i class="bi bi-send" aria-hidden="true"></i></span>
+                <span class="sell-method-option-copy"><strong>A wallet outside KayXchange</strong><small>Create a sell request, then send crypto from your own wallet using the address and network shown.</small></span>
+                <i class="bi bi-arrow-right sell-method-arrow" aria-hidden="true"></i>
+            </button>
+        </div>
+        @if(!$canWalletSell)
+            <p class="sell-method-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>KayXchange wallet selling is unavailable right now. Choose another wallet to continue.</span></p>
+        @else
+            <p class="sell-method-foot"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Review the rate, fees and payout details before confirming any sale.</span></p>
+        @endif
+    </section>
+</div>
+@endif
 <div class="row justify-content-center">
 <div class="col-xl-6 col-lg-7">
 
@@ -345,7 +400,7 @@
     </div>
     @endif
 
-    <form method="POST" action="{{ route('sell.postStep1') }}" id="sellForm">
+    <form method="POST" action="{{ route('sell.postStep1') }}" id="sellForm" tabindex="-1">
         @csrf
         <input type="hidden" name="input_type"   id="inputTypeHidden" value="{{ $inputType }}">
         <input type="hidden" name="usd_amount"   id="usdAmountHidden"   value="{{ session('sell.usd_amount','') }}">
@@ -478,6 +533,62 @@
 
 @push('scripts')
 <script>
+(() => {
+    const overlay = document.getElementById('sellMethodOverlay');
+    if (!overlay) return;
+
+    let previouslyChosen = false;
+    try { previouslyChosen = sessionStorage.getItem('kxSellMethodChoice') !== null; } catch (_) {}
+    if (previouslyChosen) {
+        overlay.remove();
+        return;
+    }
+
+    const choices = [...overlay.querySelectorAll('.sell-method-option:not(:disabled)')];
+
+    const closePrompt = (choice, target) => {
+        try { sessionStorage.setItem('kxSellMethodChoice', choice); } catch (_) {}
+        overlay.classList.add('is-closing');
+        window.setTimeout(() => {
+            overlay.remove();
+            document.body.classList.remove('sell-method-open');
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const focusTarget = target.matches?.('details') ? target.querySelector('summary') : target;
+                focusTarget?.focus?.({ preventScroll: true });
+            }
+        }, 170);
+    };
+
+    document.getElementById('choosePlatformWallet')?.addEventListener('click', () => {
+        const details = document.getElementById('walletSellDetails');
+        if (details) details.open = true;
+        closePrompt('platform-wallet', details || document.getElementById('sellWalletBalanceForm'));
+    });
+    document.getElementById('chooseExternalWallet')?.addEventListener('click', () => {
+        closePrompt('external-wallet', document.getElementById('sellForm'));
+    });
+
+    overlay.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            return;
+        }
+        if (event.key !== 'Tab' || choices.length < 1) return;
+        const first = choices[0], last = choices[choices.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+    overlay.hidden = false;
+    document.body.classList.add('sell-method-open');
+    choices[0]?.focus({ preventScroll: true });
+})();
+
 const rates    = {!! json_encode($rates ?? []) !!};
 const coinNetworks = {!! json_encode($coinNetworks ?? []) !!};
 let isUSD      = {{ $inputType === 'usd' ? 'true' : 'false' }};
