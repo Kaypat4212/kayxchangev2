@@ -60,7 +60,7 @@
         }
         .brand-mark img { width: 29px; height: 29px; object-fit: contain; }
         .brand-name { font-size: .96rem; font-weight: 760; letter-spacing: -.025em; }
-        .brand-caption { margin-top: 1px; color: #91a297; font-size: .72rem; }
+        .brand-caption { display: block; margin-top: 4px; color: #91a297; font-size: .72rem; letter-spacing: .01em; }
         .eyebrow { color: #78df99; font-size: .69rem; font-weight: 780; letter-spacing: .14em; text-transform: uppercase; }
         h1 { margin: 8px 0 9px; font-size: clamp(1.7rem, 7vw, 2.1rem); font-weight: 760; letter-spacing: -.055em; line-height: 1.12; }
         .intro { max-width: 34ch; margin: 0; color: #aab8ae; font-size: .93rem; line-height: 1.65; }

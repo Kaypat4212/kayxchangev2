@@ -59,7 +59,9 @@ class HomeController extends Controller
         $validInteraction = $expectedNonce !== '' && $interactionProof !== '' && hash_equals($expectedNonce, $interactionProof);
         $humanChecked = $request->input('human_check') === '1';
         $website = $request->input('website');
-        $honeypotEmpty = is_string($website) && trim($website) === '';
+        // ConvertEmptyStringsToNull may normalize an untouched honeypot field to null.
+        // Treat null as empty, while still rejecting any bot-filled value.
+        $honeypotEmpty = $website === null || (is_string($website) && trim($website) === '');
         $elapsed = microtime(true) - $issuedAt;
 
         if (!$validNonce || !$validInteraction || !$humanChecked || !$honeypotEmpty || $elapsed < 0.25 || $elapsed > 1800) {
