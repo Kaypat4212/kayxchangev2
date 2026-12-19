@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CryptoRate;
-use Illuminate\Http\Request;
-
 class RateCalculatorController extends Controller
 {
     /**
@@ -12,8 +9,7 @@ class RateCalculatorController extends Controller
      */
     public function index()
     {
-        $coins = app(\App\Services\CryptoTradeRateService::class)->configuredCoins();
-        $rates = app(\App\Services\CryptoTradeRateService::class)->rates($coins);
+        $rates = app(\App\Services\CryptoTradeRateService::class)->configuredRates();
         return view('rates.calculator', compact('rates'));
     }
 
@@ -22,9 +18,8 @@ class RateCalculatorController extends Controller
      */
     public function apiRates()
     {
-        $coins = app(\App\Services\CryptoTradeRateService::class)->configuredCoins();
-        $rates = app(\App\Services\CryptoTradeRateService::class)->rates($coins);
-        return response()->json($rates);
+        $rates = app(\App\Services\CryptoTradeRateService::class)->configuredRates();
+        return response()->json($rates)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     /** Return cached provider market prices for the public spot-price panel. */

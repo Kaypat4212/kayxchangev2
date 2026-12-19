@@ -1269,7 +1269,7 @@
             </header>
             <div class="kx-home-tools-grid">
                 <article class="kx-home-tool" aria-labelledby="kx-home-converter-title">
-                    <div class="kx-home-tool-top"><div class="kx-home-tool-title"><span class="kx-home-tool-icon"><i class="bi bi-arrow-left-right"></i></span><div><h3 id="kx-home-converter-title">Crypto price converter</h3><p>CoinGecko USD price · Naira uses KayXchange USDT rate</p></div></div><span class="kx-home-live"><i class="bi bi-circle-fill"></i>LIVE</span></div>
+                    <div class="kx-home-tool-top"><div class="kx-home-tool-title"><span class="kx-home-tool-icon"><i class="bi bi-arrow-left-right"></i></span><div><h3 id="kx-home-converter-title">Crypto price converter</h3><p>Live USD market price · Naira uses this coin’s KayXchange sell rate</p></div></div><span class="kx-home-live"><i class="bi bi-circle-fill"></i>LIVE</span></div>
                     <div class="kx-home-convert-row">
                         <div><label for="kx-home-cg-from">From</label><select id="kx-home-cg-from" disabled><option>Loading assets…</option></select></div>
                         <span class="kx-home-swap-mark" aria-hidden="true"><i class="bi bi-arrow-right"></i></span>
@@ -1277,7 +1277,7 @@
                     </div>
                     <div class="kx-home-amount"><label for="kx-home-cg-amount">Amount</label><input id="kx-home-cg-amount" type="number" inputmode="decimal" min="0" step="any" value="1" placeholder="Enter amount"></div>
                     <div class="kx-home-out"><small>Estimated conversion</small><strong id="kx-home-cg-result" aria-live="polite">Loading CoinGecko prices…</strong></div>
-                    <div class="kx-home-footnote"><span id="kx-home-cg-updated">Fetching current market prices</span><span id="kx-home-cg-rate">Waiting for platform USDT rate</span><span>Estimate only · final trade quote is confirmed before payment.</span></div>
+                    <div class="kx-home-footnote"><span id="kx-home-cg-updated">Fetching current market prices</span><span id="kx-home-cg-rate">Waiting for platform rates</span><span>Estimate only · final trade quote is confirmed before payment.</span></div>
                     <div class="kx-home-tool-status" id="kx-home-cg-status" role="status" aria-live="polite"></div>
                 </article>
 
@@ -1300,17 +1300,23 @@
         const cgFrom=document.getElementById('kx-home-cg-from'),cgTo=document.getElementById('kx-home-cg-to'),cgAmount=document.getElementById('kx-home-cg-amount'),cgResult=document.getElementById('kx-home-cg-result'),cgUpdated=document.getElementById('kx-home-cg-updated'),cgRate=document.getElementById('kx-home-cg-rate'),cgStatus=document.getElementById('kx-home-cg-status');
         const platformCoin=document.getElementById('kx-home-platform-coin'),platformAmount=document.getElementById('kx-home-platform-amount'),platformUnit=document.getElementById('kx-home-platform-unit'),platformRate=document.getElementById('kx-home-platform-rate'),platformResult=document.getElementById('kx-home-platform-result'),platformLabel=document.getElementById('kx-home-platform-label'),platformUpdated=document.getElementById('kx-home-platform-updated'),platformStatus=document.getElementById('kx-home-platform-status');
         const currency=(value,code,precision=2)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:code,maximumFractionDigits:precision}).format(value);
-        let cgCoins=[],platformRates={},platformUsdtSellRate=0,mode='sell';
+        let cgCoins=[],platformRates={},mode='sell';
+        function renderConverterCoins(){
+            const selected=cgFrom.value;
+            cgFrom.innerHTML=cgCoins.map(coin=>'<option value="'+coin.symbol+'">'+coin.symbol+' · '+coin.name+(Number(platformRates[coin.symbol]?.sell_rate)>0?' · sell '+currency(Number(platformRates[coin.symbol].sell_rate),'NGN',2)+'/USD':'')+'</option>').join('');
+            cgFrom.value=cgCoins.some(coin=>coin.symbol===selected)?selected:(cgCoins[0]?.symbol||'');
+        }
         function updateConverter(){
             const amount=Number(cgAmount.value),from=cgCoins.find(coin=>coin.symbol===cgFrom.value),to=cgTo.value;
             if(!from||!Number.isFinite(amount)||amount<=0){cgResult.textContent='Enter an amount to convert';return;}
             let result,label;
-            if(to==='USD'){result=amount*from.price_usd;label=currency(result,'USD',result<1?6:2);}
+            if(to==='USD'){result=amount*from.price_usd;label=currency(result,'USD',result<1?6:2);cgRate.textContent='Market price · '+currency(from.price_usd,'USD',2)+' / '+from.symbol;}
             else if(to==='NGN'){
-                if(platformUsdtSellRate<=0){cgResult.textContent='Platform Naira estimate unavailable';cgRate.textContent='USDT sell rate unavailable';return;}
-                result=amount*from.price_usd*platformUsdtSellRate;label=currency(result,'NGN',2);
+                const coinSellRate=Number(platformRates[from.symbol]?.sell_rate||0);
+                if(coinSellRate<=0){cgResult.textContent='Platform Naira estimate unavailable';cgRate.textContent=from.symbol+' sell rate is not set in Admin Rates';return;}
+                result=amount*from.price_usd*coinSellRate;label=currency(result,'NGN',2);cgRate.textContent=from.symbol+' sell rate · '+currency(coinSellRate,'NGN',2)+' / USD';
             }
-            else {const target=cgCoins.find(coin=>coin.symbol===to);if(!target){cgResult.textContent='That market price is unavailable';return;}result=amount*from.price_usd/target.price_usd;label=new Intl.NumberFormat('en-NG',{maximumFractionDigits:8}).format(result)+' '+to;}
+            else {const target=cgCoins.find(coin=>coin.symbol===to);if(!target){cgResult.textContent='That market price is unavailable';return;}result=amount*from.price_usd/target.price_usd;label=new Intl.NumberFormat('en-NG',{maximumFractionDigits:8}).format(result)+' '+to;cgRate.textContent='Market-price comparison · USD spot';}
             cgResult.textContent=label;
         }
         function updatePlatform(){
@@ -1325,20 +1331,18 @@
             fetch(cgUrl,{headers:{Accept:'application/json'},cache:'no-store'}).then(response=>response.ok?response.json():response.json().then(body=>Promise.reject(new Error(body.message||'Market prices are temporarily unavailable.')))).then(data=>{
                 cgCoins=(data.coins||[]).filter(coin=>coin.symbol&&Number(coin.price_usd)>0).map(coin=>({...coin,symbol:String(coin.symbol).toUpperCase()}));
                 if(!cgCoins.length)throw new Error('No CoinGecko prices are available for the platform coins.');
-                const keepFrom=cgFrom.value,keepTo=cgTo.value;
-                cgFrom.innerHTML=cgCoins.map(coin=>`<option value="${coin.symbol}">${coin.symbol} · ${coin.name}</option>`).join('');
+                const keepTo=cgTo.value;
+                renderConverterCoins();
                 cgTo.innerHTML='<option value="USD">USD · US Dollar</option><option value="NGN">NGN · Naira</option>'+cgCoins.map(coin=>`<option value="${coin.symbol}">${coin.symbol} · ${coin.name}</option>`).join('');
-                cgFrom.value=cgCoins.some(coin=>coin.symbol===keepFrom)?keepFrom:cgCoins[0].symbol;
                 cgTo.value=keepTo&&[...cgCoins.map(coin=>coin.symbol),'USD','NGN'].includes(keepTo)?keepTo:'NGN';
                 cgFrom.disabled=false;cgTo.disabled=false;cgUpdated.textContent='CoinGecko · '+(data.updated_at?new Date(data.updated_at).toLocaleTimeString():'updated just now');cgStatus.textContent='';updateConverter();
             }).catch(error=>{cgResult.textContent='Market conversion unavailable';cgStatus.className='kx-home-tool-status error';cgStatus.textContent=error.message||'CoinGecko prices could not be loaded.';cgUpdated.textContent='Market data will retry shortly.';});
         }
         function loadPlatformRates(){
             fetch(ratesUrl,{headers:{Accept:'application/json'},cache:'no-store'}).then(response=>{if(!response.ok)throw new Error();return response.json();}).then(data=>{
-                platformRates=data||{};platformUsdtSellRate=Number(platformRates.USDT?.sell_rate||0);
-                cgRate.textContent=platformUsdtSellRate>0?'USDT sell rate · '+currency(platformUsdtSellRate,'NGN',2)+' / USD':'USDT sell rate unavailable';
+                platformRates=data||{};renderConverterCoins();
                 updateConverter();const coins=Object.keys(platformRates).filter(symbol=>Number(platformRates[symbol]?.buy_rate)>0||Number(platformRates[symbol]?.sell_rate)>0);
-                if(!coins.length)throw new Error();const current=platformCoin.value;platformCoin.innerHTML=coins.map(symbol=>`<option value="${symbol}">${symbol}</option>`).join('');platformCoin.value=coins.includes(current)?current:coins[0];platformCoin.disabled=false;platformUpdated.textContent='Platform rates · refreshed '+new Date().toLocaleTimeString();platformStatus.textContent='';updatePlatform();
+                if(!coins.length)throw new Error();const current=platformCoin.value;platformCoin.innerHTML=coins.map(symbol=>'<option value="'+symbol+'">'+symbol+' · Buy '+currency(Number(platformRates[symbol]?.buy_rate||0),'NGN',2)+' / Sell '+currency(Number(platformRates[symbol]?.sell_rate||0),'NGN',2)+'</option>').join('');platformCoin.value=coins.includes(current)?current:coins[0];platformCoin.disabled=false;platformUpdated.textContent='Admin rates · refreshed '+new Date().toLocaleTimeString();platformStatus.textContent='';updatePlatform();
             }).catch(()=>{platformStatus.className='kx-home-tool-status error';platformStatus.textContent='Could not load platform rates. Please try again shortly.';platformUpdated.textContent='Platform rates unavailable';});
         }
         cgAmount.addEventListener('input',updateConverter);cgFrom.addEventListener('change',updateConverter);cgTo.addEventListener('change',updateConverter);

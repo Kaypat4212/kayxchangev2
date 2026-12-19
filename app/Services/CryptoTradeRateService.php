@@ -23,6 +23,29 @@ class CryptoTradeRateService
     }
 
     /**
+     * Return the exact admin-entered rates, without substituting a USDT rate
+     * for a coin whose own buy or sell rate is unset.
+     */
+    public function configuredRates(): array
+    {
+        $rates = [];
+
+        foreach (CryptoRate::query()->orderBy('coin')->get(['coin', 'buy_rate', 'sell_rate']) as $row) {
+            $coin = strtoupper(trim((string) $row->coin));
+            if (!preg_match('/^[A-Z0-9]{2,10}$/', $coin)) {
+                continue;
+            }
+
+            $rates[$coin] = [
+                'buy_rate' => $this->positive($row->buy_rate) ?? 0.0,
+                'sell_rate' => $this->positive($row->sell_rate) ?? 0.0,
+            ];
+        }
+
+        return $rates;
+    }
+
+    /**
      * Return positive configured buy/sell rates. When an asset has no usable
      * rate, use the corresponding platform USDT rate as its USD/NGN reference.
      */
