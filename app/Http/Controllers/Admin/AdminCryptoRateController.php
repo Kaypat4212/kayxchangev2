@@ -81,14 +81,15 @@ class AdminCryptoRateController extends Controller
     /**
      * Display the crypto rates management page
      */
-    public function index()
+    public function index(\App\Services\CryptoTradeRateService $tradeRates)
     {
         $coinGeckoService = new CoinGeckoService();
         
         $rates = CryptoRate::orderBy('coin')->get();
         $liveRates = $coinGeckoService->getCryptoPrices();
+        $usdNgnRate = $tradeRates->usdNgnRate('sell');
         
-        return view('admin.crypto-rates', compact('rates', 'liveRates'));
+        return view('admin.crypto-rates', compact('rates', 'liveRates', 'usdNgnRate'));
     }
 
     /**

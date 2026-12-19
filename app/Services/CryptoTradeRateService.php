@@ -7,6 +7,12 @@ use App\Models\CryptoRate;
 /** Resolves configured NGN-per-USD crypto trade rates with a stablecoin fallback. */
 class CryptoTradeRateService
 {
+    /** The platform USD/NGN reference follows its active USDT quote. */
+    public function usdNgnRate(string $side = 'sell'): ?float
+    {
+        return $this->rate('USDT', $side);
+    }
+
     /** The admin-managed rate table is the platform's source of truth. */
     public function configuredCoins(): array
     {

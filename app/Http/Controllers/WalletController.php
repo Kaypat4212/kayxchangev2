@@ -99,8 +99,7 @@ class WalletController extends Controller
 
     private function ngnPerUsdRate(): float
     {
-        $configured = (float) AdminSetting::getSetting('usd_wallet_sell_rate_ngn', 0);
-        return $configured > 0 ? $configured : (float) (app(CryptoTradeRateService::class)->rate('USDT', 'sell') ?? 0);
+        return (float) (app(CryptoTradeRateService::class)->usdNgnRate('sell') ?? 0);
     }
 
     public function usd(CryptoTradeRateService $tradeRates)
@@ -121,9 +120,7 @@ class WalletController extends Controller
             if ($price > 0) $portfolioValueUsd += (float) $assetWallet->balance * $price;
             elseif ((float) $assetWallet->balance > 0) $valuationComplete = false;
         }
-        $usdtRates = $tradeRates->rates(['USDT'])['USDT'] ?? ['buy_rate' => null, 'sell_rate' => null];
-        $configuredSellRate = (float) AdminSetting::getSetting('usd_wallet_sell_rate_ngn', 0);
-        $sellRate = $configuredSellRate > 0 ? $configuredSellRate : (float) ($usdtRates['sell_rate'] ?? 0);
+        $sellRate = (float) ($tradeRates->usdNgnRate('sell') ?? 0);
         $marketStale = (bool) ($market['_stale'] ?? false);
         $marketChanges = (array) ($market['_change_24h'] ?? []);
         $minimumWithdrawalNgn = (float) config('withdrawal.minimum', 10);
@@ -161,8 +158,7 @@ class WalletController extends Controller
             $usdValue += $lineUsd;
             $snapshot[$coin] = ['amount' => $amount, 'price_usd' => $price, 'value_usd' => $lineUsd];
         }
-        $configuredRate = (float) AdminSetting::getSetting('usd_wallet_sell_rate_ngn', 0);
-        $rate = $configuredRate > 0 ? $configuredRate : (float) ($tradeRates->rate('USDT', 'sell') ?? 0);
+        $rate = (float) ($tradeRates->usdNgnRate('sell') ?? 0);
         if ($rate <= 0) {
             return back()->withErrors(['amount' => 'USD conversion is temporarily unavailable because the platform rate has not been configured.'])->withInput();
         }
@@ -512,9 +508,9 @@ class WalletController extends Controller
             if ($request->input('input_type') === 'crypto' && ($marketPrice <= 0 || ($market['_stale'] ?? false))) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['amount' => 'A live market price is unavailable for this asset. Select USD input or try again shortly.']);
             }
-            $platformSellRate = (float) (app(CryptoTradeRateService::class)->rate($currency, 'sell') ?? 0);
+            $platformSellRate = (float) (app(CryptoTradeRateService::class)->usdNgnRate('sell') ?? 0);
             if ($settlementPreference === 'ngn' && $platformSellRate <= 0) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['settlement_preference' => 'A platform sell rate is not configured for this asset. Choose another coin or a crypto wallet destination.']);
+                throw \Illuminate\Validation\ValidationException::withMessages(['settlement_preference' => 'The platform USDT sell rate is not configured. Choose crypto wallet settlement or contact support.']);
             }
             $usdAmount = $request->input('input_type') === 'crypto' ? $inputAmount * $marketPrice : $inputAmount;
             if ($usdAmount < 0.01) {

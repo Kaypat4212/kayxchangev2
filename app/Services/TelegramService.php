@@ -1989,7 +1989,7 @@ class TelegramService
                 'market_source' => $market['_source'] ?? null,
                 'quoted_at' => $market['_updated_at'] ?? null,
                 'settlement_preference' => $settlement,
-                'quoted_ngn_per_usd' => app(CryptoTradeRateService::class)->rate($coin, 'sell'),
+                'quoted_ngn_per_usd' => app(CryptoTradeRateService::class)->usdNgnRate('sell'),
                 'created_from' => 'telegram_kayx_bot',
             ]);
             $deposit = $result['deposit'];

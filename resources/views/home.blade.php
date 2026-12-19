@@ -943,7 +943,7 @@
                     </h1>
                     <div class="kx-sabi-lockup kx-hero-anim-3" aria-label="For traders wey sabi. Rates around one thousand four hundred Naira and above per US dollar.">
                         <span class="kx-sabi-wordmark">For traders <em>wey sabi.</em></span>
-                        <span class="kx-sabi-rate"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i><strong>₦1,400+ / $1</strong><small>indicative platform rate</small></span>
+                        <span class="kx-sabi-rate"><i class="bi bi-lightning-charge-fill" aria-hidden="true"></i><strong>₦{{ $platformUsdtSellRate ? number_format((float) $platformUsdtSellRate, 2) : '—' }} / $1</strong><small>platform USDT sell rate</small></span>
                     </div>
                     <p class="kx-h-sub kx-hero-anim-3">
                         Buy or sell crypto with clear Naira quotes, a guided process, and a real support team when you need help.

@@ -275,10 +275,7 @@ class SellController extends Controller
             }
             $walletSellMarketFresh = !($walletMarket['_stale'] ?? true) && ($walletMarket['_source'] ?? 'fallback') !== 'fallback';
             $walletSellProviderReady = app(\App\Services\NowPaymentsService::class)->isWalletSellReady();
-            $walletSellNgnRate = (float) \App\Models\AdminSetting::getSetting('usd_wallet_sell_rate_ngn', 0);
-            if ($walletSellNgnRate <= 0) {
-                $walletSellNgnRate = (float) (app(\App\Services\CryptoTradeRateService::class)->rate('USDT', 'sell') ?? 0);
-            }
+            $walletSellNgnRate = (float) (app(\App\Services\CryptoTradeRateService::class)->usdNgnRate('sell') ?? 0);
             $walletSellFeePercent = $walletSelling->totalFeePercent();
             $walletSellMinimumUsd = max(0.01, (float) \App\Models\AdminSetting::getSetting('convert_min_usd', '1'));
             $walletSellMaximumUsd = max($walletSellMinimumUsd, (float) \App\Models\AdminSetting::getSetting('convert_max_usd', '1000'));

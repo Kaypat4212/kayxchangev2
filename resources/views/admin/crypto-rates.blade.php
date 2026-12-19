@@ -385,7 +385,7 @@ input[type=checkbox] { accent-color: var(--kx-green); width: 15px; height: 15px;
             <div style="width:1px;height:24px;background:var(--kx-border)"></div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <span class="kx-bulk-label"><i class="bi bi-currency-dollar me-1"></i>USD&#8594;NGN rate</span>
-                <input type="number" id="usdNgnRate" class="kx-input" style="width:100px" placeholder="e.g. 1600" step="0.01">
+                <input type="number" id="usdNgnRate" class="kx-input" style="width:110px" value="{{ $usdNgnRate ?? '' }}" readonly aria-label="Platform USDT sell rate in Naira per US dollar">
                 <button type="button" class="btn btn-kx-outline btn-kx-sm" onclick="applyUsdRate()">Apply</button>
             </div>
             <div class="ms-auto d-flex gap-2">
