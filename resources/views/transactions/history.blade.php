@@ -613,29 +613,42 @@ function fmtUsd(n) {
 
 function timelineSteps(data) {
     let steps = [];
-    const s = data.status;
+    const s = String(data.status || 'pending').toLowerCase();
+    const terminal = ['completed', 'approved', 'rejected', 'failed', 'cancelled'].includes(s);
 
     if (data.type === 'buy') {
-        const done  = ['completed','rejected'];
-        const isDone = done.includes(s);
+        const proofUploaded = Boolean(data.payment_proof);
         steps = [
-            { name: 'Order Submitted',    desc: 'Your buy order was received.',           state: 'done' },
-            { name: 'Payment Uploaded',   desc: 'Waiting for payment proof.',              state: isDone || s === 'processing' ? 'done' : (s === 'pending' ? 'active' : 'pending') },
-            { name: 'Under Review',       desc: 'Admin is verifying your payment.',        state: s === 'completed' || s === 'rejected' ? (s==='rejected'?'error':'done') : (s==='processing'?'active':'pending') },
-            { name: s === 'rejected' ? 'Rejected' : 'Completed', desc: s === 'rejected' ? 'Your order was rejected.' : 'Crypto sent to your wallet.', state: s==='completed'?'done':(s==='rejected'?'error':'pending') },
+            { name: 'Order submitted', desc: 'Your buy order was received.', state: 'done' },
+            { name: 'Payment proof', desc: proofUploaded ? 'Your payment proof is attached to this order.' : 'Upload proof so the payment can be reviewed.', state: proofUploaded ? 'done' : (s === 'pending' ? 'active' : 'pending') },
+            { name: 'Payment review', desc: 'The payment is checked before crypto is released.', state: ['completed','rejected'].includes(s) ? (s === 'rejected' ? 'error' : 'done') : (proofUploaded || s === 'processing' ? 'active' : 'pending') },
+            { name: s === 'rejected' ? 'Order declined' : 'Crypto delivery', desc: s === 'rejected' ? 'The order was declined.' : 'Crypto is sent to your selected wallet after approval.', state: s === 'completed' ? 'done' : (s === 'rejected' ? 'error' : 'pending') },
         ];
     } else if (data.type === 'sell') {
+        const proofUploaded = Boolean(data.payment_proof);
         steps = [
-            { name: 'Order Submitted',    desc: 'Your sell order was received.',           state: 'done' },
-            { name: 'Crypto Received',    desc: 'Waiting for your crypto transfer.',        state: ['completed','processing','rejected'].includes(s) ? (s==='rejected'?'error':'done') : 'active' },
-            { name: 'Processing Payout',  desc: 'We are processing your NGN payout.',      state: s === 'completed' ? 'done' : (s==='rejected'?'error':(s==='processing'?'active':'pending')) },
-            { name: s==='rejected'?'Rejected':'Payout Sent', desc: s==='rejected'?'Order was rejected.':'Naira sent to your bank.', state: s==='completed'?'done':(s==='rejected'?'error':'pending') },
+            { name: 'Order submitted', desc: 'Your sell order was received.', state: 'done' },
+            { name: 'Transfer proof', desc: proofUploaded ? 'Your transfer proof is attached for review.' : 'Send the crypto on the selected network and upload proof.', state: proofUploaded ? 'done' : (s === 'pending' ? 'active' : 'pending') },
+            { name: 'Transfer review', desc: 'The incoming crypto transfer is checked before payout.', state: ['completed','rejected'].includes(s) ? (s === 'rejected' ? 'error' : 'done') : (s === 'processing' || proofUploaded ? 'active' : 'pending') },
+            { name: s === 'rejected' ? 'Order declined' : 'Naira payout', desc: s === 'rejected' ? 'The order was declined.' : 'Your Naira payout is completed after approval.', state: s === 'completed' ? 'done' : (s === 'rejected' ? 'error' : 'pending') },
+        ];
+    } else if (data.type === 'withdrawal') {
+        steps = [
+            { name: 'Withdrawal requested', desc: 'Your request was submitted.', state: 'done' },
+            { name: 'Admin review', desc: 'Your bank transfer request is being reviewed.', state: ['approved','completed','rejected','failed','cancelled'].includes(s) ? (['rejected','failed','cancelled'].includes(s) ? 'error' : 'done') : 'active' },
+            { name: ['rejected','failed','cancelled'].includes(s) ? 'Request stopped' : 'Bank payout', desc: ['rejected','failed','cancelled'].includes(s) ? 'This withdrawal did not complete.' : 'Your bank payout is complete after approval.', state: ['approved','completed'].includes(s) ? 'done' : (['rejected','failed','cancelled'].includes(s) ? 'error' : 'pending') },
+        ];
+    } else if (data.type === 'crypto_deposit' || data.type === 'deposit') {
+        const received = ['confirming','confirmed','processing','approved','completed'].includes(s);
+        steps = [
+            { name: 'Deposit started', desc: 'Your deposit request was created.', state: 'done' },
+            { name: 'Transfer confirmation', desc: received ? 'The incoming transfer has been detected.' : 'Waiting for the incoming transfer to be detected.', state: received ? 'done' : (['failed','rejected','cancelled'].includes(s) ? 'error' : 'active') },
+            { name: 'Wallet credit', desc: ['approved','completed'].includes(s) ? 'Your wallet credit is complete.' : 'Credit is applied after the required review.', state: ['approved','completed'].includes(s) ? 'done' : (['failed','rejected','cancelled'].includes(s) ? 'error' : 'pending') },
         ];
     } else {
         steps = [
-            { name: 'Withdrawal Requested', desc: 'Your request was submitted.',           state: 'done' },
-            { name: 'Under Review',          desc: 'Admin is reviewing your request.',     state: ['approved','cancelled'].includes(s) ? (s==='cancelled'?'error':'done') : 'active' },
-            { name: s==='cancelled'?'Cancelled':'Payout Sent', desc: s==='cancelled'?'Request was cancelled.':'Funds transferred to your bank.', state: s==='approved'?'done':(s==='cancelled'?'error':'pending') },
+            { name: 'Request created', desc: 'Your transaction was submitted.', state: 'done' },
+            { name: terminal ? 'Status updated' : 'In progress', desc: 'Current status: ' + s + '.', state: terminal ? (['rejected','failed','cancelled'].includes(s) ? 'error' : 'done') : 'active' },
         ];
     }
     return steps.map(step => {

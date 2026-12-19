@@ -156,6 +156,9 @@
 /* Section header */
 .wd-section-h { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: .25rem; }
 .wd-section-sub { font-size: .82rem; color: rgba(255,255,255,.45); margin-bottom: 1.5rem; }
+.wd-saved-recipient { display:none; margin:0 0 1rem; padding:1rem; border:1px solid rgba(52,211,153,.24); border-radius:14px; background:rgba(16,185,129,.07); }
+.wd-save-choice { display:flex; gap:.65rem; align-items:flex-start; margin-top:1rem; padding:.85rem; border:1px solid rgba(255,255,255,.1); border-radius:12px; color:rgba(255,255,255,.78); font-size:.84rem; }
+.wd-save-choice input { margin-top:.25rem; accent-color:#22c55e; }
 </style>
 @endpush
 
@@ -255,7 +258,20 @@
                 <select name="bank_option" id="bank_option" class="wd-input">
                     <option value="default">Default Bank</option>
                     <option value="external">External Bank</option>
+                    <option value="saved" {{ ($savedRecipients ?? collect())->isEmpty() ? 'disabled' : '' }}>Saved recipient</option>
                 </select>
+            </div>
+
+            <div id="saved_recipient_group" class="wd-saved-recipient">
+                <label class="wd-label" for="recipient_id">Choose saved recipient</label>
+                <select name="recipient_id" id="recipient_id" class="wd-input">
+                    <option value="">Select a recipient</option>
+                    @foreach($savedRecipients ?? [] as $recipient)
+                        <option value="{{ $recipient->id }}">{{ $recipient->label }} · {{ $recipient->bank_name }} · ••••{{ substr($recipient->account_number, -4) }}</option>
+                    @endforeach
+                </select>
+                <div class="wd-min" style="margin:.55rem 0 0">The full account number stays private until your withdrawal is submitted.</div>
+                <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="deleteRecipientButton" disabled><i class="bi bi-trash3 me-1"></i>Remove selected recipient</button>
             </div>
 
             <!-- Default bank info display -->
@@ -285,6 +301,11 @@
 
                 <label class="wd-label" for="external_account_name">Account Name</label>
                 <input type="text" name="external_account_name" id="external_account_name" class="wd-input" placeholder="Auto-filled after verification" readonly style="cursor:not-allowed;opacity:.75;">
+
+                @if($recipientStorageReady ?? false)
+                    <label class="wd-save-choice"><input type="checkbox" name="save_recipient" value="1" id="save_recipient"><span>Save this bank recipient for next time</span></label>
+                    <div id="recipient_label_wrap" style="display:none;margin-top:.65rem"><label class="wd-label" for="recipient_label">Recipient label</label><input type="text" name="recipient_label" id="recipient_label" class="wd-input" maxlength="60" placeholder="e.g. My savings account"></div>
+                @endif
             </div>
 
             <button type="submit" class="wd-btn" id="submitBtn">
@@ -304,6 +325,12 @@
     const boEl         = document.getElementById('bank_option');
     const defGroup     = document.getElementById('default_bank_group');
     const extGroup     = document.getElementById('external_bank_group');
+    const savedGroup   = document.getElementById('saved_recipient_group');
+    const savedSelect  = document.getElementById('recipient_id');
+    const deleteRecipientButton = document.getElementById('deleteRecipientButton');
+    const saveRecipient = document.getElementById('save_recipient');
+    const recipientLabelWrap = document.getElementById('recipient_label_wrap');
+    const recipientLabel = document.getElementById('recipient_label');
     const amtEl        = document.getElementById('amount');
     const minAmountBtn = document.getElementById('withdrawMinBtn');
     const maxAmountBtn = document.getElementById('withdrawMaxBtn');
@@ -549,13 +576,17 @@
     // ── Show/hide logic ──────────────────────────────────────────────────────
     function syncBankOption() {
         const def = boEl.value === 'default';
-        defGroup.style.display   = def ? 'block' : 'none';
-        extGroup.style.display   = def ? 'none'  : 'block';
-        if (def) {
+        const saved = boEl.value === 'saved';
+        const external = boEl.value === 'external';
+        defGroup.style.display = def ? 'block' : 'none';
+        extGroup.style.display = external ? 'block' : 'none';
+        savedGroup.style.display = saved ? 'block' : 'none';
+        if (!external) {
             bankSearchEl.removeAttribute('required');
             extAccNum.removeAttribute('required');
             extAccName.removeAttribute('required');
-        } else {
+        }
+        if (external) {
             bankSearchEl.setAttribute('required', '');
             extAccNum.setAttribute('required', '');
             extAccName.setAttribute('required', '');
@@ -573,6 +604,36 @@
             extGroup.style.display = 'none';
         }
     }
+
+    boEl?.addEventListener('change', syncBankOption);
+    savedSelect?.addEventListener('change', () => {
+        if (deleteRecipientButton) deleteRecipientButton.disabled = !savedSelect.value;
+        if (savedSelect.value) showToast('Saved bank recipient selected.', 'info');
+    });
+    deleteRecipientButton?.addEventListener('click', async () => {
+        const id = savedSelect?.value;
+        if (!id || !window.confirm('Remove this saved bank recipient?')) return;
+        deleteRecipientButton.disabled = true;
+        try {
+            const response = await fetch('{{ url('/withdraw/recipients') }}/' + encodeURIComponent(id), {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            });
+            if (!response.ok) throw new Error('Unable to remove recipient.');
+            [...savedSelect.options].find(option => option.value === id)?.remove();
+            savedSelect.value = '';
+            if (savedSelect.options.length <= 1) boEl.querySelector('option[value="saved"]')?.setAttribute('disabled', 'disabled');
+            showToast('Saved recipient removed.', 'success');
+        } catch (error) {
+            showToast(error.message || 'Unable to remove recipient.', 'error');
+            deleteRecipientButton.disabled = false;
+        }
+    });
+    saveRecipient?.addEventListener('change', () => {
+        recipientLabelWrap.style.display = saveRecipient.checked ? 'block' : 'none';
+        if (saveRecipient.checked) recipientLabel?.setAttribute('required', '');
+        else recipientLabel?.removeAttribute('required');
+    });
 
     // ── Validation ───────────────────────────────────────────────────────────
     function validate() {
@@ -602,7 +663,9 @@
             if (!extAccNum.value.trim()) { showToast('Enter the account number.', 'error'); return false; }
             if (!/^\d{10}$/.test(extAccNum.value.trim())) { showToast('Account number must be 10 digits.', 'error'); return false; }
             if (!verifiedAccountName) { showToast('Account not verified yet. Please wait for verification or re-enter details.', 'error'); return false; }
+            if (saveRecipient.checked && !recipientLabel.value.trim()) { showToast('Add a short label for this saved recipient.', 'error'); return false; }
         }
+        if (boEl.value === 'saved' && !savedSelect?.value) { showToast('Choose a saved bank recipient.', 'error'); return false; }
         return true;
     }
 
@@ -646,7 +709,6 @@
     });
 
     pmEl.addEventListener('change', syncPaymentMethod);
-    boEl.addEventListener('change', syncBankOption);
 
     document.addEventListener('DOMContentLoaded', function () {
         syncPaymentMethod();

@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use App\Services\PasswordResetLinkService;
 use Illuminate\Validation\ValidationException;
+use App\Models\Notification;
+use App\Models\User;
+use Illuminate\Support\Facades\Log;
 
 class LoginRequest extends FormRequest
 {
@@ -51,6 +54,7 @@ class LoginRequest extends FormRequest
                 app(PasswordResetLinkService::class)->send($this->string('email')->toString());
                 session()->flash('status', __('If an account exists for this email, we have sent a secure password reset link. Check your inbox and spam folder before trying again.'));
                 event(new Lockout($this));
+                $this->notifyAdminsOfLockout();
 
                 throw ValidationException::withMessages([
                     'email' => trans('auth.throttle', [
@@ -110,5 +114,33 @@ class LoginRequest extends FormRequest
     {
         $email = Str::lower(trim($this->string('email')->toString()));
         return 'customer-login:' . hash('sha256', $email . '|' . (string) $this->ip());
+    }
+
+    private function notifyAdminsOfLockout(): void
+    {
+        try {
+            $email = Str::lower(trim($this->string('email')->toString()));
+            $user = User::whereRaw('LOWER(email) = ?', [$email])->first(['id', 'email']);
+            if (!$user) return;
+
+            $maskedEmail = preg_replace('/(^.).*(@.*$)/', '$1•••$2', (string) $user->email);
+            foreach (User::where('is_admin', true)->get(['id']) as $admin) {
+                Notification::create([
+                    'admin_id' => $admin->id,
+                    'type' => 'warning',
+                    'title' => 'Account sign-in locked',
+                    'message' => 'Five failed sign-in attempts triggered a temporary lock for ' . $maskedEmail . '.',
+                    'data' => [
+                        'user_id' => $user->id,
+                        'ip_address' => (string) $this->ip(),
+                        'url' => url('/admin/users/' . $user->id),
+                    ],
+                ]);
+            }
+        } catch (\Throwable $exception) {
+            Log::warning('Could not create admin notification for a customer sign-in lockout.', [
+                'error' => $exception->getMessage(),
+            ]);
+        }
     }
 }

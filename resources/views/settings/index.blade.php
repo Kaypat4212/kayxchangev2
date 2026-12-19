@@ -268,6 +268,15 @@ body{ background:var(--kx-dark); color:var(--kx-text); }
         <i class="bi bi-chevron-right st-row-arrow"></i>
     </a>
 
+    <a href="{{ route('profile.two-factor') }}" class="st-row">
+        <div class="st-row-icon green"><i class="bi bi-fingerprint"></i></div>
+        <div class="st-row-body">
+            <div class="st-row-title">Passkeys &amp; Two-factor security</div>
+            <div class="st-row-sub">Review your passkeys and sign-in verification options</div>
+        </div>
+        <i class="bi bi-chevron-right st-row-arrow"></i>
+    </a>
+
     <a href="{{ route('pin.change') }}" class="st-row">
         <div class="st-row-icon" style="background:rgba(0,204,0,.1);color:#00cc00;"><i class="bi bi-grid-3x3-gap-fill"></i></div>
         <div class="st-row-body">

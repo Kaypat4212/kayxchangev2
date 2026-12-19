@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Hash;
@@ -15,6 +16,7 @@ use App\Models\AdminSetting;
 use App\Models\SiteContent;
 use App\Models\User;
 use App\Models\Withdrawal;
+use App\Models\WithdrawalRecipient;
 use App\Services\AdminTradeAlertService;
 use App\Services\BalanceSettlementService;
 use App\Services\PayoutService;
@@ -63,6 +65,7 @@ class WithdrawalController extends Controller
         $feeType = (string) AdminSetting::getSetting('withdrawal_fee_type', 'none');
         $feeValue = max(0, (float) AdminSetting::getSetting('withdrawal_fee_value', '0'));
         $maxWithdrawable = $this->maximumWithdrawableAmount($availableBalance, $feeType, $feeValue);
+        $recipientStorageReady = Schema::hasTable('withdrawal_recipients');
         return view('withdraw.form', [
             'balance'            => $walletBalance,
             'available_balance' => $availableBalance,
@@ -73,9 +76,19 @@ class WithdrawalController extends Controller
                 'account_number' => $user->account_number ?? 'N/A',
                 'account_name'   => $user->account_name ?? 'N/A',
             ],
+            'savedRecipients' => $recipientStorageReady ? WithdrawalRecipient::where('user_id', $user->id)->latest()->limit(20)->get() : collect(),
+            'recipientStorageReady' => $recipientStorageReady,
             'fee_type'  => $feeType,
             'fee_value' => $feeValue,
         ]);
+    }
+
+    public function deleteRecipient(Request $request, int $recipient)
+    {
+        abort_unless(Schema::hasTable('withdrawal_recipients'), 404);
+        $deleted = WithdrawalRecipient::where('user_id', $request->user()->id)->whereKey($recipient)->delete();
+        if (!$deleted) abort(404);
+        return response()->json(['success' => true]);
     }
 
     public function processWithdrawal(Request $request)
@@ -121,10 +134,13 @@ class WithdrawalController extends Controller
                 'string',
             ],
             'payment_method' => 'required|in:bank',
-            'bank_option' => 'required_if:payment_method,bank|in:default,external',
+            'bank_option' => 'required_if:payment_method,bank|in:default,external,saved',
+            'recipient_id' => 'required_if:bank_option,saved|integer|min:1',
+            'save_recipient' => 'nullable|boolean',
+            'recipient_label' => 'required_if:save_recipient,1|nullable|string|max:60',
             'external_bank_name' => 'required_if:bank_option,external|string|max:100|nullable',
             'external_bank_code' => 'required_if:bank_option,external|string|max:20|nullable',
-            'external_account_number' => 'required_if:bank_option,external|string|max:50|nullable',
+            'external_account_number' => 'required_if:bank_option,external|digits:10|nullable',
             'external_account_name' => 'required_if:bank_option,external|string|max:100|nullable',
         ], [
             'amount.required' => 'Please enter an amount.',
@@ -150,17 +166,61 @@ class WithdrawalController extends Controller
             return response()->json(['errors' => ['password' => ['Incorrect password.']]], 422);
         }
 
-        // Determine bank details
+        // Resolve saved recipients server-side and scope every lookup to the signed-in user.
+        $savedRecipient = null;
+        if ($request->bank_option === 'saved') {
+            if (!Schema::hasTable('withdrawal_recipients')) {
+                return response()->json(['errors' => ['recipient_id' => ['Saved recipients are not available yet.']]], 422);
+            }
+            $savedRecipient = WithdrawalRecipient::where('user_id', $user->id)
+                ->whereKey((int) $request->input('recipient_id'))
+                ->first();
+            if (!$savedRecipient) {
+                return response()->json(['errors' => ['recipient_id' => ['Choose one of your saved bank recipients.']]], 422);
+            }
+        }
+
+        // Determine bank details from the selected trusted source.
         $bankDetails = $request->bank_option === 'default' ? [
             'bank_name' => $user->bank_name ?? 'N/A',
             'account_number' => $user->account_number ?? 'N/A',
             'account_name' => $user->account_name ?? 'N/A',
+        ] : ($savedRecipient ? [
+            'bank_name' => $savedRecipient->bank_name,
+            'bank_code' => $savedRecipient->bank_code,
+            'account_number' => $savedRecipient->account_number,
+            'account_name' => $savedRecipient->account_name,
         ] : [
             'bank_name' => $request->external_bank_name ?? 'N/A',
             'bank_code' => $request->external_bank_code ?? '',
             'account_number' => $request->external_account_number ?? 'N/A',
             'account_name' => $request->external_account_name ?? 'N/A',
-        ];
+        ]);
+
+        // Verify external bank details on the server as well as in the browser.
+        // Never trust a client-submitted account name for a payout destination.
+        if ($request->bank_option === 'external') {
+            try {
+                $verification = Http::withToken(config('paystack.secret_key'))
+                    ->timeout(12)
+                    ->get('https://api.paystack.co/bank/resolve', [
+                        'account_number' => $bankDetails['account_number'],
+                        'bank_code' => $bankDetails['bank_code'],
+                    ]);
+                $verifiedName = trim((string) $verification->json('data.account_name', ''));
+                if ($verification->failed() || $verifiedName === '') {
+                    return response()->json(['errors' => ['external_account_number' => ['We could not verify this bank account. Check the account number and bank, then try again.']]], 422);
+                }
+                $bankDetails['account_name'] = $verifiedName;
+            } catch (\Throwable $exception) {
+                Log::warning('Withdrawal bank account verification failed.', [
+                    'user_id' => $user->id,
+                    'bank_code' => $bankDetails['bank_code'],
+                    'error' => $exception->getMessage(),
+                ]);
+                return response()->json(['errors' => ['external_account_number' => ['Bank verification is temporarily unavailable. Please try again shortly.']]], 422);
+            }
+        }
 
         // Start transaction
         DB::beginTransaction();
@@ -187,6 +247,23 @@ class WithdrawalController extends Controller
                 'currency'     => 'NGN',
                 'reference'    => 'WDRW-' . Str::random(8),
             ]);
+
+            if (Schema::hasTable('withdrawal_recipients') && $request->bank_option === 'external' && $request->boolean('save_recipient')) {
+                $alreadySaved = WithdrawalRecipient::where('user_id', $user->id)
+                    ->where('bank_code', $bankDetails['bank_code'])
+                    ->get(['account_number'])
+                    ->contains(fn (WithdrawalRecipient $recipient) => hash_equals((string) $recipient->account_number, (string) $bankDetails['account_number']));
+                if (!$alreadySaved && WithdrawalRecipient::where('user_id', $user->id)->count() < 20) {
+                    WithdrawalRecipient::create([
+                        'user_id' => $user->id,
+                        'label' => trim((string) $request->input('recipient_label')),
+                        'bank_name' => $bankDetails['bank_name'],
+                        'bank_code' => $bankDetails['bank_code'],
+                        'account_name' => $bankDetails['account_name'],
+                        'account_number' => $bankDetails['account_number'],
+                    ]);
+                }
+            }
 
             // Send Telegram notification
             $this->sendTelegramNotification($user, $withdrawal, $bankDetails);

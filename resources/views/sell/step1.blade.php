@@ -94,6 +94,15 @@
     border-radius:30px; padding:.4rem 1rem;
     font-size:.82rem; font-weight:600; color:#00cc00;
 }
+.wallet-sell-card{position:relative;display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem;padding:1rem 1.1rem;border:1px solid rgba(48,211,125,.28);border-radius:18px;background:linear-gradient(110deg,rgba(21,115,69,.18),rgba(17,28,24,.92));box-shadow:0 12px 32px rgba(0,0,0,.14);overflow:hidden}
+.wallet-sell-card:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(#78f0a5,#18b65b)}
+.wallet-sell-copy{display:flex;align-items:flex-start;gap:.8rem;min-width:0;color:#e9f7ed}
+.wallet-sell-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border:1px solid rgba(68,220,132,.24);border-radius:14px;background:rgba(50,204,108,.13);color:#5fe38e;font-size:1.12rem}
+.wallet-sell-copy strong{display:block;margin-bottom:.18rem;font-size:.91rem;font-weight:750;letter-spacing:-.01em}
+.wallet-sell-copy small{display:block;color:#a8bdb0;font-size:.78rem;line-height:1.45}
+.wallet-sell-action{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;padding:.65rem .9rem;flex:0 0 auto;border:1px solid rgba(125,246,166,.4);border-radius:12px;background:linear-gradient(120deg,#66e994,#29c865);color:#07150b!important;text-decoration:none;font-size:.83rem;font-weight:800;box-shadow:0 6px 20px rgba(37,197,99,.17);transition:transform .18s,box-shadow .18s,filter .18s}
+.wallet-sell-action:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 10px 26px rgba(37,197,99,.25)}
+.wallet-sell-action:focus-visible{outline:3px solid rgba(121,240,164,.55);outline-offset:3px}
 
 /* ── Coin selector ── */
 .kx-coin-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.65rem; }
@@ -229,7 +238,10 @@
 @media(max-width:576px) {
     .sell-hero h1 { font-size:1.3rem; }
     .kx-conv-value { font-size:.9rem; }
+    .wallet-sell-card{align-items:stretch;flex-direction:column;padding:.95rem;gap:.8rem}
+    .wallet-sell-action{width:100%;min-height:46px}
 }
+@media(prefers-reduced-motion:reduce){.wallet-sell-action{transition:none}}
 </style>
 @endpush
 
@@ -244,10 +256,10 @@
         <p>Get a clear naira payout quote for your crypto before you submit your trade.</p>
     </div>
 
-    <div class="kx-alert kx-alert-info d-flex align-items-center justify-content-between flex-wrap gap-3">
-        <div class="d-flex align-items-start gap-2"><i class="bi bi-wallet2" style="margin-top:2px"></i><span><strong>Already have crypto in your KayXchange wallet?</strong><br>Convert available wallet balances to Naira with a live price estimate and transaction PIN.</span></div>
-        <a class="btn btn-success fw-bold text-nowrap" href="{{ \App\Models\AdminSetting::getSetting('nowpayments_wallet_sell_enabled', '0') === '1' ? route('wallet.crypto.sell') : route('wallet.usd', ['withdraw' => 1]) }}"><i class="bi bi-arrow-left-right me-1"></i>Sell from wallet</a>
-    </div>
+    <section class="wallet-sell-card" aria-label="Sell crypto from your wallet">
+        <div class="wallet-sell-copy"><span class="wallet-sell-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span><span><strong>Crypto already in your wallet?</strong><small>Convert an available balance to Naira at the current rate. Review the quote and confirm with your transaction PIN.</small></span></div>
+        <a class="wallet-sell-action" href="{{ \App\Models\AdminSetting::getSetting('nowpayments_wallet_sell_enabled', '0') === '1' ? route('wallet.crypto.sell') : route('wallet.usd', ['withdraw' => 1]) }}"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Sell from wallet</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+    </section>
 
     {{-- Progress --}}
     <div class="kx-steps">

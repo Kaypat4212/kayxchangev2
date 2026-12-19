@@ -444,6 +444,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/withdraw/process', [WithdrawalController::class, 'processWithdrawal'])
         ->middleware(['throttle:10,1', 'pin'])
         ->name('withdraw.process');
+    Route::delete('/withdraw/recipients/{recipient}', [WithdrawalController::class, 'deleteRecipient'])
+        ->whereNumber('recipient')->middleware('throttle:10,1')->name('withdraw.recipients.delete');
     Route::get('/withdraw/summary/{withdrawal}', [WithdrawalController::class, 'summary'])
         ->name('withdraw.summary')
         ->where('withdrawal', '[0-9]+');
