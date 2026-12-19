@@ -248,9 +248,8 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                 <div class="field-input">
                     @if($row->key === 'homepage_captcha_mode')
                         <select name="{{ $row->key }}">
+                            <option value="turnstile" {{ !in_array(($row->value ?? 'custom'), ['off'], true) ? 'selected' : '' }}>Cloudflare Turnstile (recommended)</option>
                             <option value="off" {{ ($row->value ?? 'custom') === 'off' ? 'selected' : '' }}>Off</option>
-                            <option value="honeypot" {{ in_array(($row->value ?? 'custom'), ['custom', 'honeypot'], true) ? 'selected' : '' }}>Quiet honeypot (recommended)</option>
-                            <option value="turnstile" {{ ($row->value ?? 'custom') === 'turnstile' ? 'selected' : '' }}>Cloudflare Turnstile</option>
                         </select>
                     @elseif($row->key === 'runtime_mode')
                         <select name="{{ $row->key }}">

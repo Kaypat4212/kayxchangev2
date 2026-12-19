@@ -15,24 +15,20 @@
 <main class="verify">
     <div class="brand"><span class="brand-mark"><img src="{{ $siteFaviconUrl ?? asset('Assests/favicon.png') }}" alt=""></span><span>KayXchange</span></div>
     <div class="eyebrow">KayXchange</div>
-    <h1>Welcome back.</h1>
+    <h1>Confirm you’re human.</h1>
     @if(!empty($ipChanged))<p class="error" role="status">Your connection changed. Please continue once more.</p>@endif
 
     <form method="POST" action="{{ route('home.captcha.verify') }}" class="captcha-box">
         @csrf
-        @if($mode === 'honeypot')
-            <input type="hidden" name="captcha_token" value="{{ $challenge['token'] ?? '' }}">
-            <div class="trap" aria-hidden="true"><input id="{{ $challenge['trap_name'] ?? 'site_field' }}" name="{{ $challenge['trap_name'] ?? 'site_field' }}" type="text" tabindex="-1" autocomplete="off"></div>
-            <button class="submit" type="submit">Continue <span aria-hidden="true">→</span></button>
-        @elseif($providerConfigured)
-            <div class="turnstile"><div class="cf-turnstile" data-sitekey="{{ $siteKey }}" data-theme="dark" data-callback="kayxTurnstileSolved" data-expired-callback="kayxTurnstileReset" data-error-callback="kayxTurnstileReset"></div></div>
-            <button class="submit" type="submit" disabled id="verifySubmit">Continue <span aria-hidden="true">→</span></button>
+        @if($providerConfigured)
+            <div class="turnstile"><div class="cf-turnstile" data-sitekey="{{ $siteKey }}" data-theme="dark" data-size="normal" data-appearance="always" data-retry="auto" data-refresh-expired="auto" data-callback="kayxTurnstileSolved" data-expired-callback="kayxTurnstileReset" data-error-callback="kayxTurnstileReset"></div></div>
+            <button class="submit" type="submit" disabled id="verifySubmit">Verify and continue <span aria-hidden="true">→</span></button>
         @else
-            <p class="error" style="margin:0">This check is temporarily unavailable. Please try again shortly.</p>
+            <p class="error" style="margin:0">Verification is temporarily unavailable. Please try again shortly.</p>
         @endif
     </form>
-    @error('captcha_token')<p class="error">Please try again.</p>@enderror
-    @error('captcha')<p class="error">Please try again.</p>@enderror
+    @error('captcha_token')<p class="error">This check expired. Please try again.</p>@enderror
+    @error('captcha')<p class="error">We couldn’t verify that check. Please refresh and try again.</p>@enderror
     <div class="captcha-foot"><span aria-hidden="true">◆</span> Secure connection</div>
 </main>
 @if($mode === 'turnstile' && $providerConfigured)

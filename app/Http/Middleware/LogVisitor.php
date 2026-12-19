@@ -98,7 +98,8 @@ class LogVisitor
     {
         $mode = (string) \App\Models\AdminSetting::getSetting('homepage_captcha_mode', 'custom');
         if ($mode === 'off') return true;
-        if (!in_array($mode, ['custom', 'turnstile'], true)) return false;
+        if (in_array($mode, ['custom', 'honeypot'], true)) $mode = 'turnstile';
+        if ($mode !== 'turnstile') return false;
         return app(\App\Services\HomepageCaptchaVerification::class)->isVerified($request, $mode);
     }
 
