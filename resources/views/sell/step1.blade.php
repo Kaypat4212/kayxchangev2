@@ -103,6 +103,21 @@
 .wallet-sell-action{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-height:44px;padding:.65rem .9rem;flex:0 0 auto;border:1px solid rgba(125,246,166,.4);border-radius:12px;background:linear-gradient(120deg,#66e994,#29c865);color:#07150b!important;text-decoration:none;font-size:.83rem;font-weight:800;box-shadow:0 6px 20px rgba(37,197,99,.17);transition:transform .18s,box-shadow .18s,filter .18s}
 .wallet-sell-action:hover{transform:translateY(-2px);filter:brightness(1.04);box-shadow:0 10px 26px rgba(37,197,99,.25)}
 .wallet-sell-action:focus-visible{outline:3px solid rgba(121,240,164,.55);outline-offset:3px}
+.wallet-sell-details{flex:1 1 100%;min-width:0;border-top:1px solid rgba(125,246,166,.12);padding-top:.75rem}
+.wallet-sell-details summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:#8cf0aa;font-size:.84rem;font-weight:800}
+.wallet-sell-details summary::-webkit-details-marker{display:none}
+.wallet-sell-details summary:after{content:"+";display:grid;place-items:center;width:30px;height:30px;flex:none;border:1px solid rgba(125,246,166,.24);border-radius:50%;font-size:1.1rem}
+.wallet-sell-details[open] summary:after{content:"−"}
+.wallet-sell-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:1rem}
+.wallet-sell-field{min-width:0}.wallet-sell-field label{display:block;margin-bottom:.35rem;color:#cfe2d4;font-size:.73rem;font-weight:750}
+.wallet-sell-field input,.wallet-sell-field select{width:100%;min-height:44px;padding:.65rem .75rem;border:1px solid rgba(255,255,255,.14);border-radius:11px;background:#0b1410;color:#eff8f1}
+.wallet-sell-field input:focus,.wallet-sell-field select:focus{outline:2px solid rgba(95,227,142,.38);border-color:#5fe38e}
+.wallet-sell-full{grid-column:1/-1}
+.wallet-sell-estimate{padding:.8rem;border:1px solid rgba(91,225,138,.18);border-radius:12px;background:rgba(39,197,99,.07);color:#9bb8a4;font-size:.76rem}
+.wallet-sell-estimate strong{display:block;margin-top:.2rem;color:#8cf0aa;font-size:1.1rem}
+.wallet-sell-submit{width:100%;min-height:45px;border:0;border-radius:11px;background:linear-gradient(120deg,#66e994,#29c865);color:#07150b;font-size:.82rem;font-weight:850}
+.wallet-sell-submit:disabled{opacity:.5;cursor:not-allowed}
+.wallet-sell-note{grid-column:1/-1;color:#9cb0a1;font-size:.72rem;line-height:1.5}
 
 /* ── Coin selector ── */
 .kx-coin-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.65rem; }
@@ -240,6 +255,8 @@
     .kx-conv-value { font-size:.9rem; }
     .wallet-sell-card{align-items:stretch;flex-direction:column;padding:.95rem;gap:.8rem}
     .wallet-sell-action{width:100%;min-height:46px}
+    .wallet-sell-form{grid-template-columns:1fr}
+    .wallet-sell-full,.wallet-sell-note{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){.wallet-sell-action{transition:none}}
 </style>
@@ -256,10 +273,41 @@
         <p>Get a clear naira payout quote for your crypto before you submit your trade.</p>
     </div>
 
+    @if($walletSellEnabled)
     <section class="wallet-sell-card" aria-label="Sell crypto from your wallet">
-        <div class="wallet-sell-copy"><span class="wallet-sell-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span><span><strong>Crypto already in your wallet?</strong><small>Convert an available balance to Naira at the current rate. Review the quote and confirm with your transaction PIN.</small></span></div>
-        <a class="wallet-sell-action" href="{{ \App\Models\AdminSetting::getSetting('nowpayments_wallet_sell_enabled', '0') === '1' ? route('wallet.crypto.sell') : route('wallet.usd', ['withdraw' => 1]) }}"><i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Sell from wallet</span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+        <div class="wallet-sell-copy"><span class="wallet-sell-icon" aria-hidden="true"><i class="bi bi-wallet2"></i></span><span><strong>Sell from your KayXchange wallet</strong><small>Use crypto already in your balance. Check the estimate, then confirm with your transaction PIN.</small></span></div>
+        <details class="wallet-sell-details" id="walletSellDetails" @if($errors->any()) open @endif>
+            <summary><span>Choose a wallet balance</span><span class="small fw-normal">NGN payout to your wallet</span></summary>
+            @if($errors->any())<div class="kx-alert kx-alert-err mt-3"><i class="bi bi-exclamation-circle-fill"></i><div>@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div></div>@endif
+            @if(!$walletSellProviderReady)
+                <p class="wallet-sell-note mt-3 mb-0">Wallet selling is temporarily unavailable. Your crypto balance has not changed.</p>
+            @elseif(!$walletSellMarketFresh || $walletSellNgnRate <= 0)
+                <p class="wallet-sell-note mt-3 mb-0">A fresh market quote is not available right now. Try again when live rates return.</p>
+            @elseif($walletSellWallets->isEmpty())
+                <p class="wallet-sell-note mt-3 mb-0">No supported crypto wallet balances are available to sell yet.</p>
+            @else
+            <form method="POST" action="{{ route('wallet.crypto.sell.submit') }}" class="wallet-sell-form" id="sellWalletBalanceForm">
+                @csrf
+                <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                <div class="wallet-sell-field wallet-sell-full"><label for="sellWalletId">Crypto wallet</label><select name="wallet_id" id="sellWalletId" required>
+                    @foreach($walletSellWallets as $wallet)
+                        @php($walletCoin = strtoupper((string) $wallet->currency))
+                        @php($walletPrice = (float) ($walletSellPrices[$walletCoin] ?? 0))
+                        <option value="{{ $wallet->id }}" data-coin="{{ $walletCoin }}" data-balance="{{ (float) $wallet->balance }}" data-price="{{ $walletPrice }}" @selected((string) old('wallet_id', $walletSellWallets->firstWhere('balance', '>', 0)?->id ?? $wallet->id) === (string) $wallet->id) @disabled((float) $wallet->balance <= 0 || $walletPrice <= 0)>
+                            {{ $walletCoin }} · Available {{ number_format((float) $wallet->balance, 8) }} {{ $walletCoin }}
+                        </option>
+                    @endforeach
+                </select></div>
+                <div class="wallet-sell-field"><label for="sellWalletAmount">Amount to sell</label><input type="number" name="amount" id="sellWalletAmount" min="0.00000001" max="1000000000" step="0.00000001" inputmode="decimal" value="{{ old('amount') }}" placeholder="0.00000000" required></div>
+                <div class="wallet-sell-field"><label for="sellWalletPin">Transaction PIN</label><input type="password" name="pin" id="sellWalletPin" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4" placeholder="4-digit PIN" required></div>
+                <div class="wallet-sell-estimate wallet-sell-full" aria-live="polite"><span id="sellWalletQuoteText">Enter an amount to see your estimate.</span><strong id="sellWalletQuoteNgn">₦0.00</strong><span>Indicative quote · final amount is confirmed before settlement</span></div>
+                <p class="wallet-sell-note">Your crypto is reserved while the sale processes. Naira is credited after confirmation; a failed sale restores your crypto. Estimated fee: {{ number_format($walletSellFeePercent, 2) }}% · limits: &#36;{{ number_format($walletSellMinimumUsd, 2) }}–&#36;{{ number_format($walletSellMaximumUsd, 2) }} USD equivalent.</p>
+                <button class="wallet-sell-submit wallet-sell-full" type="submit" id="sellWalletSubmit"><i class="bi bi-arrow-left-right me-1"></i>Review and sell crypto</button>
+            </form>
+            @endif
+        </details>
     </section>
+    @endif
 
     {{-- Progress --}}
     <div class="kx-steps">
@@ -613,6 +661,50 @@ document.getElementById('sellForm').addEventListener('submit', function(e) {
         }
     }, 30000);;
 });
+
+/* ── Sell crypto already held in the KayXchange wallet ── */
+(() => {
+    const select = document.getElementById('sellWalletId');
+    const amount = document.getElementById('sellWalletAmount');
+    const quoteText = document.getElementById('sellWalletQuoteText');
+    const quoteNgn = document.getElementById('sellWalletQuoteNgn');
+    const form = document.getElementById('sellWalletBalanceForm');
+    if (!select || !amount || !form) return;
+    const ngnRate = {{ json_encode((float) $walletSellNgnRate) }};
+    const feePercent = {{ json_encode((float) $walletSellFeePercent) }};
+    const money = new Intl.NumberFormat('en-NG', {minimumFractionDigits:2, maximumFractionDigits:2});
+    function updateWalletSellQuote() {
+        const option = select.selectedOptions[0];
+        const balance = Number(option?.dataset.balance || 0);
+        const price = Number(option?.dataset.price || 0);
+        const coin = option?.dataset.coin || '';
+        const value = Number(amount.value || 0);
+        amount.max = String(balance);
+        const usd = value * price;
+        const naira = usd * ngnRate * Math.max(0, 1 - feePercent / 100);
+        quoteText.textContent = value > 0 && price > 0
+            ? value.toFixed(8) + ' ' + coin + ' · approximately $' + usd.toFixed(2) + ' USD'
+            : 'Enter an amount to see your estimate.';
+        quoteNgn.textContent = '₦' + money.format(naira || 0);
+    }
+    select.addEventListener('change', updateWalletSellQuote);
+    amount.addEventListener('input', updateWalletSellQuote);
+    form.addEventListener('submit', event => {
+        const option = select.selectedOptions[0];
+        const value = Number(amount.value || 0);
+        if (!option || value <= 0 || value > Number(option.dataset.balance || 0)) {
+            event.preventDefault();
+            amount.setCustomValidity('Enter an amount within your available wallet balance.');
+            amount.reportValidity();
+            return;
+        }
+        amount.setCustomValidity('');
+        const button = document.getElementById('sellWalletSubmit');
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Submitting sale…';
+    });
+    updateWalletSellQuote();
+})();
 
 /* ── Init ── */
 document.addEventListener('DOMContentLoaded', () => {

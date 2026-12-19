@@ -237,6 +237,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
             @endif
 
             @foreach($grouped['cloudflare'] ?? [] as $row)
+            @continue(in_array($row->key, ['turnstile_site_key', 'turnstile_secret_key'], true))
             <div class="field-row">
                 <div>
                     <div class="field-label">
@@ -248,7 +249,7 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                 <div class="field-input">
                     @if($row->key === 'homepage_captcha_mode')
                         <select name="{{ $row->key }}">
-                            <option value="turnstile" {{ !in_array(($row->value ?? 'custom'), ['off'], true) ? 'selected' : '' }}>Cloudflare Turnstile (recommended)</option>
+                            <option value="custom" {{ ($row->value ?? 'custom') !== 'off' ? 'selected' : '' }}>KayXchange custom checkbox (recommended)</option>
                             <option value="off" {{ ($row->value ?? 'custom') === 'off' ? 'selected' : '' }}>Off</option>
                         </select>
                     @elseif($row->key === 'runtime_mode')

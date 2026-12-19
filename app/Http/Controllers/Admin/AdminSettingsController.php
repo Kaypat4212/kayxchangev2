@@ -376,8 +376,8 @@ class AdminSettingsController extends Controller
             if ($unsupported) return back()->with('error', 'Unsupported swap coin symbol(s): ' . implode(', ', $unsupported) . '. Add a price feed and NOWPayments network mapping before enabling a new asset.');
             $data['swap_supported_coins'] = implode(',', array_values(array_unique($symbols)));
         }
-        if (isset($data['homepage_captcha_mode']) && !in_array($data['homepage_captcha_mode'], ['off', 'custom', 'honeypot', 'turnstile'], true)) {
-            return back()->with('error', 'Choose Off, Honeypot check, or Cloudflare Turnstile.');
+        if (isset($data['homepage_captcha_mode']) && !in_array($data['homepage_captcha_mode'], ['off', 'custom'], true)) {
+            return back()->with('error', 'Choose the KayXchange custom check or turn verification off.');
         }
 
         $socialRules = [];

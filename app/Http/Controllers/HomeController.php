@@ -5,8 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AdminSetting;
 use App\Services\HomepageCaptchaVerification;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class HomeController extends Controller
 {
@@ -25,14 +24,17 @@ class HomeController extends Controller
         $mode = $this->captchaMode();
         if ($mode !== 'off' && !app(HomepageCaptchaVerification::class)->isVerified($request, $mode)) {
             $request->session()->put('homepage_captcha_redirect', $view === 'home' ? '/home' : '/');
-            $siteKey = (string) AdminSetting::getSetting('turnstile_site_key', '');
-            $secret = (string) AdminSetting::getSetting('turnstile_secret_key', '');
+            $nonce = Str::random(64);
+            $request->session()->put([
+                'homepage_captcha_nonce' => $nonce,
+                'homepage_captcha_issued_at' => now()->timestamp,
+                'homepage_captcha_nonce_ip' => hash('sha256', (string) $request->ip()),
+            ]);
             $ipChanged = (bool) $request->session()->pull('homepage_captcha_ip_changed', false);
             return response()->view('captcha.homepage', [
                 'mode' => $mode,
-                'siteKey' => $siteKey,
+                'captchaNonce' => $nonce,
                 'ipChanged' => $ipChanged,
-                'providerConfigured' => $mode !== 'turnstile' || ($siteKey !== '' && $secret !== ''),
             ], 200)->header('Cache-Control', 'private, no-store, max-age=0');
         }
 
@@ -46,28 +48,22 @@ class HomeController extends Controller
     public function verifyCaptcha(Request $request)
     {
         $mode = $this->captchaMode();
-        if ($mode !== 'turnstile') return redirect()->route('home');
+        if ($mode === 'off') return redirect()->route('home');
 
-        $secret = (string) AdminSetting::getSetting('turnstile_secret_key', '');
-        $siteKey = (string) AdminSetting::getSetting('turnstile_site_key', '');
-        $token = (string) $request->input('cf-turnstile-response', '');
-        if ($secret === '' || $siteKey === '' || $token === '') {
-            return redirect()->route('home')->withErrors(['captcha' => 'Human verification is temporarily unavailable. Please contact support.']);
-        }
-        try {
-            $response = Http::asForm()->timeout(8)->post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
-                'secret' => $secret,
-                'response' => $token,
-                'remoteip' => $request->ip(),
-            ]);
-            $verifiedHost = strtolower((string) $response->json('hostname', ''));
-            $expectedHost = strtolower($request->getHost());
-            if (!$response->successful() || !$response->json('success') || $verifiedHost === '' || !hash_equals($expectedHost, $verifiedHost)) {
-                return redirect()->route('home')->withErrors(['captcha' => 'Cloudflare could not verify this request. Please refresh and try again.']);
-            }
-        } catch (\Throwable $e) {
-            Log::warning('Homepage Turnstile verification request failed.', ['error' => $e->getMessage()]);
-            return redirect()->route('home')->withErrors(['captcha' => 'Human verification is temporarily unavailable. Please try again shortly.']);
+        $expectedNonce = (string) $request->session()->pull('homepage_captcha_nonce', '');
+        $issuedAt = (int) $request->session()->pull('homepage_captcha_issued_at', 0);
+        $nonceIp = (string) $request->session()->pull('homepage_captcha_nonce_ip', '');
+        $postedNonce = $request->input('captcha_nonce');
+        $postedNonce = is_string($postedNonce) ? $postedNonce : '';
+        $validNonce = $expectedNonce !== '' && $postedNonce !== '' && hash_equals($expectedNonce, $postedNonce);
+        $sameIp = $nonceIp !== '' && hash_equals($nonceIp, hash('sha256', (string) $request->ip()));
+        $humanChecked = $request->input('human_check') === '1';
+        $website = $request->input('website');
+        $honeypotEmpty = is_string($website) && trim($website) === '';
+        $elapsed = now()->timestamp - $issuedAt;
+
+        if (!$validNonce || !$sameIp || !$humanChecked || !$honeypotEmpty || $elapsed < 1 || $elapsed > 1800) {
+            return redirect()->route('home')->withErrors(['captcha' => 'Please complete the check and try again.']);
         }
 
         app(HomepageCaptchaVerification::class)->markVerified($request, $mode);
@@ -78,9 +74,8 @@ class HomeController extends Controller
     private function captchaMode(): string
     {
         $mode = (string) AdminSetting::getSetting('homepage_captcha_mode', 'custom');
-        // Old puzzle and honeypot settings are migrated to the verified widget.
-        if (in_array($mode, ['custom', 'honeypot'], true)) return 'turnstile';
-        return in_array($mode, ['off', 'turnstile'], true) ? $mode : 'turnstile';
+        // Legacy Turnstile values now use the first-party KayXchange check.
+        return $mode === 'off' ? 'off' : 'custom';
     }
 
 }

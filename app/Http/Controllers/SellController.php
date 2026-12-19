@@ -250,6 +250,39 @@ class SellController extends Controller
     public function step1()
     {
         Log::info('Accessing sell.step1');
+        $walletSellEnabled = \App\Models\AdminSetting::getSetting('nowpayments_wallet_sell_enabled', '0') === '1';
+        $walletSellWallets = collect();
+        $walletSellPrices = [];
+        $walletSellNgnRate = 0.0;
+        $walletSellFeePercent = 0.0;
+        $walletSellMinimumUsd = 1.0;
+        $walletSellMaximumUsd = 1000.0;
+        $walletSellMarketFresh = false;
+        $walletSellProviderReady = false;
+        if ($walletSellEnabled && Auth::check()) {
+            $walletSelling = app(\App\Services\NowPaymentsConversionService::class);
+            $walletSellWallets = Auth::user()->wallets()
+                ->where('is_active', true)
+                ->whereIn('currency', $walletSelling->supportedCoins())
+                ->orderBy('currency')
+                ->get();
+            $walletMarket = app(\App\Services\ExchangeRateService::class)->getUsdRates();
+            foreach ($walletSellWallets as $wallet) {
+                $symbol = strtoupper((string) $wallet->currency);
+                if (is_numeric($walletMarket[$symbol] ?? null) && (float) $walletMarket[$symbol] > 0) {
+                    $walletSellPrices[$symbol] = (float) $walletMarket[$symbol];
+                }
+            }
+            $walletSellMarketFresh = !($walletMarket['_stale'] ?? true) && ($walletMarket['_source'] ?? 'fallback') !== 'fallback';
+            $walletSellProviderReady = app(\App\Services\NowPaymentsService::class)->isWalletSellReady();
+            $walletSellNgnRate = (float) \App\Models\AdminSetting::getSetting('usd_wallet_sell_rate_ngn', 0);
+            if ($walletSellNgnRate <= 0) {
+                $walletSellNgnRate = (float) (app(\App\Services\CryptoTradeRateService::class)->rate('USDT', 'sell') ?? 0);
+            }
+            $walletSellFeePercent = $walletSelling->totalFeePercent();
+            $walletSellMinimumUsd = max(0.01, (float) \App\Models\AdminSetting::getSetting('convert_min_usd', '1'));
+            $walletSellMaximumUsd = max($walletSellMinimumUsd, (float) \App\Models\AdminSetting::getSetting('convert_max_usd', '1000'));
+        }
         $catalog = app(\App\Services\CryptoDepositConfiguration::class);
         $assets = $catalog->sellAssets();
         $symbols = CryptoRate::query()->pluck('coin')->map(fn ($coin) => strtoupper(trim((string) $coin)))->filter()->unique()->values()->all();
@@ -263,9 +296,9 @@ class SellController extends Controller
         $coinNetworks = array_map(fn ($asset) => array_values($asset['networks'] ?? []), array_intersect_key($assets, $coins));
         if (empty($coins)) {
             Log::warning('No rates found in crypto_rates table');
-            return view('sell.step1', ['rates' => [], 'coins' => [], 'coinNetworks' => [], 'error' => 'No crypto rates available.']);
+            return view('sell.step1', compact('walletSellEnabled', 'walletSellWallets', 'walletSellPrices', 'walletSellNgnRate', 'walletSellFeePercent', 'walletSellMinimumUsd', 'walletSellMaximumUsd', 'walletSellMarketFresh', 'walletSellProviderReady') + ['rates' => [], 'coins' => [], 'coinNetworks' => [], 'error' => 'No crypto rates available.']);
         }
-        return view('sell.step1', compact('rates', 'coins', 'coinNetworks'));
+        return view('sell.step1', compact('rates', 'coins', 'coinNetworks', 'walletSellEnabled', 'walletSellWallets', 'walletSellPrices', 'walletSellNgnRate', 'walletSellFeePercent', 'walletSellMinimumUsd', 'walletSellMaximumUsd', 'walletSellMarketFresh', 'walletSellProviderReady'));
     }
 
     /**

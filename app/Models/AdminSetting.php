@@ -121,9 +121,9 @@ class AdminSetting extends Model
             ['key' => 'cf_zone_id',      'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Zone ID',          'description' => 'Found in your Cloudflare dashboard → Overview → right sidebar'],
             ['key' => 'cf_account_id',   'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Account ID',       'description' => 'Cloudflare Account ID (right sidebar on any zone page)'],
             ['key' => 'cf_enabled',      'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Enable Cloudflare','description' => 'Toggle Cloudflare features on/off (1 = on, 0 = off)'],
-            ['key' => 'homepage_captcha_mode', 'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Homepage CAPTCHA mode', 'description' => 'Use Cloudflare Turnstile to verify homepage visits and reduce automated traffic.'],
-            ['key' => 'turnstile_site_key', 'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Turnstile Site Key', 'description' => 'Use the public site key from a Managed Cloudflare Turnstile widget for your exact website hostname.'],
-            ['key' => 'turnstile_secret_key', 'group' => 'cloudflare', 'is_encrypted' => true, 'label' => 'Turnstile Secret Key', 'description' => 'Private verification key. Stored encrypted and only used server-side.'],
+            ['key' => 'homepage_captcha_mode', 'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Homepage CAPTCHA mode', 'description' => 'Use KayXchange’s first-party checkbox and honeypot check, or turn visitor verification off. No external CAPTCHA service is used.'],
+            ['key' => 'turnstile_site_key', 'group' => 'cloudflare', 'is_encrypted' => false, 'label' => 'Legacy Turnstile Site Key', 'description' => 'Kept for compatibility with older settings. The homepage CAPTCHA no longer uses this value.'],
+            ['key' => 'turnstile_secret_key', 'group' => 'cloudflare', 'is_encrypted' => true, 'label' => 'Legacy Turnstile Secret Key', 'description' => 'Kept encrypted for compatibility with older settings. The homepage CAPTCHA no longer uses this value.'],
 
             // ── AI / OpenAI ────────────────────────────────────────────────
             ['key' => 'openai_api_key',  'group' => 'ai', 'is_encrypted' => true,  'label' => 'OpenAI API Key',    'description' => 'From platform.openai.com → API Keys'],
@@ -185,6 +185,10 @@ class AdminSetting extends Model
         foreach ($defaults as $def) {
             static::firstOrCreate(['key' => $def['key']], array_merge($def, ['value' => null]));
         }
+        static::where('key', 'homepage_captcha_mode')->update([
+            'label' => 'Homepage CAPTCHA mode',
+            'description' => 'Use KayXchange’s first-party checkbox and honeypot check, or turn visitor verification off. No external CAPTCHA service is used.',
+        ]);
         static::where('key', 'withdrawal_security_cooldown_hours')->whereNull('value')->update(['value' => '24']);
         static::where('key', 'withdrawal_new_recipient_hold_minutes')->whereNull('value')->update(['value' => '30']);
     }
