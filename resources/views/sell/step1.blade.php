@@ -299,7 +299,7 @@ body.sell-method-open{overflow:hidden}
         <h2 id="sellMethodTitle">Where is your crypto?</h2>
         <p class="sell-method-intro" id="sellMethodIntro">Choose the option that matches where you’re holding it. We’ll guide you through the right steps.</p>
         <div class="sell-method-options">
-            <button type="button" class="sell-method-option" id="choosePlatformWallet" @disabled(!$canWalletSell)>
+            <button type="button" class="sell-method-option" id="choosePlatformWallet" {{ $canWalletSell ? '' : 'disabled' }}>
                 <span class="sell-method-option-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
                 <span class="sell-method-option-copy"><strong>My KayXchange crypto wallet</strong><small>Sell crypto already in your account. Naira proceeds go to your KayXchange Naira wallet.</small></span>
                 <i class="bi bi-arrow-right sell-method-arrow" aria-hidden="true"></i>
@@ -346,9 +346,13 @@ body.sell-method-open{overflow:hidden}
                 <input type="hidden" name="request_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                 <div class="wallet-sell-field wallet-sell-full"><label for="sellWalletId">Crypto wallet</label><select name="wallet_id" id="sellWalletId" required>
                     @foreach($walletSellWallets as $wallet)
-                        @php($walletCoin = strtoupper((string) $wallet->currency))
-                        @php($walletPrice = (float) ($walletSellPrices[$walletCoin] ?? 0))
-                        <option value="{{ $wallet->id }}" data-coin="{{ $walletCoin }}" data-balance="{{ (float) $wallet->balance }}" data-price="{{ $walletPrice }}" @selected((string) old('wallet_id', $walletSellWallets->firstWhere('balance', '>', 0)?->id ?? $wallet->id) === (string) $wallet->id) @disabled((float) $wallet->balance <= 0 || $walletPrice <= 0)>
+                        @php
+                            $walletCoin = strtoupper((string) $wallet->currency);
+                            $walletPrice = (float) ($walletSellPrices[$walletCoin] ?? 0);
+                            $walletIsSelected = (string) old('wallet_id', $walletSellWallets->firstWhere('balance', '>', 0)?->id ?? $wallet->id) === (string) $wallet->id;
+                            $walletIsDisabled = (float) $wallet->balance <= 0 || $walletPrice <= 0;
+                        @endphp
+                        <option value="{{ $wallet->id }}" data-coin="{{ $walletCoin }}" data-balance="{{ (float) $wallet->balance }}" data-price="{{ $walletPrice }}" {{ $walletIsSelected ? 'selected' : '' }} {{ $walletIsDisabled ? 'disabled' : '' }}>
                             {{ $walletCoin }} · Available {{ number_format((float) $wallet->balance, 8) }} {{ $walletCoin }}
                         </option>
                     @endforeach
