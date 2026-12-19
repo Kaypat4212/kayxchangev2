@@ -25,9 +25,14 @@ class HomeController extends Controller
         $mode = $this->captchaMode();
         if ($mode !== 'off' && !app(HomepageCaptchaVerification::class)->isVerified($request, $mode)) {
             $request->session()->put('homepage_captcha_redirect', $view === 'home' ? '/home' : '/');
-            $existingChallenge = $request->session()->get('homepage_captcha', []);
-            if ($mode === 'custom' && !in_array($existingChallenge['type'] ?? '', ['math', 'symbol', 'sequence'], true)) {
-                $request->session()->put('homepage_captcha', $this->makeCustomCaptcha());
+            $challenge = $request->session()->get('homepage_captcha', []);
+            if ($mode === 'honeypot' && (!is_array($challenge) || empty($challenge['token']) || empty($challenge['trap_name']) || now()->timestamp - (int) ($challenge['started_at'] ?? 0) > 7200)) {
+                $challenge = [
+                    'token' => bin2hex(random_bytes(24)),
+                    'trap_name' => 'f_' . bin2hex(random_bytes(8)),
+                    'started_at' => now()->timestamp,
+                ];
+                $request->session()->put('homepage_captcha', $challenge);
             }
 
             $siteKey = (string) AdminSetting::getSetting('turnstile_site_key', '');
@@ -35,7 +40,7 @@ class HomeController extends Controller
             $ipChanged = (bool) $request->session()->pull('homepage_captcha_ip_changed', false);
             return response()->view('captcha.homepage', [
                 'mode' => $mode,
-                'challenge' => $request->session()->get('homepage_captcha', []),
+                'challenge' => $challenge ?? [],
                 'siteKey' => $siteKey,
                 'ipChanged' => $ipChanged,
                 'providerConfigured' => $mode !== 'turnstile' || ($siteKey !== '' && $secret !== ''),
@@ -52,15 +57,23 @@ class HomeController extends Controller
     public function verifyCaptcha(Request $request)
     {
         $mode = $this->captchaMode();
-        if (!in_array($mode, ['custom', 'turnstile'], true)) return redirect()->route('home');
+        if (!in_array($mode, ['honeypot', 'turnstile'], true)) return redirect()->route('home');
 
-        if ($mode === 'custom') {
-            $request->validate(['captcha_answer' => ['required', 'string', 'max:12']]);
-            $expected = (string) $request->session()->get('homepage_captcha.answer', '');
-            $provided = trim((string) $request->input('captcha_answer'));
-            if ($expected === '' || !hash_equals($expected, $provided)) {
+        if ($mode === 'honeypot') {
+            $request->validate([
+                'captcha_token' => ['required', 'string', 'size:48'],
+            ]);
+            $challenge = $request->session()->get('homepage_captcha', []);
+            $expected = (string) ($challenge['token'] ?? '');
+            $provided = (string) $request->input('captcha_token', '');
+            $startedAt = (int) ($challenge['started_at'] ?? 0);
+            $elapsed = now()->timestamp - $startedAt;
+            $trapName = (string) ($challenge['trap_name'] ?? '');
+            $trapValue = $trapName !== '' ? $request->input($trapName, '') : '';
+            $trapFilled = $trapName !== '' && (!is_string($trapValue) || trim($trapValue) !== '');
+            if ($expected === '' || !hash_equals($expected, $provided) || $startedAt <= 0 || $elapsed < 2 || $elapsed > 7200 || $trapFilled) {
                 $request->session()->forget('homepage_captcha');
-                return redirect()->route('home')->withErrors(['captcha_answer' => 'That answer did not match. Please try the new question.']);
+                return redirect()->route('home')->withErrors(['captcha' => 'Please try again.']);
             }
         } else {
             $secret = (string) AdminSetting::getSetting('turnstile_secret_key', '');
@@ -95,50 +108,8 @@ class HomeController extends Controller
     private function captchaMode(): string
     {
         $mode = (string) AdminSetting::getSetting('homepage_captcha_mode', 'custom');
-        return in_array($mode, ['off', 'custom', 'turnstile'], true) ? $mode : 'custom';
-    }
-
-    private function makeCustomCaptcha(): array
-    {
-        $type = random_int(0, 2);
-        if ($type === 0) {
-            $left = random_int(4, 18);
-            $right = random_int(2, 9);
-            $operation = random_int(0, 1) === 1 && $left > $right ? '-' : '+';
-            return [
-                'type' => 'math',
-                'prompt' => 'Solve this quick number check',
-                'question' => "{$left} {$operation} {$right} = ?",
-                'answer' => (string) ($operation === '+' ? $left + $right : $left - $right),
-            ];
-        }
-
-        if ($type === 1) {
-            $icons = ['🍋', '🍀', '🪙', '🌙', '🔷', '⚡', '🍉', '⭐', '🧊', '🎈', '🪴', '🧿'];
-            $target = $icons[array_rand($icons)];
-            $choices = array_merge([$target], array_values(array_diff($icons, [$target])));
-            $choices = array_slice($choices, 0, 6);
-            shuffle($choices);
-            return [
-                'type' => 'symbol',
-                'prompt' => 'Tap the matching symbol',
-                'instruction' => "Select the {$target} symbol below.",
-                'target' => $target,
-                'choices' => $choices,
-                'answer' => (string) array_search($target, $choices, true),
-            ];
-        }
-
-        $start = random_int(2, 9);
-        $step = random_int(2, 7);
-        $sequence = [];
-        for ($i = 0; $i < 5; $i++) $sequence[] = $start + ($step * $i);
-        return [
-            'type' => 'sequence',
-            'prompt' => 'Find the next number',
-            'sequence' => $sequence,
-            'answer' => (string) ($start + ($step * 5)),
-        ];
+        if ($mode === 'custom') return 'honeypot'; // Backward-compatible migration from the retired visible puzzle.
+        return in_array($mode, ['off', 'honeypot', 'turnstile'], true) ? $mode : 'honeypot';
     }
 
 }

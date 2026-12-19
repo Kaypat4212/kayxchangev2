@@ -32,7 +32,7 @@
     .kx-bnav-center-lbl { position:absolute; bottom:6px; left:50%; transform:translateX(-50%); font-size:0.6rem; color:rgba(255,255,255,0.4); white-space:nowrap; }
     </style>
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-nav-modern-20261217-v1">
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261217-theme-unified-v5">
     @include('components.loading-overlay-styles')
     @stack('styles')
 </head>
@@ -89,13 +89,7 @@
     </script>
 
     @stack('scripts')
-    <script>
-    (function(){
-        function applyTheme(theme){theme=['dark','light','campaign'].indexOf(theme)>=0?theme:'dark';document.body.classList.toggle('light-mode',theme==='light');document.body.classList.toggle('kx-theme-campaign',theme==='campaign');document.body.setAttribute('data-bs-theme',theme==='dark'?'dark':'light');var icon=document.getElementById('mode-icon');if(icon)icon.className=theme==='light'?'bi bi-sun-fill':(theme==='campaign'?'bi bi-stars':'bi bi-moon-stars-fill');}
-        applyTheme(localStorage.getItem('theme')||'dark');var button=document.getElementById('toggle-mode');if(button&&!button.dataset.themeBound){button.dataset.themeBound='1';button.addEventListener('click',function(){var current=localStorage.getItem('theme')||'dark';var next={dark:'light',light:'campaign',campaign:'dark'}[current]||'light';localStorage.setItem('theme',next);applyTheme(next);});}
-    })();
-    </script>
-    <script>
+<script>
     (function(){
         var button=document.getElementById('kxMobileMoreButton'),menu=document.getElementById('kxMobileMoreMenu');
         if(!button||!menu)return;
@@ -107,7 +101,8 @@
     })();
     </script>
     @include('components.ai-chatbot-widget')
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
+    <script>window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261217-theme-unified-v5"></script>
     @include('components.sound-effects')
 </body>
 </html>

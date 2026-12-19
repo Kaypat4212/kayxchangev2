@@ -15,7 +15,7 @@
 
         <!-- Scripts -->
         @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
+        <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261217-theme-unified-v5">
 </head>
     <body class="font-sans text-gray-900 antialiased">
         <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 dark:bg-gray-900">
@@ -32,6 +32,6 @@
         </div>
         @include('components.sound-effects')
         <script>window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
-        <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
+        <script src="{{ asset('js/kx-theme.js') }}?v=20261217-theme-unified-v5"></script>
 </body>
 </html>

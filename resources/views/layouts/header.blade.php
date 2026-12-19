@@ -33,7 +33,7 @@
     <link href="{{ asset('/assets/css/style.css') }}" rel="stylesheet">
     
     <!-- Custom Navbar Fixes (loaded AFTER other styles) -->
-    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261129-theme-tokens-v4">
+    <link rel="stylesheet" href="{{ asset('css/kx-campaign-theme.css') }}?v=20261217-theme-unified-v5">
     <link rel="stylesheet" href="{{ asset('css/navbar-fix.css') }}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/2.0.2/anime.min.js" defer></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6935378966389956"
@@ -43,52 +43,7 @@
     
     <!-- Bootstrap Navbar Fix Script -->
     <script src="{{ asset('js/navbar-fix.js') }}" defer></script>
-    
-    <!-- Dark Mode Toggle Script -->
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const toggleMode = document.getElementById('toggle-mode');
-            const modeIcon = document.getElementById('mode-icon');
-            const modeLabel = document.getElementById('mode-label');
-            const body = document.body;
-            
-            // Check for saved theme preference or default to light mode
-            function applyTheme(theme) {
-                theme = ['dark', 'light', 'campaign'].indexOf(theme) >= 0 ? theme : 'dark';
-                body.classList.toggle('kx-theme-campaign', theme === 'campaign');
-                body.classList.toggle('light-mode', theme === 'light');
-                body.setAttribute('data-bs-theme', theme === 'dark' ? 'dark' : 'light');
-                updateModeIcon(theme);
-                return theme;
-            }
-            applyTheme(localStorage.getItem('theme') || 'dark');
-            
-            if (toggleMode) {
-                toggleMode.addEventListener('click', function() {
-                    const currentTheme = localStorage.getItem('theme') || 'dark';
-                    const newTheme = { dark: 'light', light: 'campaign', campaign: 'dark' }[currentTheme] || 'light';
-                    applyTheme(newTheme);
-                    localStorage.setItem('theme', newTheme);
-                });
-            }
-            
-            function updateModeIcon(theme) {
-                if (modeIcon) {
-                    modeIcon.className = theme === 'light' ? 'bi bi-sun-fill' : (theme === 'campaign' ? 'bi bi-stars' : 'bi bi-moon-stars-fill');
-                }
-                if (modeLabel) {
-                    modeLabel.textContent = theme === 'campaign' ? 'KayXchange flyer theme' : (theme === 'light' ? 'Dark mode' : 'Light mode');
-                }
-                if (toggleMode) {
-                    const label = theme === 'campaign' ? 'KayXchange flyer theme' : theme + ' mode';
-                    toggleMode.setAttribute('aria-label', 'Current theme: ' + label + '. Click to change.');
-                    toggleMode.setAttribute('aria-pressed', theme === 'dark' ? 'false' : 'true');
-                    toggleMode.title = 'Current theme: ' + label + '. Click to change.';
-                }
-            }
-        });
-    </script>
-    <style>html,body{overflow-x:clip;max-width:100%;position:relative;}</style>
+<style>html,body{overflow-x:clip;max-width:100%;position:relative;}</style>
     <link rel="stylesheet" href="{{ asset('css/mobile-app.css') }}?v=mobile-scale-20261114">
 </head>
 <body>
@@ -105,7 +60,7 @@
     <!-- Template Main JS File -->
     <script src="assets/js/main.js"></script>
     <script>window.KXThemePalettes = @json($siteThemePalettes ?? []);</script>
-    <script src="{{ asset('js/kx-theme.js') }}?v=20261129-theme-tokens-v4"></script>
+    <script src="{{ asset('js/kx-theme.js') }}?v=20261217-theme-unified-v5"></script>
     @include('components.sound-effects')
 </body>
 </html>
