@@ -172,11 +172,27 @@ class WithdrawalController extends Controller
             if (!Schema::hasTable('withdrawal_recipients')) {
                 return response()->json(['errors' => ['recipient_id' => ['Saved recipients are not available yet.']]], 422);
             }
-            $savedRecipient = WithdrawalRecipient::where('user_id', $user->id)
-                ->whereKey((int) $request->input('recipient_id'))
-                ->first();
+            $savedRecipient = DB::transaction(function () use ($user, $request) {
+                $recipient = WithdrawalRecipient::where('user_id', $user->id)
+                    ->whereKey((int) $request->input('recipient_id'))
+                    ->lockForUpdate()
+                    ->first();
+                if (!$recipient || $recipient->first_used_at) return $recipient;
+
+                $holdMinutes = max(0, min(1440, (int) AdminSetting::getSetting('withdrawal_new_recipient_hold_minutes', '30')));
+                $recipient->first_used_at = now();
+                $recipient->first_use_hold_until = $holdMinutes > 0 ? now()->addMinutes($holdMinutes) : null;
+                $recipient->save();
+                return $recipient;
+            });
             if (!$savedRecipient) {
                 return response()->json(['errors' => ['recipient_id' => ['Choose one of your saved bank recipients.']]], 422);
+            }
+            if ($savedRecipient->first_use_hold_until && $savedRecipient->first_use_hold_until->isFuture()) {
+                $until = $savedRecipient->first_use_hold_until->timezone('Africa/Lagos')->format('d M Y, H:i');
+                return response()->json(['errors' => ['recipient_id' => [
+                    'For account safety, a first-use hold applies to this saved recipient. You can withdraw to it after ' . $until . ' WAT.',
+                ]]], 422);
             }
         }
 

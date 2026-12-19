@@ -175,6 +175,7 @@ class AdminSetting extends Model
             ['key' => 'blocked_countries', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Blocked countries', 'description' => 'Choose countries to restrict, then add any other two-letter ISO country codes if needed. Uses Cloudflare country headers or IP geolocation.'],
             ['key' => 'support_whatsapp',  'group' => 'general', 'is_encrypted' => false, 'label' => 'Support WhatsApp', 'description' => 'Phone number for support WhatsApp button'],
             ['key' => 'withdrawal_security_cooldown_hours', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Payout destination safety hold (hours)', 'description' => 'Block new Naira withdrawal requests for this many hours after saved bank payout details change. Set 0 to disable.'],
+            ['key' => 'withdrawal_new_recipient_hold_minutes', 'group' => 'general', 'is_encrypted' => false, 'label' => 'First-use hold for saved bank recipients (minutes)', 'description' => 'On the first withdrawal attempt with a saved recipient, hold it for this many minutes before allowing use. Set 0 to disable.'],
             ['key' => 'resource_video_buy_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Buy crypto guide video URL', 'description' => 'Optional YouTube or Vimeo walkthrough shown on the user Resources page.'],
             ['key' => 'resource_video_sell_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Sell crypto guide video URL', 'description' => 'Optional YouTube or Vimeo walkthrough shown on the user Resources page.'],
             ['key' => 'resource_video_deposit_url', 'group' => 'general', 'is_encrypted' => false, 'label' => 'Deposit guide video URL', 'description' => 'Optional YouTube or Vimeo walkthrough shown on the user Resources page.'],
@@ -185,5 +186,6 @@ class AdminSetting extends Model
             static::firstOrCreate(['key' => $def['key']], array_merge($def, ['value' => null]));
         }
         static::where('key', 'withdrawal_security_cooldown_hours')->whereNull('value')->update(['value' => '24']);
+        static::where('key', 'withdrawal_new_recipient_hold_minutes')->whereNull('value')->update(['value' => '30']);
     }
 }

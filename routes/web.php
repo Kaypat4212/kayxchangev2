@@ -869,6 +869,7 @@ Route::middleware(['auth'])->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/account/activity', [\App\Http\Controllers\UserActivityController::class, 'index'])->name('account.activity.index');
+    Route::get('/account/activity/statement.csv', [\App\Http\Controllers\UserActivityController::class, 'statement'])->middleware('throttle:10,1')->name('account.activity.statement');
     Route::get('/support/cases', [\App\Http\Controllers\SupportCaseController::class, 'index'])->name('support.cases.index');
     Route::get('/support/cases/{supportCase}', [\App\Http\Controllers\SupportCaseController::class, 'show'])->name('support.cases.show');
     Route::post('/support/cases/{supportCase}/reply', [\App\Http\Controllers\SupportCaseController::class, 'reply'])->middleware('throttle:8,1')->name('support.cases.reply');

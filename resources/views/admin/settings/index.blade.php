@@ -281,6 +281,8 @@ body{background:var(--kx-dark);color:var(--kx-text);}
                         </select>
                     @elseif($row->is_encrypted)
                         <input type="password" name="{{ $row->key }}" placeholder="{{ $row->display_value ?: 'Enter value (leave blank to keep existing)' }}" autocomplete="new-password">
+                    @elseif($row->key === 'withdrawal_new_recipient_hold_minutes')
+                        <input type="number" name="{{ $row->key }}" value="{{ $row->value ?? '30' }}" min="0" max="1440" step="1" inputmode="numeric">
                     @else
                         <input type="text" name="{{ $row->key }}" value="{{ $row->value ?? '' }}" placeholder="{{ $row->label }}">
                     @endif

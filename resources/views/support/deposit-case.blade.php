@@ -39,6 +39,7 @@
             @if($errors->any())<div class="dsc-error mb-3" role="alert"><i class="bi bi-exclamation-circle me-1"></i>{{ $errors->first() }}</div>@endif
             <form method="post" action="{{ route('support.cases.deposit',$deposit->id) }}" class="dsc-form">@csrf
                 <input type="hidden" name="subject" value="Help with crypto deposit DEP-{{ $deposit->id }}">
+                <input type="hidden" name="transaction_reference" value="{{ $deposit->transaction_hash ?: 'DEP-'.$deposit->id }}">
                 <label for="deposit-support-message">Describe the issue</label>
                 <textarea id="deposit-support-message" name="message" minlength="10" maxlength="4000" required placeholder="For example: I sent 0.02 BTC at 14:35 UTC, but my deposit still shows as awaiting payment.">{{ old('message') }}</textarea>
                 <div class="dsc-hint">Please don’t include passwords, PINs, or recovery phrases. Transaction hashes and payment receipts are safe to share.</div>

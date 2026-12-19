@@ -8,7 +8,7 @@
     <a class="uah-back" href="{{ url('/dashboard') }}"><i class="bi bi-arrow-left"></i>Back to dashboard</a>
     <header class="uah-hero"><div class="uah-kicker"><i class="bi bi-activity me-1"></i>Account timeline</div><h1 class="uah-title">Recent activity</h1><p class="uah-sub mb-0">Transactions, wallet changes, support updates, notifications, and successful sign-ins in one place.</p></header>
     <section class="uah-card" aria-label="Full recent activity history">
-        <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3"><div><h2 class="h5 fw-bold text-light mb-1">Your activity</h2><div class="uah-muted small">{{ number_format($activities->total()) }} recent events · newest first</div></div><a class="btn btn-sm btn-outline-success" href="{{ route('notifications.index') }}"><i class="bi bi-bell me-1"></i>Notifications</a></div>
+        <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap mb-3"><div><h2 class="h5 fw-bold text-light mb-1">Your activity</h2><div class="uah-muted small">{{ number_format($activities->total()) }} recent events · newest first</div></div><div class="d-flex gap-2 flex-wrap"><a class="btn btn-sm btn-outline-success" href="{{ route('account.activity.statement') }}"><i class="bi bi-download me-1"></i>Download CSV statement</a><a class="btn btn-sm btn-outline-success" href="{{ route('notifications.index') }}"><i class="bi bi-bell me-1"></i>Notifications</a></div></div>
         @if($activities->count())<div class="uah-list">
             @foreach($activities as $activity)
                 @php

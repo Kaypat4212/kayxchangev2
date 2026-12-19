@@ -317,6 +317,7 @@ class AdminSettingsController extends Controller
         $request->validate([
             'blocked_country_codes' => ['nullable', 'string', 'max:500'],
             'navbar_logo_height' => ['sometimes', 'required', 'integer', 'min:36', 'max:80'],
+            'withdrawal_new_recipient_hold_minutes' => ['sometimes', 'required', 'integer', 'min:0', 'max:1440'],
             'clear_settings' => ['sometimes', 'array'],
             'clear_settings.*' => ['string', 'max:100'],
         ]);

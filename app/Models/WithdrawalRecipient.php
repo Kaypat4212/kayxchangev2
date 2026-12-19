@@ -14,7 +14,11 @@ class WithdrawalRecipient extends Model
 
     protected function casts(): array
     {
-        return ['account_number' => 'encrypted'];
+        return [
+            'account_number' => 'encrypted',
+            'first_used_at' => 'datetime',
+            'first_use_hold_until' => 'datetime',
+        ];
     }
 
     public function user()

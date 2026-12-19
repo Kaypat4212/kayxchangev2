@@ -23,7 +23,7 @@ class UserActivityFeedService
     public function forUser(User $user, int $perSourceLimit = 100, ?array $market = null, ?float $usdtRate = null): Collection
     {
         $userId = (int) $user->id;
-        $perSourceLimit = max(5, min(200, $perSourceLimit));
+        $perSourceLimit = max(5, min(5000, $perSourceLimit));
         $market ??= app(ExchangeRateService::class)->getUsdRates();
         $usdtRate ??= (float) (app(CryptoTradeRateService::class)->rate('USDT', 'sell') ?? 0);
         $activities = collect();
@@ -178,10 +178,14 @@ class UserActivityFeedService
             Log::notice('User transfer activity could not be loaded.', ['user_id' => $userId, 'error' => $exception->getMessage()]);
         }
         try {
-            foreach (\App\Models\LoginLog::query()->where('user_id', $userId)->where('status', 'success')->latest()->limit($perSourceLimit)->get() as $row) {
+            foreach (\App\Models\LoginLog::query()->where('user_id', $userId)->latest()->limit($perSourceLimit)->get() as $row) {
+                $successful = strtolower((string) $row->status) === 'success';
                 $activities->push([
-                    'type' => 'security', 'title' => 'Successful sign in', 'detail' => 'Account access · ' . ($row->ip_address ?: 'IP unavailable'),
-                    'amount' => null, 'currency' => null, 'status' => 'secure', 'reference' => null, 'icon' => 'bi-shield-check',
+                    'type' => 'security', 'title' => $successful ? 'Successful sign in' : 'Failed sign-in attempt',
+                    'detail' => ($successful ? 'Account access' : 'Credentials were rejected') . ' · IP ' . ($row->ip_address ?: 'unavailable')
+                        . ($row->user_agent ? ' · ' . mb_substr((string) $row->user_agent, 0, 180) : ''),
+                    'amount' => null, 'currency' => null, 'status' => $successful ? 'secure' : 'failed', 'reference' => null,
+                    'icon' => $successful ? 'bi-shield-check' : 'bi-shield-exclamation',
                     'url' => route('settings.index'), 'action' => 'Review account security', 'created_at' => $row->created_at,
                 ]);
             }

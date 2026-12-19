@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class SupportCase extends Model
 {
     protected $fillable = [
-        'user_id', 'crypto_deposit_id', 'category', 'subject', 'message',
+        'user_id', 'crypto_deposit_id', 'transaction_reference', 'category', 'subject', 'message',
         'status', 'admin_response', 'assigned_admin_id', 'resolved_at',
     ];
 

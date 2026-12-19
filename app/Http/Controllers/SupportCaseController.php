@@ -97,12 +97,14 @@ class SupportCaseController extends Controller
             'subject' => 'required|string|max:160',
             'message' => 'required|string|min:10|max:4000',
             'category' => 'nullable|in:deposit,withdrawal,swap,bill,complaint,general',
+            'transaction_reference' => 'nullable|string|max:160',
         ]);
         if (SupportCase::where('user_id', auth()->id())->whereIn('status', ['open', 'in_progress'])->count() >= 5) {
             return back()->withErrors(['case' => 'You have reached the limit of five open support cases. Please wait for a response on an existing case.'])->withInput();
         }
         $case = SupportCase::create([
             'user_id' => auth()->id(), 'crypto_deposit_id' => $deposit?->id,
+            'transaction_reference' => $deposit ? ($deposit->transaction_hash ?: 'DEP-' . $deposit->id) : (trim((string) ($data['transaction_reference'] ?? '')) ?: null),
             'category' => $deposit ? 'deposit' : ($data['category'] ?? 'general'),
             'subject' => $data['subject'], 'message' => $data['message'],
         ]);
