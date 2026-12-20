@@ -386,7 +386,7 @@ body { background: var(--kx-dark); color: var(--kx-text); }
 (function(){
     // ── State ──
     let currentMode = 'sell';  // sell | buy
-    const rates = @json($rates);
+    let rates = @json($rates);
     let currentCoin = Object.keys(rates)[0] || 'BTC';
     let amtType = 'usd';       // usd | ngn
 
@@ -507,6 +507,61 @@ body { background: var(--kx-dark); color: var(--kx-text); }
         });
     }
 
+    function ensureConfiguredCoinElements() {
+        const grid = document.getElementById('coinGrid');
+        const tableBody = document.getElementById('ratesTableBody');
+        const glyphs = {BTC:'₿', ETH:'Ξ', USDT:'₮', USDC:'$', SOL:'◎', LTC:'Ł', DOGE:'Ð', ADA:'₳'};
+        Object.keys(rates).forEach(function(coin) {
+            if (!document.getElementById('coin-btn-' + coin)) {
+                const button = document.createElement('div');
+                button.className = 'kx-coin-btn';
+                button.id = 'coin-btn-' + coin;
+                button.dataset.coin = coin;
+                button.addEventListener('click', function() { window.selectCoin(coin); });
+                const icon = document.createElement('div');
+                icon.className = 'coin-icon-w icon-generic';
+                icon.textContent = glyphs[coin] || coin.slice(0, 3);
+                const label = document.createElement('div');
+                label.className = 'coin-name-lbl';
+                label.textContent = coin;
+                const rateLabel = document.createElement('div');
+                rateLabel.className = 'coin-rate-lbl';
+                rateLabel.id = 'coin-rate-' + coin;
+                button.append(icon, label, rateLabel);
+                grid.appendChild(button);
+            }
+            if (!tableBody.querySelector('[data-platform-rate-row="' + coin + '"]')) {
+                const row = document.createElement('tr');
+                row.dataset.platformRateRow = coin;
+                const nameCell = document.createElement('td');
+                const coinCell = document.createElement('div');
+                coinCell.className = 'coin-cell';
+                const coinIcon = document.createElement('div');
+                coinIcon.className = 'coin-cell-icon icon-generic';
+                coinIcon.textContent = glyphs[coin] || coin.slice(0, 3);
+                const name = document.createElement('div');
+                const symbol = document.createElement('div');
+                symbol.style.cssText = 'font-weight:700;color:#fff;font-size:.88rem;';
+                symbol.textContent = coin;
+                const sub = document.createElement('div');
+                sub.style.cssText = 'font-size:.7rem;color:var(--kx-muted);';
+                sub.textContent = coin;
+                name.append(symbol, sub);
+                coinCell.append(coinIcon, name);
+                nameCell.appendChild(coinCell);
+                row.appendChild(nameCell);
+                ['buy-rate-val', 'sell-rate-val', 'spread-val'].forEach(function(className) {
+                    const cell = document.createElement('td');
+                    const value = document.createElement('span');
+                    value.className = className;
+                    cell.appendChild(value);
+                    row.appendChild(cell);
+                });
+                tableBody.appendChild(row);
+            }
+        });
+    }
+
     function updatePlatformTable() {
         document.querySelectorAll('[data-platform-rate-row]').forEach(function(row) {
             const rate = rates[row.dataset.platformRateRow];
@@ -533,7 +588,7 @@ body { background: var(--kx-dark); color: var(--kx-text); }
     }
 
     function refreshMarketPrices() {
-        fetch('{{ route("calc.market-prices") }}', {headers: {'Accept': 'application/json'}})
+        fetch('{{ route("calc.market-prices") }}', {headers: {'Accept': 'application/json'}, cache: 'no-store'})
             .then(function(response) {
                 if (!response.ok) throw new Error('Market feed unavailable');
                 return response.json();
@@ -562,10 +617,19 @@ body { background: var(--kx-dark); color: var(--kx-text); }
 
     // ── Live rate refresh every 60s ──
     function refreshRates() {
-        fetch('{{ route("calc.rates") }}')
-            .then(r => r.json())
+        fetch('{{ route("calc.rates") }}', {headers: {'Accept': 'application/json'}, cache: 'no-store'})
+            .then(r => { if (!r.ok) throw new Error('Platform rates unavailable'); return r.json(); })
             .then(data => {
-                Object.assign(rates, data);
+                rates = data || {};
+                ensureConfiguredCoinElements();
+                if (!rates[currentCoin]) currentCoin = Object.keys(rates)[0] || '';
+                document.querySelectorAll('.kx-coin-btn').forEach(button => {
+                    button.style.display = rates[button.dataset.coin] ? '' : 'none';
+                    button.classList.toggle('active', button.dataset.coin === currentCoin);
+                });
+                document.querySelectorAll('[data-platform-rate-row]').forEach(row => {
+                    row.style.display = rates[row.dataset.platformRateRow] ? '' : 'none';
+                });
                 updateCoinRateLabels();
                 updatePlatformTable();
                 calculate();
@@ -574,7 +638,8 @@ body { background: var(--kx-dark); color: var(--kx-text); }
             })
             .catch(() => {});
     }
-    setInterval(refreshRates, 60000);
+    refreshRates();
+    setInterval(refreshRates, 30000);
     refreshMarketPrices();
     setInterval(refreshMarketPrices, 60000);
     document.getElementById('lastRefreshed').textContent = 'Updated ' + new Date().toLocaleTimeString();

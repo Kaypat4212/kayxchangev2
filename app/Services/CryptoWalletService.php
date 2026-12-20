@@ -349,7 +349,7 @@ class CryptoWalletService
 
         $nairaSettlement = strtolower((string) data_get($deposit->payment_data, 'deposit_input.settlement_preference', 'usd')) === 'ngn';
         if (($nairaSettlement || $isLateLocalPayment || data_get($deposit->payment_data, 'late_payment_after_window')
-            || filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '1'), FILTER_VALIDATE_BOOLEAN))
+            || filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '0'), FILTER_VALIDATE_BOOLEAN))
             && empty($webhookData['manual_review'])
             && empty(data_get($deposit->payment_data, 'admin_review_approved'))) {
             $reviewNoticeSent = (bool)data_get($deposit->payment_data, 'admin_review_notice_sent', false);

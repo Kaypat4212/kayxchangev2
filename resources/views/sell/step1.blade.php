@@ -311,7 +311,7 @@ body.sell-method-open{overflow:hidden}
             </button>
         </div>
         @if(!$canWalletSell)
-            <p class="sell-method-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>KayXchange wallet selling is unavailable right now. Choose another wallet to continue.</span></p>
+            <p class="sell-method-foot"><i class="bi bi-info-circle" aria-hidden="true"></i><span>This option uses crypto already in your KayXchange wallet; no outside wallet transfer is needed. Wallet-balance selling is temporarily paused, so your balance will not be changed. You can use the external-wallet option or try again later.</span></p>
         @else
             <p class="sell-method-foot"><i class="bi bi-shield-check" aria-hidden="true"></i><span>Review the rate, fees and payout details before confirming any sale.</span></p>
         @endif

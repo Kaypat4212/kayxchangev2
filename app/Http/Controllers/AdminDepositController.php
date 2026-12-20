@@ -2,6 +2,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Deposit;
+use App\Models\AdminAuditLog;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Schema;
@@ -178,5 +179,74 @@ class AdminDepositController extends Controller
         });
 
         return back()->with('success', 'Crypto deposit details updated. Any correction to a completed balance was applied to the user wallet and ledger.');
+    }
+
+    /** Reverse a completed crypto deposit with a matching audited wallet debit. */
+    public function reverseCrypto(Request $request, CryptoDeposit $deposit)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
+
+        try {
+            DB::transaction(function () use ($request, $deposit, $data): void {
+                $record = CryptoDeposit::query()->lockForUpdate()->findOrFail($deposit->id);
+                if ($record->status !== 'completed') {
+                    throw new \RuntimeException('Only a completed crypto deposit can be reversed.');
+                }
+
+                $paymentData = $record->payment_data ?? [];
+                $settlement = strtolower((string) data_get($paymentData, 'deposit_input.settlement_preference', 'usd')) === 'ngn' ? 'ngn' : 'crypto';
+                $reference = 'crypto-deposit-reversal:' . $record->id;
+                if ($settlement === 'ngn') {
+                    $amount = round((float) ($record->ngn_credited_amount ?? 0), 2);
+                    if ($amount <= 0) throw new \RuntimeException('The credited Naira amount is missing; no balance was changed.');
+                    app(BalanceSettlementService::class)->adjustNgnBalance((int) $record->user_id, -$amount, 'crypto_deposit.admin_reversal', $reference);
+                } else {
+                    $amount = round((float) $record->creditedCryptoAmount(), 8);
+                    if ($amount <= 0) throw new \RuntimeException('The credited crypto amount is missing; no balance was changed.');
+                    $wallet = Wallet::query()->whereKey($record->wallet_id)->lockForUpdate()->firstOrFail();
+                    if ((float) $wallet->balance + 0.000000005 < $amount) {
+                        throw new \RuntimeException('The user has already used part of this crypto credit. The reversal would make the wallet negative, so no balance was changed.');
+                    }
+                    $wallet->balance = round((float) $wallet->balance - $amount, 8);
+                    $wallet->save();
+                    app(\App\Services\WalletLedgerService::class)->record($wallet, -$amount, 'crypto_deposit.admin_reversal', $reference, [
+                        'deposit_id' => $record->id,
+                        'admin_id' => (int) $request->user()->id,
+                        'reason' => trim($data['reason']),
+                    ]);
+                }
+
+                $before = ['status' => $record->status, 'credited_amount' => $amount, 'settlement' => $settlement];
+                $paymentData['admin_reversal'] = [
+                    'admin_id' => (int) $request->user()->id,
+                    'reason' => trim($data['reason']),
+                    'reversed_at' => now()->toIso8601String(),
+                    'settlement' => $settlement,
+                    'amount' => $amount,
+                ];
+                $record->payment_data = $paymentData;
+                $record->status = 'reversed';
+                $record->save();
+
+                AdminAuditLog::create([
+                    'admin_id' => (int) $request->user()->id,
+                    'action' => 'crypto_deposit.reversed',
+                    'subject_type' => CryptoDeposit::class,
+                    'subject_id' => $record->id,
+                    'before' => $before,
+                    'after' => ['status' => 'reversed', 'credited_amount' => $amount, 'settlement' => $settlement, 'reason' => trim($data['reason'])],
+                    'ip_address' => $request->ip(),
+                    'user_agent' => substr((string) $request->userAgent(), 0, 1000),
+                ]);
+
+                \App\Models\Notification::createForUser((int) $record->user_id, 'warning', 'Crypto deposit reversed',
+                    'Crypto deposit CRYPTO-DEP-' . $record->id . ' was reversed by support after review. Contact support if you need details.',
+                    ['type' => 'crypto_deposit_reversed', 'deposit_id' => $record->id]);
+            });
+        } catch (\RuntimeException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        return back()->with('success', 'Crypto deposit reversed. The matching wallet debit and admin audit entry were recorded.');
     }
 }

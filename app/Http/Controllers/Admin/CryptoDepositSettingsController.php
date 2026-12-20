@@ -26,7 +26,7 @@ class CryptoDepositSettingsController extends Controller
             'feePaidByUser'=>AdminSetting::getSetting('nowpayments_fee_paid_by_user', '0') === '1',
             'expiryHours'=>(int)AdminSetting::getSetting('crypto_deposit_expiry_hours', '24'),
             'paymentWindowMinutes'=>(int)AdminSetting::getSetting('nowpayments_payment_window_minutes', '45'),
-            'adminReviewEnabled'=>filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
+            'adminReviewEnabled'=>filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '0'), FILTER_VALIDATE_BOOLEAN),
         ]);
     }
 

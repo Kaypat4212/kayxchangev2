@@ -22,32 +22,67 @@ class RateCalculatorController extends Controller
         return response()->json($rates)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
-    /** Return cached provider market prices for the public spot-price panel. */
-    public function marketPrices(\App\Services\ExchangeRateService $market): \Illuminate\Http\JsonResponse
+    /** Return fresh CoinGecko USD spot prices for assets enabled in admin rates. */
+    public function marketPrices(): \Illuminate\Http\JsonResponse
     {
-        $snapshot = $market->getUsdRates();
-        $coins = [];
-
         $configuredCoins = app(\App\Services\CryptoTradeRateService::class)->configuredCoins();
-        foreach (array_intersect_key(\App\Services\ExchangeRateService::SUPPORTED_COINS, array_flip($configuredCoins)) as $symbol => $meta) {
-            $price = $snapshot[$symbol] ?? null;
-            if (!is_numeric($price) || (float) $price <= 0) continue;
-
-            $coins[] = [
-                'symbol' => $symbol,
-                'name' => $meta['name'],
-                'price_usd' => (float) $price,
-                'change_24h' => data_get($snapshot, "_change_24h.{$symbol}"),
-                'is_live' => in_array($symbol, $snapshot['_live_coins'] ?? [], true),
-            ];
+        $supported = array_intersect_key(\App\Services\ExchangeRateService::SUPPORTED_COINS, array_flip($configuredCoins));
+        if (!$supported) {
+            return response()->json(['coins' => [], 'source' => 'CoinGecko', 'updated_at' => now()->toIso8601String(), 'stale' => false])
+                ->header('Cache-Control', 'private, no-store, max-age=0');
         }
 
-        return response()->json([
-            'coins' => $coins,
-            'source' => $snapshot['_source'] ?? 'unavailable',
-            'updated_at' => $snapshot['_updated_at'] ?? null,
-            'stale' => (bool) ($snapshot['_stale'] ?? false),
-        ]);
+        $coinIds = array_values(array_unique(array_column($supported, 'coingecko')));
+        $cacheKey = 'rate_calculator_coingecko_market_' . sha1(implode(',', $coinIds));
+        try {
+            $payload = \Illuminate\Support\Facades\Cache::remember($cacheKey, now()->addSeconds(20), function () use ($supported, $coinIds): array {
+                $apiKey = (string) config('services.coingecko.api_key', '');
+                $baseUrl = $apiKey !== '' ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
+                $request = \Illuminate\Support\Facades\Http::acceptJson()->timeout(8);
+                if ($apiKey !== '') $request = $request->withHeaders(['x-cg-pro-api-key' => $apiKey]);
+                $response = $request->get($baseUrl . '/simple/price', [
+                    'ids' => implode(',', $coinIds),
+                    'vs_currencies' => 'usd',
+                    'include_24hr_change' => 'true',
+                    'include_last_updated_at' => 'true',
+                ]);
+                if (!$response->successful()) {
+                    throw new \RuntimeException('CoinGecko returned HTTP ' . $response->status() . '.');
+                }
+
+                $raw = $response->json();
+                $coins = [];
+                $latestUpdatedAt = null;
+                foreach ($supported as $symbol => $meta) {
+                    $item = $raw[$meta['coingecko']] ?? [];
+                    $price = $item['usd'] ?? null;
+                    if (!is_numeric($price) || (float) $price <= 0) continue;
+                    $coinUpdatedAt = isset($item['last_updated_at']) ? (int) $item['last_updated_at'] : null;
+                    if ($coinUpdatedAt && ($latestUpdatedAt === null || $coinUpdatedAt < $latestUpdatedAt)) $latestUpdatedAt = $coinUpdatedAt;
+                    $coins[] = [
+                        'symbol' => $symbol,
+                        'name' => $meta['name'],
+                        'price_usd' => (float) $price,
+                        'change_24h' => is_numeric($item['usd_24h_change'] ?? null) ? (float) $item['usd_24h_change'] : null,
+                        'is_live' => true,
+                    ];
+                }
+                if (!$coins) throw new \RuntimeException('CoinGecko returned no prices for configured platform assets.');
+
+                return [
+                    'coins' => $coins,
+                    'source' => 'CoinGecko',
+                    'updated_at' => $latestUpdatedAt ? gmdate(DATE_ATOM, $latestUpdatedAt) : now()->toIso8601String(),
+                    'stale' => false,
+                ];
+            });
+        } catch (\Throwable $exception) {
+            \Illuminate\Support\Facades\Log::warning('Rate calculator CoinGecko market refresh failed.', ['error' => $exception->getMessage()]);
+            return response()->json(['message' => 'Live CoinGecko prices are temporarily unavailable.'], 503)
+                ->header('Cache-Control', 'private, no-store, max-age=0');
+        }
+
+        return response()->json($payload)->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
     /** CoinGecko-only prices for homepage crypto conversion, limited to configured platform assets. */

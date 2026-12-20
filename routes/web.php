@@ -369,6 +369,7 @@ Route::prefix('admin')->middleware(['auth', 'admin'])->group(function () {
 
     Route::get('deposits', [AdminDepositController::class, 'index'])->name('admin.deposits.index');
     Route::put('deposits/crypto/{deposit}', [AdminDepositController::class, 'updateCrypto'])->whereNumber('deposit')->middleware('throttle:20,1')->name('admin.deposits.crypto.update');
+    Route::post('deposits/crypto/{deposit}/reverse', [AdminDepositController::class, 'reverseCrypto'])->whereNumber('deposit')->middleware('throttle:10,1')->name('admin.deposits.crypto.reverse');
     Route::put('deposits/{deposit}', [AdminDepositController::class, 'update'])->name('admin.deposits.update');
     Route::post('deposits/{deposit}/update', [AdminDepositController::class, 'update'])->name('admin.deposits.update.post');
     Route::get('deposits/{deposit}', function () {

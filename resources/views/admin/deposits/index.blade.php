@@ -250,7 +250,7 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                         <td>{{ strtoupper((string)data_get($meta,'provider','crypto')) }}<br><small style="color:var(--kx-muted)">{{ data_get($meta,'provider_payment_id') ?: 'Payment ID unavailable' }}</small></td>
                         <td><span class="kx-badge {{ $crypto->status==='completed'?'kx-badge-green':(in_array($crypto->status,['pending','awaiting_admin_review'])?'kx-badge-yellow':($crypto->status==='failed'?'kx-badge-red':'kx-badge-gray')) }}">{{ str_replace('_',' ',ucfirst($crypto->status)) }}</span><br><small style="color:var(--kx-muted)">{{ str_replace('_',' ',(string)data_get($meta,'provider_status','')) }}</small></td>
                         <td>{{ optional($crypto->created_at)->format('d M Y, H:i') }}</td>
-                        <td><button class="btn-kx-edit" type="button" data-bs-toggle="modal" data-bs-target="#editCryptoDeposit{{ $crypto->id }}"><i class="bi bi-pencil-square"></i>Edit details</button>@if(in_array($crypto->status,['pending','awaiting_admin_review']))<a class="btn-kx-outline mt-2" href="{{ route('admin.manual-crypto-deposits.index') }}"><i class="bi bi-eye"></i>Review queue</a>@endif</td>
+                        <td><button class="btn-kx-edit" type="button" data-bs-toggle="modal" data-bs-target="#editCryptoDeposit{{ $crypto->id }}"><i class="bi bi-pencil-square"></i>Edit details</button>@if(in_array($crypto->status,['pending','awaiting_admin_review']))<a class="btn-kx-outline mt-2" href="{{ route('admin.manual-crypto-deposits.index') }}"><i class="bi bi-eye"></i>Review queue</a>@elseif($crypto->status==='completed')<button class="btn btn-sm btn-outline-danger mt-2" type="button" data-bs-toggle="modal" data-bs-target="#reverseCryptoDeposit{{ $crypto->id }}"><i class="bi bi-arrow-counterclockwise"></i>Reverse credit</button>@endif</td>
                     </tr>
                 @empty
                     <tr><td colspan="8" style="text-align:center;color:var(--kx-muted);padding:2rem">No crypto deposits recorded yet.</td></tr>
@@ -281,6 +281,18 @@ select.kx-input option{background:var(--kx-card2);color:var(--kx-text);}
                 </form>
             </div></div>
         </div>
+        @if($crypto->status==='completed')
+        <div class="modal fade" id="reverseCryptoDeposit{{ $crypto->id }}" tabindex="-1" aria-labelledby="reverseCryptoDepositTitle{{ $crypto->id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+                <form method="POST" action="{{ route('admin.deposits.crypto.reverse', $crypto) }}">
+                    @csrf
+                    <div class="modal-header"><div><h2 class="modal-title fs-5" id="reverseCryptoDepositTitle{{ $crypto->id }}">Reverse crypto deposit #{{ $crypto->id }}</h2><small class="text-secondary">{{ $crypto->user?->name ?? 'Unknown user' }} · {{ strtoupper($crypto->currency) }}</small></div><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+                    <div class="modal-body"><div class="alert alert-warning small">This debits the credited amount from the user’s crypto or Naira wallet, marks the deposit reversed, and records the reason in the admin audit log. It will not proceed if the debit would make the wallet negative.</div><label class="kx-label" for="reverseReason{{ $crypto->id }}">Reason for reversal</label><textarea class="form-control kx-input" id="reverseReason{{ $crypto->id }}" name="reason" rows="3" minlength="5" maxlength="500" required placeholder="Explain the correction"></textarea></div>
+                    <div class="modal-footer"><button type="button" class="btn-kx-outline" data-bs-dismiss="modal">Keep deposit</button><button type="submit" class="btn btn-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Reverse and debit wallet</button></div>
+                </form>
+            </div></div>
+        </div>
+        @endif
     @endforeach
 </div>
 

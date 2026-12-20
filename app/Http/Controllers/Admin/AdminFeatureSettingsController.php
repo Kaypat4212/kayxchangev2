@@ -19,7 +19,7 @@ class AdminFeatureSettingsController extends Controller
             'adminPresenceActive' => filter_var(AdminSetting::getSetting('admin_presence_active', '1'), FILTER_VALIDATE_BOOLEAN),
             'aiChatbotEnabled' => filter_var(AdminSetting::getSetting('ai_chatbot_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
             'cryptoDepositsEnabled' => filter_var(AdminSetting::getSetting('nowpayments_enabled', '0'), FILTER_VALIDATE_BOOLEAN),
-            'cryptoDepositReviewEnabled' => filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '1'), FILTER_VALIDATE_BOOLEAN),
+            'cryptoDepositReviewEnabled' => filter_var(AdminSetting::getSetting('crypto_deposit_admin_review_enabled', '0'), FILTER_VALIDATE_BOOLEAN),
             'cryptoWithdrawalMaxUsd' => AdminSetting::getSetting('crypto_withdrawal_max_usd', '5000'),
             'cryptoWithdrawalDailyUsd' => AdminSetting::getSetting('crypto_withdrawal_daily_usd', '10000'),
             'resellerEnabled' => AdminSetting::getSetting('reseller_enabled', '0') === '1',

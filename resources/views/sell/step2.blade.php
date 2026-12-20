@@ -68,8 +68,8 @@
 .kx-wallet-copy-btn.copied{color:#00cc00;}
 
 /* Barcode */
-.kx-barcode{text-align:center;background:#000;border-radius:12px;padding:1.25rem;margin-top:.85rem;}
-.kx-barcode img{max-width:220px;height:auto;border-radius:10px;}
+.kx-barcode{width:min(100%,340px);text-align:center;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:1rem;margin:.85rem auto 0;box-shadow:0 14px 32px rgba(0,0,0,.25);}
+.kx-barcode img{display:block;width:min(100%,288px);height:auto;aspect-ratio:1;object-fit:contain;margin:0 auto;border-radius:10px;image-rendering:pixelated;}
 .kx-barcode p{font-size:.78rem;color:var(--kx-muted);margin-top:.6rem 0 0;}
 
 /* File drop zone */
@@ -112,7 +112,7 @@
     {{-- Hero --}}
     <div class="sell-hero">
         <div class="sell-hero-icon"><i class="bi bi-send-fill"></i></div>
-        <h1>{{ $automaticAddress ? 'Send Crypto Securely' : 'Send Crypto &amp; Upload Proof' }}</h1>
+        <h1>{{ $automaticAddress ? 'Send Crypto Securely' : 'Send Crypto & Upload Proof' }}</h1>
         <p>{{ $automaticAddress ? 'A unique payment address was generated for this sell request.' : 'Send the exact amount to the wallet below, then upload your transaction receipt.' }}</p>
     </div>
 
@@ -190,7 +190,7 @@
             @if($walletAddress && $walletAddress !== 'N/A')
             <div class="kx-barcode mt-3">
                 @if(!empty($walletQrDataUri))
-                    <img src="{{ $walletQrDataUri }}" width="220" height="220" alt="QR code containing the exact {{ strtoupper($coin) }} receiving address" decoding="sync">
+                    <img src="{{ $walletQrDataUri }}" width="288" height="288" alt="QR code containing the exact {{ strtoupper($coin) }} {{ strtoupper($network) }} receiving address" decoding="sync">
                     <p class="mt-2" style="font-size:.78rem;color:var(--kx-muted)">Scan with a wallet that supports {{ strtoupper($coin) }} on {{ strtoupper((string) $network) }}. Verify the network before sending.</p>
                 @else
                     <p class="small text-warning mb-0">QR preview is unavailable. Copy the receiving address above to continue.</p>

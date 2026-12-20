@@ -6,6 +6,10 @@
 @php
     $withdrawableWallets = $wallets->filter(fn ($wallet) => $wallet->isCrypto() && $wallet->is_active && (float) $wallet->available_balance > 0)->values();
     $walletNetworkOptions = $supportedNetworkOptions ?? [];
+    $initialWallet = $withdrawableWallets->firstWhere('id', (int) $selectedWalletId);
+    $initialCurrency = strtoupper((string) ($initialWallet?->currency ?? ''));
+    $initialNetworks = $walletNetworkOptions[$initialCurrency] ?? [];
+    $initialNetwork = strtoupper((string) ($selectedNetwork ?: $initialWallet?->network ?: (array_key_first($initialNetworks) ?? '')));
     $recentWithdrawals = \App\Models\CryptoWithdrawal::with('wallet')->where('user_id', auth()->id())->latest()->limit(4)->get();
 @endphp
 
@@ -99,8 +103,14 @@ body.light-mode .kwd-page{--kwd-text:#14231a;--kwd-muted:#687b71;color:#17261e}b
 
                     <div class="kwd-field">
                         <label class="kwd-label" for="network">Network <small>Must match the recipient address</small></label>
-                        <select class="kwd-control" name="network" id="network" required disabled>
-                            <option value="">Select an asset first</option>
+                        <select class="kwd-control" name="network" id="network" required {{ empty($initialNetworks) ? 'disabled' : '' }}>
+                            @if(empty($initialNetworks))
+                                <option value="">Select an asset first</option>
+                            @else
+                                @foreach($initialNetworks as $networkCode => $networkLabel)
+                                    <option value="{{ $networkCode }}" @selected(strtoupper((string) $networkCode) === $initialNetwork)>{{ $networkLabel }}</option>
+                                @endforeach
+                            @endif
                         </select>
                         @error('network')<div class="kwd-error">{{ $message }}</div>@enderror
                     </div>
@@ -169,7 +179,7 @@ body.light-mode .kwd-page{--kwd-text:#14231a;--kwd-muted:#687b71;color:#17261e}b
     if (!walletSelect || !networkSelect || !amountInput || !addressInput) return;
 
     const networksByAsset = @json($walletNetworkOptions);
-    const oldNetwork = @json($selectedNetwork ?? '');
+    let preferredNetwork = @json($initialNetwork ?? '');
     const numberFmt = new Intl.NumberFormat(undefined, {maximumFractionDigits: 8});
 
     function refreshPreview() {
@@ -186,15 +196,20 @@ body.light-mode .kwd-page{--kwd-text:#14231a;--kwd-muted:#687b71;color:#17261e}b
 
         const map = networksByAsset[currency] || {};
         const choices = Object.entries(map);
-        networkSelect.replaceChildren(new Option(choices.length ? 'Select network...' : 'No supported network found', ''));
-        choices.forEach(([code, label]) => networkSelect.add(new Option(label, code, false, (oldNetwork || suggestedNetwork).toUpperCase() === code.toUpperCase())));
+        const wantedNetwork = (preferredNetwork || suggestedNetwork).toUpperCase();
+        networkSelect.replaceChildren();
+        choices.forEach(([code, label]) => networkSelect.add(new Option(label, code, false, wantedNetwork === code.toUpperCase())));
+        if (choices.length && !networkSelect.value) {
+            networkSelect.value = choices.find(([code]) => code.toUpperCase() === suggestedNetwork)?.[0] || choices[0][0];
+        }
         networkSelect.disabled = choices.length === 0;
+        preferredNetwork = '';
         document.getElementById('previewNetwork').textContent = networkSelect.value ? networkSelect.options[networkSelect.selectedIndex].text : (currency ? 'Select a network' : 'Network will appear here');
         const icon = document.getElementById('previewCoinIcon');
         icon.className = currency === 'BTC' ? 'bi bi-currency-bitcoin' : currency === 'USD' || currency === 'USDC' || currency === 'USDT' ? 'bi bi-currency-dollar' : 'bi bi-coin';
     }
 
-    walletSelect.addEventListener('change', () => { networkSelect.value = ''; refreshPreview(); });
+    walletSelect.addEventListener('change', () => { preferredNetwork = ''; refreshPreview(); });
     amountInput.addEventListener('input', refreshPreview);
     networkSelect.addEventListener('change', refreshPreview);
     addressInput.addEventListener('input', () => {
