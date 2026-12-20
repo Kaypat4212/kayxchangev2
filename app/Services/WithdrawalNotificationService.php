@@ -25,8 +25,10 @@ class WithdrawalNotificationService
         $bank = is_array($withdrawal->bank_account)
             ? $withdrawal->bank_account
             : (json_decode((string) $withdrawal->bank_account, true) ?: []);
-        $accountDetails = ($bank['account_name'] ?? 'N/A') . ' — '
-            . ($bank['account_number'] ?? 'N/A') . ' (' . ($bank['bank_name'] ?? 'N/A') . ')';
+        $accountNumber = preg_replace('/\D+/', '', (string) ($bank['account_number'] ?? ''));
+        $maskedAccountNumber = $accountNumber !== '' ? '•••• ' . substr($accountNumber, -4) : 'Not available';
+        $accountDetails = trim((string) ($bank['account_name'] ?? '')) . ' · '
+            . $maskedAccountNumber . ' · ' . trim((string) ($bank['bank_name'] ?? 'Bank account'));
         $amount = number_format((float) $withdrawal->amount, 2);
 
         try {
@@ -40,6 +42,7 @@ class WithdrawalNotificationService
                         'payment_method' => 'Naira bank transfer',
                         'account_details' => $accountDetails,
                         'reference' => $withdrawal->reference,
+                        'processed_at' => optional($withdrawal->processed_at)->format('d M Y, H:i'),
                     ],
                     badge: ['text' => '₦' . $amount . ' sent to bank', 'color' => '#00cc00'],
                     ctaUrl: url('/dashboard'),

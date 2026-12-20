@@ -59,6 +59,7 @@
                 <a role="menuitem" href="{{ route('wallet.deposit') }}"><i class="bi bi-download"></i><span>Deposit</span></a>
                 <a role="menuitem" href="{{ route('wallet.naira-activity') }}"><i class="bi bi-clock-history"></i><span>Naira activity</span></a>
                 <a role="menuitem" href="{{ route('wallet.history') }}"><i class="bi bi-list-ul"></i><span>Full wallet history</span></a>
+                <a role="menuitem" href="{{ route('transactions.history') }}"><i class="bi bi-receipt"></i><span>Transaction history</span></a>
                 <a role="menuitem" href="{{ route('settings.index') }}"><i class="bi bi-person-gear"></i><span>Account settings</span></a>
                 <a role="menuitem" href="{{ route('support.cases.index') }}"><i class="bi bi-life-preserver"></i><span>Support</span></a>
             </div>

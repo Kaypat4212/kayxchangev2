@@ -51,6 +51,8 @@
 .kx-trade-arrow{color:var(--kx-muted);font-size:1.1rem;}
 .kx-trade-right .kx-trade-label{text-align:right;}
 .kx-trade-right .kx-trade-value{text-align:right;color:#00cc00;}
+body.light-mode .kx-trade-value{color:#17251b!important;}
+body.light-mode .kx-trade-right .kx-trade-value{color:#087a32!important;}
 
 /* Countdown */
 .kx-timer{display:flex;align-items:center;gap:.75rem;background:rgba(255,193,7,.07);border:1px solid rgba(255,193,7,.2);border-radius:12px;padding:.85rem 1.1rem;}

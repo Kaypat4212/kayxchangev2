@@ -352,6 +352,12 @@
 
       <!-- Right side navigation -->
       <div class="d-flex align-items-center gap-1 navbar-actions">
+        <form method="GET" action="{{ route('admin.transactions.index') }}" class="kx-admin-quick-search" role="search">
+          <label class="visually-hidden" for="adminPortalSearch">Search admin portal transactions</label>
+          <input id="adminPortalSearch" type="search" name="search" value="{{ request()->routeIs('admin.transactions.index') ? request('search') : '' }}" placeholder="Search portal…" autocomplete="off">
+          <button type="submit" aria-label="Search admin portal"><i class="bi bi-search"></i></button>
+        </form>
+        <style>.kx-admin-quick-search{display:flex;align-items:center;gap:4px;margin:0;padding:3px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.04)}.kx-admin-quick-search input{width:142px;min-width:0;border:0;outline:0;background:transparent;color:#f2f6f8;padding:5px 7px;font-size:.76rem}.kx-admin-quick-search input::placeholder{color:#aab4c0}.kx-admin-quick-search button{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:7px;background:#39d477;color:#092012}.kx-admin-quick-search:focus-within{border-color:#39d477;box-shadow:0 0 0 3px rgba(57,212,119,.14)}@media(max-width:575.98px){.kx-admin-quick-search{order:9;flex:1 0 100%;margin-top:6px}.kx-admin-quick-search input{width:100%}}</style>
         @php($adminIsActive = filter_var(\App\Models\AdminSetting::getSetting('admin_presence_active', '1'), FILTER_VALIDATE_BOOLEAN))
         <form method="POST" action="{{ route('admin.features.presence') }}" class="m-0">
           @csrf

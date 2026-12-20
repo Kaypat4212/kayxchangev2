@@ -325,6 +325,7 @@ body.light-mode #kxMainNav .kx-more-menu .kx-nav-link { color: rgba(20,20,20,.8)
             <li><a class="dropdown-item" href="{{ route('wallet.withdraw') }}"><i class="bi bi-shield-lock me-2"></i>External crypto send · soon</a></li>
             <li><a class="dropdown-item" href="{{ route('wallet.send') }}"><i class="bi bi-send-fill me-2"></i>Send money</a></li>
             <li><a class="dropdown-item" href="{{ route('wallet.history') }}"><i class="bi bi-clock-history me-2"></i>Wallet history</a></li>
+            <li><a class="dropdown-item" href="{{ route('transactions.history') }}"><i class="bi bi-receipt me-2"></i>Transaction history</a></li>
           </ul>
         </li>
         @php

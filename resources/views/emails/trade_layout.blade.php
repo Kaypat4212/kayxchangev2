@@ -20,10 +20,10 @@
   <!-- Pre-header brand strip -->
   <tr>
     <td style="padding:0 0 12px;text-align:center;">
-      <a href="{{ url('/') }}" style="text-decoration:none;">
-        <img src="{{ url('/Assests/Logo.svg') }}" width="140" alt="{{ config('app.name') }}"
-             style="border:0;display:inline-block;max-width:140px;height:auto;"
-             onerror="this.style.display='none'">
+      <a href="{{ url('/') }}" style="display:inline-block;text-decoration:none;">
+        <img src="{{ url('/Assests/favicon.png') }}" width="42" height="42" alt="{{ config('app.name') }} logo"
+             style="border:0;display:inline-block;width:42px;height:42px;vertical-align:middle;border-radius:12px;">
+        <span style="display:inline-block;margin-left:9px;color:#f4f8f5;font-size:18px;font-weight:800;vertical-align:middle;">{{ config('app.name') }}</span>
       </a>
     </td>
   </tr>
@@ -32,8 +32,7 @@
   <tr>
     <td style="background:linear-gradient(135deg,#0a1628 0%,#0d1f1a 100%);border-radius:16px 16px 0 0;padding:28px 40px 22px;text-align:center;border:1px solid rgba(255,255,255,0.08);border-bottom:none;">
       <!-- Fallback text logo for clients that block images -->
-      <div style="font-size:22px;font-weight:800;color:#00cc00;letter-spacing:-0.5px;mso-hide:none;">{{ config('app.name') }}</div>
-      <div style="color:#7a8599;font-size:13px;margin-top:5px;letter-spacing:0.3px;">Secure Crypto Exchange &#183; Nigeria</div>
+      <div style="font-size:12px;font-weight:750;color:#a7d8b5;letter-spacing:1.2px;text-transform:uppercase;mso-hide:none;">A clear update from your KayXchange account</div>
       <!-- Divider -->
       <div style="height:1px;background:linear-gradient(90deg,transparent,rgba(0,204,0,0.3),transparent);margin-top:20px;"></div>
     </td>
@@ -52,7 +51,7 @@
 
   <!-- Body -->
   <tr>
-    <td style="background:#161b27;padding:32px 40px;border:1px solid rgba(255,255,255,0.08);border-top:none;border-bottom:none;">
+    <td style="background:#f7faf8;padding:32px 40px;border:1px solid rgba(255,255,255,0.08);border-top:none;border-bottom:none;color:#18251d;">
 
       {!! $bodyHtml !!}
 
@@ -70,8 +69,8 @@
       <!-- Support note -->
       <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="margin-top:28px;">
         <tr>
-          <td style="background:#1a2035;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px 18px;">
-            <p style="color:#7a8599;font-size:13px;line-height:1.6;margin:0;">
+          <td style="background:#eef5f0;border:1px solid #d9e8dd;border-radius:10px;padding:14px 18px;">
+            <p style="color:#4d6254;font-size:13px;line-height:1.6;margin:0;">
               &#x1F4AC;&nbsp; Need help? Contact our support team and we'll be happy to assist you.
             </p>
           </td>
