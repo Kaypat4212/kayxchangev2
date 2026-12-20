@@ -450,8 +450,16 @@ class SellController extends Controller
             return redirect()->route('sell.step1')->with('error', 'Your locked rate has expired (15 minutes). Please start again with the current rate.');
         }
 
-        $coin = Session::get('sell.coin');
-        $network = Session::get('sell.network');
+        $coin = strtoupper((string) Session::get('sell.coin'));
+        $network = strtoupper((string) Session::get('sell.network', ''));
+        if ($network === '') {
+            // Older/incomplete sell sessions may not have persisted a network.
+            // Pick the coin's first configured network so the payment screen
+            // can render consistently and address resolution uses that network.
+            $configuredNetworks = app(\App\Services\CryptoDepositConfiguration::class)->assets()[$coin]['networks'] ?? [];
+            $network = strtoupper((string) ($configuredNetworks[0] ?? $coin));
+            Session::put('sell.network', $network);
+        }
         $amountInUsd = Session::get('sell.usd_amount');
         $nairaAmount = Session::get('sell.naira_amount');
 
@@ -467,7 +475,7 @@ class SellController extends Controller
         $proofPath = Session::get('sell.proof');
         $proofUrl = $proofPath ? asset('storage/' . $proofPath) : null;
 
-        return view('sell.step2', compact('coin', 'amountInUsd', 'nairaAmount', 'walletAddress', 'walletQrDataUri', 'proofUrl', 'automaticAddress', 'providerPayAmount', 'providerPayCurrency'));
+        return view('sell.step2', compact('coin', 'network', 'amountInUsd', 'nairaAmount', 'walletAddress', 'walletQrDataUri', 'proofUrl', 'automaticAddress', 'providerPayAmount', 'providerPayCurrency'));
     }
 
     /**
