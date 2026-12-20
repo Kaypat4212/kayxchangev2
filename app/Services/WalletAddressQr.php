@@ -23,7 +23,6 @@ class WalletAddressQr
                 'imageBase64' => false,
                 'eccLevel' => QRCode::ECC_M,
                 'addQuietzone' => true,
-                'svgViewBoxSize' => 360,
                 'cssClass' => 'wallet-address-qr',
             ]);
 

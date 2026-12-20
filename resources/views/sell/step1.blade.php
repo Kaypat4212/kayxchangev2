@@ -123,25 +123,25 @@
 .sell-method-overlay{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:20px;background:rgba(3,8,5,.76);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);animation:sellOverlayIn .22s ease-out}
 .sell-method-overlay[hidden]{display:none!important}
 .sell-method-overlay.is-closing{opacity:0;transition:opacity .16s ease}
-.sell-method-dialog{width:min(100%,530px);max-height:calc(100svh - 32px);overflow-y:auto;padding:clamp(22px,5vw,32px);border:1px solid rgba(132,226,159,.2);border-radius:24px;background:linear-gradient(150deg,#18251c,#0d1510 68%);box-shadow:0 28px 100px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.04);animation:sellDialogIn .36s cubic-bezier(.2,.8,.2,1)}
+.sell-method-dialog{width:min(100%,530px);max-height:calc(100svh - 32px);overflow-y:auto;padding:clamp(22px,5vw,32px);border:2px solid #42d879;border-radius:24px;background:#f8fff9;color:#14251a;box-shadow:0 28px 100px rgba(0,0,0,.62),0 0 0 6px rgba(66,216,121,.16);animation:sellDialogIn .36s cubic-bezier(.2,.8,.2,1)}
 .sell-method-overlay.is-closing .sell-method-dialog{transform:translateY(10px) scale(.985);transition:transform .16s ease}
-.sell-method-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;color:#f1f8f2;font-size:.87rem;font-weight:800}
+.sell-method-brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;color:#173522;font-size:.87rem;font-weight:800}
 .sell-method-brand img{width:35px;height:35px;object-fit:contain;padding:4px;border:1px solid rgba(102,226,143,.25);border-radius:12px;background:rgba(58,185,98,.1)}
 .sell-method-kicker{color:#78e99b;font-size:.68rem;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
-.sell-method-dialog h2{margin:7px 0 8px;color:#f6faf6;font-size:clamp(1.45rem,5vw,1.85rem);font-weight:800;letter-spacing:-.045em}
-.sell-method-intro{max-width:43ch;margin:0 0 20px;color:#a9b8ad;font-size:.86rem;line-height:1.6}
+.sell-method-dialog h2{margin:7px 0 8px;color:#102719;font-size:clamp(1.45rem,5vw,1.85rem);font-weight:850;letter-spacing:-.045em}
+.sell-method-intro{max-width:43ch;margin:0 0 20px;color:#465b4c;font-size:.9rem;line-height:1.6}
 .sell-method-options{display:grid;gap:10px}
-.sell-method-option{width:100%;display:flex;align-items:center;gap:14px;padding:15px;text-align:left;border:1px solid rgba(222,239,225,.12);border-radius:16px;background:rgba(255,255,255,.035);color:#edf6ef;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease}
-.sell-method-option:not(:disabled):hover{transform:translateY(-2px);border-color:rgba(111,229,151,.42);background:rgba(70,191,111,.09);box-shadow:0 10px 25px rgba(0,0,0,.18)}
+.sell-method-option{width:100%;display:flex;align-items:center;gap:14px;padding:16px;text-align:left;border:1.5px solid #c6decf;border-radius:16px;background:#fff;color:#14251a;cursor:pointer;transition:border-color .18s ease,background .18s ease,transform .18s ease,box-shadow .18s ease}
+.sell-method-option:not(:disabled):hover{transform:translateY(-2px);border-color:#26ba61;background:#effcf3;box-shadow:0 10px 25px rgba(22,88,45,.13)}
 .sell-method-option:focus-visible{outline:3px solid rgba(126,237,161,.65);outline-offset:3px}
-.sell-method-option:disabled{cursor:not-allowed;opacity:.55}
+.sell-method-option:disabled{cursor:not-allowed;opacity:.7;background:#e6ece8;color:#56665a}
 .sell-method-option-icon{width:45px;height:45px;display:grid;place-items:center;flex:0 0 45px;border:1px solid rgba(102,226,143,.24);border-radius:14px;background:rgba(58,185,98,.11);color:#7ce99d;font-size:1.15rem}
 .sell-method-option-copy{min-width:0;flex:1}
 .sell-method-option-copy strong{display:block;margin-bottom:3px;font-size:.9rem;font-weight:800}
-.sell-method-option-copy small{display:block;color:#a0b0a4;font-size:.75rem;line-height:1.45}
-.sell-method-arrow{color:#83dfa0;font-size:1rem}
-.sell-method-foot{display:flex;align-items:flex-start;gap:8px;margin:15px 2px 0;color:#89998d;font-size:.7rem;line-height:1.5}
-.sell-method-foot i{margin-top:1px;color:#83dfa0}
+.sell-method-option-copy small{display:block;color:#52675a;font-size:.78rem;line-height:1.5}
+.sell-method-arrow{color:#168b43;font-size:1rem}
+.sell-method-foot{display:flex;align-items:flex-start;gap:8px;margin:15px 2px 0;color:#52675a;font-size:.73rem;line-height:1.5}
+.sell-method-foot i{margin-top:1px;color:#168b43}
 body.sell-method-open{overflow:hidden}
 @keyframes sellOverlayIn{from{opacity:0}to{opacity:1}}
 @keyframes sellDialogIn{from{opacity:0;transform:translateY(18px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
