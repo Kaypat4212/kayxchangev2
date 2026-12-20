@@ -748,8 +748,8 @@
         display: inline-flex; align-items: center; gap: 8px;
         background: linear-gradient(135deg,#00cc00,#008f11);
         color: #fff !important; text-decoration: none !important;
-        min-height: 50px; padding: 12px 24px; border-radius: 50px;
-        font-weight: 700; font-size: .94rem; line-height: 1.2;
+        min-height: 44px; padding: 10px 18px; border-radius: 50px;
+        font-weight: 700; font-size: .86rem; line-height: 1.2;
         box-shadow: 0 8px 30px rgba(0,204,0,0.38);
         transition: all 0.28s ease;
     }
@@ -757,8 +757,8 @@
     .kx-h-cta2 {
         display: inline-flex; align-items: center; gap: 8px;
         border: 2px solid rgba(0,204,0,0.5); color: #00cc00 !important;
-        min-height: 50px; text-decoration: none !important; padding: 12px 22px;
-        border-radius: 50px; font-weight: 600; font-size: .94rem; line-height: 1.2;
+        min-height: 44px; text-decoration: none !important; padding: 10px 17px;
+        border-radius: 50px; font-weight: 600; font-size: .86rem; line-height: 1.2;
         background: rgba(0,204,0,0.05); transition: all 0.28s ease;
     }
     .kx-h-cta2:hover { background: rgba(0,204,0,0.12); border-color: #00cc00; transform: translateY(-2px); }
@@ -884,10 +884,10 @@
 
         .kx-h-ctas { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr); align-items: stretch; gap: 9px; margin-bottom: 22px; }
         .kx-h-ctas-single { grid-template-columns: 1fr; justify-items: center; }
-        .kx-h-ctas-single .kx-h-cta1 { width: min(100%, 280px); }
+        .kx-h-ctas-single .kx-h-cta1 { width: fit-content; max-width: 100%; }
         .kx-h-cta1, .kx-h-cta2 {
-            justify-content: center; width: 100%; min-width: 0; min-height: 46px;
-            padding: 10px clamp(8px, 2.8vw, 16px); font-size: clamp(0.78rem, 3.4vw, 0.91rem);
+            justify-self: center; justify-content: center; width: fit-content; max-width: 100%; min-width: 0; min-height: 38px;
+            padding: 7px clamp(8px, 2.4vw, 12px); font-size: clamp(0.73rem, 3vw, 0.8rem);
             gap: 6px; white-space: nowrap;
         }
         .kx-h-cta1 i:last-child { display: none; }
