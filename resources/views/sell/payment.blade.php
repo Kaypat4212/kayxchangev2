@@ -18,8 +18,10 @@
 
 /* Wallet card */
 .wallet-card{background:var(--kx-card2);border:1px solid rgba(0,204,0,.2);border-radius:12px;padding:1.25rem;margin-bottom:1rem;}
-.wallet-qr{display:grid;place-items:center;width:min(100%,284px);aspect-ratio:1;margin:1rem auto .75rem;padding:12px;background:#fff;border:1px solid rgba(255,255,255,.8);border-radius:18px;box-shadow:0 14px 36px rgba(0,0,0,.28);}
-.wallet-qr img{display:block;width:100%;height:100%;max-width:258px;max-height:258px;object-fit:contain;image-rendering:pixelated;}
+.wallet-qr{display:flex;flex-direction:column;align-items:center;width:min(100%,390px);margin:1rem auto .75rem;padding:clamp(14px,3vw,22px);background:#fff;border:3px solid #4ade80;border-radius:22px;box-shadow:0 0 0 5px rgba(74,222,128,.12),0 18px 42px rgba(0,0,0,.32);}
+.wallet-qr img{display:block;width:min(100%,346px);height:auto;aspect-ratio:1;flex:none;object-fit:contain;image-rendering:pixelated;background:#fff;}
+.wallet-qr-title{margin:0 auto 12px;color:#102417;text-align:center;font-size:.95rem;font-weight:850;letter-spacing:.035em;text-transform:uppercase;}
+.wallet-qr-network{display:inline-flex;align-items:center;gap:6px;margin:0 auto 10px;padding:7px 11px;border-radius:999px;background:#e7f8ed;color:#153a22;font-size:.76rem;font-weight:800;}
 .wallet-qr-note{font-size:.74rem;color:var(--kx-muted);text-align:center;margin:0 auto;max-width:360px;}
 .wallet-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--kx-border);}
 .wallet-row:last-child{border-bottom:none;}
@@ -113,8 +115,10 @@
                 </div>
             </div>
             <div class="wallet-qr">
+                <div class="wallet-qr-title"><i class="bi bi-qr-code-scan" aria-hidden="true"></i> Scan to send {{ strtoupper($trade->coin) }}</div>
                 @if(!empty($walletQrDataUri))
-                    <img src="{{ $walletQrDataUri }}" width="258" height="258" alt="QR code containing the exact {{ strtoupper($trade->coin) }} {{ $network }} receiving address" loading="eager" decoding="sync">
+                    <img src="{{ $walletQrDataUri }}" width="346" height="346" alt="QR code containing the exact {{ strtoupper($trade->coin) }} {{ $network }} receiving address" loading="eager" decoding="sync">
+                    <span class="wallet-qr-network"><i class="bi bi-diagram-3" aria-hidden="true"></i>{{ strtoupper((string) $network) }} network</span>
                 @else
                     <span style="color:#725b1c;font-size:.75rem;text-align:center">QR preview unavailable. Copy the receiving address above.</span>
                 @endif

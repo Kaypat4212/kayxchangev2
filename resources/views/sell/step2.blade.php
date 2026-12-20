@@ -68,8 +68,10 @@
 .kx-wallet-copy-btn.copied{color:#00cc00;}
 
 /* Barcode */
-.kx-barcode{width:min(100%,340px);text-align:center;background:#000;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:1rem;margin:.85rem auto 0;box-shadow:0 14px 32px rgba(0,0,0,.25);}
-.kx-barcode img{display:block;width:min(100%,288px);height:auto;aspect-ratio:1;object-fit:contain;margin:0 auto;border-radius:10px;image-rendering:pixelated;}
+.kx-barcode{width:min(100%,410px);text-align:center;background:#fff;border:3px solid #4ade80;border-radius:20px;padding:clamp(14px,3vw,22px);margin:1rem auto 0;box-shadow:0 0 0 5px rgba(74,222,128,.12),0 18px 42px rgba(0,0,0,.32);}
+.kx-barcode-title{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;color:#102417;font-size:.95rem;font-weight:850;letter-spacing:.035em;text-transform:uppercase;}
+.kx-barcode img{display:block;width:min(100%,360px);height:auto;aspect-ratio:1;object-fit:contain;margin:0 auto;border-radius:8px;image-rendering:pixelated;background:#fff;}
+.kx-barcode-network{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 11px;border-radius:999px;background:#e7f8ed;color:#153a22;font-size:.76rem;font-weight:800;}
 .kx-barcode p{font-size:.78rem;color:var(--kx-muted);margin-top:.6rem 0 0;}
 
 /* File drop zone */
@@ -189,9 +191,11 @@
 
             @if($walletAddress && $walletAddress !== 'N/A')
             <div class="kx-barcode mt-3">
+                <div class="kx-barcode-title"><i class="bi bi-qr-code-scan" aria-hidden="true"></i>Scan to send {{ strtoupper($coin) }}</div>
                 @if(!empty($walletQrDataUri))
-                    <img src="{{ $walletQrDataUri }}" width="288" height="288" alt="QR code containing the exact {{ strtoupper($coin) }} {{ strtoupper($network) }} receiving address" decoding="sync">
-                    <p class="mt-2" style="font-size:.78rem;color:var(--kx-muted)">Scan with a wallet that supports {{ strtoupper($coin) }} on {{ strtoupper((string) $network) }}. Verify the network before sending.</p>
+                    <img src="{{ $walletQrDataUri }}" width="360" height="360" alt="QR code containing the exact {{ strtoupper($coin) }} {{ strtoupper($network) }} receiving address" decoding="sync">
+                    <span class="kx-barcode-network"><i class="bi bi-diagram-3" aria-hidden="true"></i>{{ strtoupper((string) $network) }} network</span>
+                    <p class="mt-2 mb-0" style="font-size:.78rem;color:#35453a">Scan with a wallet that supports {{ strtoupper($coin) }} on {{ strtoupper((string) $network) }}. Verify the network before sending.</p>
                 @else
                     <p class="small text-warning mb-0">QR preview is unavailable. Copy the receiving address above to continue.</p>
                 @endif
